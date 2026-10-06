@@ -1,0 +1,24 @@
+# Beta PT modpack server (Raspberry Pi)
+
+Beta 1.7.3 + Babric (Fabric Loader 0.19.5) + StationAPI, The Aether, Better World Options, Apron and RedPower.
+Tested starting and generating a world on Linux with Java 21 (port 25565, offline mode, like your other server).
+
+Apron is a patched copy (apron-3.5.0-betapt.jar, made by betapt/scripts/modpack/patch-apron.py --server):
+the original crashes at start.
+
+No server versions exist for IndustrialCraft 2, BuildCraft, Equivalent Exchange or Twilight Forest on Beta 1.7.3
+Babric, so those are single-player only. Better Nether Beta is left out everywhere: it doesn't work with the
+current StationAPI.
+
+## On the Pi
+
+1. Java 21 (the Aether's accessory library needs it):
+   `sudo apt install openjdk-21-jre-headless`  (or Eclipse Temurin 21 for ARM64), then `java -version`.
+2. Copy this whole folder to the Pi, for example `scp -r server pi@192.168.1.208:~/betapt-server`
+   (or unpack BetaPT-server.tar.gz there: `tar -xzf BetaPT-server.tar.gz`).
+3. `cd ~/betapt-server && chmod +x start.sh && ./start.sh`
+   Memory: `MEMORY=2G ./start.sh` (default 1536M, fine on a 4 GB Pi next to the other server).
+4. Connect from the "Beta PT Modpack" instance to `192.168.1.208:25565`.
+
+To keep it running after you log out, run it in `screen`/`tmux`, or as a systemd service with
+`ExecStart=/home/pi/betapt-server/start.sh` and `WorkingDirectory=/home/pi/betapt-server`.
