@@ -1,0 +1,13 @@
+# downloaded on first launch / first start (not ours to share)
+client/instance/.minecraft/mods/*.zip
+server/mods/*.zip
+server/minecraft_server.jar
+# what the game and server write while running
+**/world/
+**/saves/
+**/logs/
+**/screenshots/
+**/betapt/
+server/*.txt
+server/mod-remapping-api/
+client/instance/.minecraft/mod-remapping-api/
