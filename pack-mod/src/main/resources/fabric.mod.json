@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "eebalance",
+  "version": "${version}",
+  "name": "EE Balance",
+  "description": "Difficulty settings for Equivalent Exchange (Off, Easy, Normal, Hard) in the Beta PT Modpack.",
+  "authors": ["Alex McClellan"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.alexmcclellan.eebalance.EEBalance"]
+  },
+  "mixins": ["eebalance.mixins.json"],
+  "depends": {
+    "minecraft": "1.0.0-beta.7.3",
+    "java": ">=17"
+  }
+}
