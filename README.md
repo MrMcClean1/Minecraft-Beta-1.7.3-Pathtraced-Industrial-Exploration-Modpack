@@ -32,6 +32,17 @@ server jar (checked against the original) and RedPower's server files. Port 2556
 `server.properties`. IndustrialCraft 2, BuildCraft, Equivalent Exchange and Twilight Forest have no server version
 for this setup, so they're single player only. See `server/README.md` for running it on a Raspberry Pi.
 
+## Known limits
+
+- Equivalent Exchange is kept exactly as its author made it, and it is strong: the Philosopher's Stone turns 4 iron
+  into 1 gold and 4 gold into 1 diamond, and the Glowstone Aggregator makes endless glowstone. Skip it if you want
+  normal difficulty.
+- A few blocks with their own renderers still trace as plain boxes or with the wrong texture (BuildCraft engines,
+  RedPower lamps, the Nova Catalyst's sides). Beta's own renderer shows them correctly.
+- Twilight Forest areas generated with an older version of the pack stay empty; new areas generate normally.
+- Holding Ctrl is shared by Block Helper's advanced info and IndustrialCraft's suit key. Rebind one in Options,
+  Controls if it bothers you.
+
 ## Credits
 
 Every mod is the work of its authors and keeps its own licence: see [CREDITS.md](CREDITS.md). This repo's own
