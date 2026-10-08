@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "com.alexmcclellan.eebalance.mixin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": ["CraftingRecipeManagerMixin"],
+  "mixins": ["CraftingRecipeManagerMixin", "BuildCraftOilFixMixin"],
   "client": ["OptionsScreenMixin", "TitleScreenMixin"],
   "server": [],
   "injectors": { "defaultRequire": 1 }
