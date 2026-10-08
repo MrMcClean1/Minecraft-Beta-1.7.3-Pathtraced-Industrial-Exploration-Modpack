@@ -59,8 +59,9 @@ don't stop you joining a server; their items just don't exist there.
 - BuildCraft engines are drawn by a model the tracer can't read: they trace as a simple base, trunk and plate.
   Pipes trace with their shape but not their texture. Beta's own renderer (F7) shows them correctly.
 - Twilight Forest areas generated with an older version of the pack stay empty; new areas generate normally.
-- The Twilight Forest is the heaviest place for the path tracer: its canopies are almost all leaves. If it runs
-  slowly, set Leaves: Fast and Render scale 75% in the Path Tracer settings.
+- The Twilight Forest is the heaviest place for the path tracer: its canopies are almost all leaves. The pack gives
+  it its own path tracer settings with Leaves: Fast (top button of the Path Tracer menu, while you're there). If it's
+  still slow, Render scale 75% helps most.
 - EE Balance also carries one pack fix: BuildCraft crashed when creating a new world (its oil generator wasn't
   made yet). Keep it installed on clients and servers.
 
