@@ -52,6 +52,14 @@ Single player only: IndustrialCraft 2 and Equivalent Exchange never had server v
 Forest's server version replaces Minecraft's own server files, which a Babric server can't load. Their client files
 don't stop you joining a server; their items just don't exist there.
 
+## Multiplayer extras
+
+- **Held light:** a torch (or glowstone, a jack o'lantern, a lava bucket, a modded light block) in your hand lights
+  the area for mob spawning, melting and growth, like a placed torch, in single player and on the server. Off:
+  `held-light=false` in the server's `server.properties`, or `heldLight=false` in `.minecraft/config/eebalance.properties`.
+- **Server commands** (EE Balance): `/pt heldlight`, and for ops `/pt tp x y z`, `/pt dim overworld|nether|aether|skylands`,
+  `/pt give id`, `/pt take id`. See `server/README.md`.
+
 ## Known limits
 
 - BuildCraft is the StationAPI port (BuildCraft for Minecraft 1.2.5's features), not the classic 2.1.1: worlds made

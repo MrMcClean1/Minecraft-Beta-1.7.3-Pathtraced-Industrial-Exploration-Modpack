@@ -12,6 +12,22 @@ No server versions exist for IndustrialCraft 2, Equivalent Exchange or Twilight 
 those are single-player only (a modpack client with them still joins: they just aren't on the server). Better Nether Beta is left out everywhere: it doesn't work with the
 current StationAPI.
 
+## Held light and the /pt commands
+
+Held torches light the area around the player who holds them, for the game's own checks, as a torch placed at
+their feet would: monsters can't spawn there, snow and ice melt, crops, saplings and grass grow. (The path tracer
+also draws the light; Beta's own renderer doesn't show it.) Torches, glowstone, jack o'lanterns, lava buckets and
+modded light blocks all count. Turn it off with `held-light=false` in `server.properties` (added on the first start),
+then restart.
+
+Commands from EE Balance (type them in chat):
+
+- `/pt heldlight`: what the server sees where you stand: your item's light, the light here with and without it,
+  and whether monsters could spawn (anyone)
+- `/pt tp x y z`: teleport to a spot (ops)
+- `/pt dim overworld|nether|aether|skylands`: go to a dimension, landing on the ground near the same x, z (ops)
+- `/pt give id` and `/pt take id`: put one item in your first empty hotbar slot, or take one back (ops)
+
 ## On the Pi
 
 1. Java 21 (the Aether's accessory library needs it):
