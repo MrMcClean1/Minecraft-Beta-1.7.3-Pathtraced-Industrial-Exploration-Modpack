@@ -47,6 +47,7 @@ public final class EEBalance implements ModInitializer {
     @Override
     public void onInitialize() {
         load();
+        HeldLight.load(FabricLoader.getInstance().getEnvironmentType() == net.fabricmc.api.EnvType.SERVER, FabricLoader.getInstance().getGameDir());
     }
 
     private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("eebalance.properties"); }
@@ -68,7 +69,9 @@ public final class EEBalance implements ModInitializer {
             Files.writeString(file(), "# Equivalent Exchange difficulty: off, easy, normal or hard (EE Balance, Beta PT Modpack)\n"
                     + "# off: nothing from EE can be crafted. easy: EE as it ships. normal: exchanges cost twice as much.\n"
                     + "# hard: as normal, and exchanges only go down in value (no Gem of Eternal Density).\n"
-                    + "difficulty=" + level.name().toLowerCase(java.util.Locale.ROOT) + "\n");
+                    + "difficulty=" + level.name().toLowerCase(java.util.Locale.ROOT) + "\n"
+                    + "# held torches light the area around you for mob spawning, melting and growth (true or false)\n"
+                    + "heldLight=" + HeldLight.enabled + "\n");
         } catch (Exception e) {
             LOG.warn("Couldn't save {}: {}", file(), e.toString());
         }
