@@ -56,8 +56,8 @@ don't stop you joining a server; their items just don't exist there.
 
 - BuildCraft is the StationAPI port (BuildCraft for Minecraft 1.2.5's features), not the classic 2.1.1: worlds made
   with an older version of this pack lose their classic BuildCraft blocks.
-- BuildCraft engines are drawn by a model the tracer can't read: they trace as a simple base, trunk and plate.
-  Pipes trace with their shape but not their texture. Beta's own renderer (F7) shows them correctly.
+- BuildCraft engines and chutes are traced from the model boxes their renderer draws (with the engine's moving
+  piston); the chute's tapered middle is approximated by three steps.
 - Twilight Forest areas generated with an older version of the pack stay empty; new areas generate normally.
 - The Twilight Forest is the heaviest place for the path tracer: its canopies are almost all leaves. The pack gives
   it its own path tracer settings with Leaves: Fast (top button of the Path Tracer menu, while you're there). If it's
