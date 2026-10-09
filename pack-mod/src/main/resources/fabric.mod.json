@@ -3,7 +3,7 @@
   "id": "eebalance",
   "version": "${version}",
   "name": "EE Balance",
-  "description": "Difficulty settings for Equivalent Exchange (Off, Easy, Normal, Hard) in the Beta PT Modpack, plus small fixes for the pack (BuildCraft oil generation in new worlds).",
+  "description": "Difficulty settings for Equivalent Exchange (Off, Easy, Normal, Hard) in the Beta PT Modpack, plus small fixes for the pack (BuildCraft oil generation in new worlds; IndustrialCraft 2 blocks dropping and needing items that don't exist).",
   "authors": ["Alex McClellan"],
   "license": "MIT",
   "environment": "*",

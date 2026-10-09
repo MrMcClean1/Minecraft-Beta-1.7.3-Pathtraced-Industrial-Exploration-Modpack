@@ -155,6 +155,15 @@ public final class EEBalance implements ModInitializer {
     public static synchronized void apply() {
         applied = true;
         List<Object> list = (List<Object>) CraftingRecipeManager.getInstance().getRecipes();
+        // pack fix first: IndustrialCraft 2 recipes made before its block items existed name the block's number,
+        // not the item's, and could never be made (see ItemIds)
+        int fixedIds = 0;
+        for (Object r : list) {
+            ItemStack o = output(r);
+            if (o != null) { int f = ItemIds.fix(o.itemId); if (f != o.itemId) { o.itemId = f; fixedIds++; } }
+            for (ItemStack s : inputs(r)) if (s != null) { int f = ItemIds.fix(s.itemId); if (f != s.itemId) { s.itemId = f; fixedIds++; } }
+        }
+        if (fixedIds > 0) LOG.info("Pack fix: {} recipe items pointed at a block number instead of its item; fixed", fixedIds);
         if (eeRecipes == null) {
             eeRecipes = new ArrayList<>();
             for (Object r : list) {
