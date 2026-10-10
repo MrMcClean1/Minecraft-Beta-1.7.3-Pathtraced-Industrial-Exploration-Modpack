@@ -59,6 +59,8 @@ don't stop you joining a server; their items just don't exist there.
   `held-light=false` in the server's `server.properties`, or `heldLight=false` in `.minecraft/config/eebalance.properties`.
 - **Server commands** (EE Balance): `/pt heldlight`, and for ops `/pt tp x y z`, `/pt dim overworld|nether|aether|skylands`,
   `/pt give id`, `/pt take id`. See `server/README.md`.
+- **Server watchdog** (EE Balance): if the server freezes, `server.log` says where (`[EE Balance] Server tick stuck`).
+  Lighting work is capped at 100 ms a tick so a new dimension can't stall a slow server (`lighting-budget-ms`).
 
 ## Known limits
 

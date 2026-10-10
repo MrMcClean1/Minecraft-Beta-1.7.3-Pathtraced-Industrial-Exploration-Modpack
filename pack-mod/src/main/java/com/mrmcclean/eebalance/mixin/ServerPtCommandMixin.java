@@ -123,13 +123,17 @@ public abstract class ServerPtCommandMixin {
         // overworld. So: back to the overworld first, then on to the one asked for.
         if (player.dimensionId != 0 && here != null) sw.invoke(null, player, here, 1.0, stay);
         if (!id.equals("minecraft:overworld")) sw.invoke(null, player, ident, 1.0, stay);
-        // land on the ground: the first spot from y 120 down with two air blocks over something solid, spiralling out
+        // land on the ground: the first spot from y 120 down with two air blocks over something solid, spiralling out.
+        // Only in chunks the server already has (besides the player's own): reading an unloaded one generates it on
+        // the server thread, and a few dozen new Skylands chunks stalled a Raspberry Pi past the clients' timeout.
         net.minecraft.world.World w = player.world;
+        net.minecraft.world.chunk.ChunkSource cs = w.getChunkSource();
         int x = (int) Math.floor(player.x), z = (int) Math.floor(player.z);
         for (int r = 0; r <= 48; r += 4)
             for (int dx = -r; dx <= r; dx += 4)
                 for (int dz = -r; dz <= r; dz += 4) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    if (r > 0 && !cs.isChunkLoaded((x + dx) >> 4, (z + dz) >> 4)) continue;
                     for (int y = 120; y > 1; y--)
                         if (w.getBlockId(x + dx, y, z + dz) == 0 && w.getBlockId(x + dx, y + 1, z + dz) == 0 && w.getBlockId(x + dx, y - 1, z + dz) != 0) {
                             teleport(x + dx + 0.5, y + 0.01, z + dz + 0.5, player.yaw, player.pitch);
@@ -137,6 +141,6 @@ public abstract class ServerPtCommandMixin {
                             return;
                         }
                 }
-        sendMessage("pt dim: " + id + " (from " + before + " to " + player.dimensionId + "), no ground found near " + x + " " + z);
+        sendMessage("pt dim: " + id + " (from " + before + " to " + player.dimensionId + "), no ground found near " + x + " " + z + " in the chunks loaded so far (try again in a moment)");
     }
 }
