@@ -91,6 +91,9 @@ public final class EEBalance implements ModInitializer {
         apply();
     }
 
+    /** Client: English names for the pack's few unnamed blocks and items (see Names). */
+    public static void nameUnnamed() { Names.fill(); }
+
     public static void applyOnce() {
         if (!applied) apply();
     }
@@ -167,6 +170,8 @@ public final class EEBalance implements ModInitializer {
             for (ItemStack s : inputs(r)) if (s != null) { int f = ItemIds.fix(s.itemId); if (f != s.itemId) { s.itemId = f; fixedIds++; } }
         }
         if (fixedIds > 0) LOG.info("Pack fix: {} recipe items pointed at a block number instead of its item; fixed", fixedIds);
+        int charged = dropChargedDuplicates(list);
+        if (charged > 0) LOG.info("Pack fix: {} IndustrialCraft 2 recipe(s) made a fully charged item from uncharged parts; removed", charged);
         if (eeRecipes == null) {
             eeRecipes = new ArrayList<>();
             for (Object r : list) {
@@ -209,6 +214,34 @@ public final class EEBalance implements ModInitializer {
         }
         LOG.info("Equivalent Exchange at {}: {} recipes, {} Philosopher's Stone exchanges ({} made dearer), {} removed",
                 level, eeRecipes.size(), exchanges, dearer, dropped);
+    }
+
+    /**
+     * IndustrialCraft 2 makes its electric items by two recipes: from empty batteries (an empty item) and from full
+     * ones (a full item). The Electric Jetpack's battery is a BatBox, which holds no charge as an item, so its two
+     * recipes are the same pattern and the first, a full jetpack, always won: 30,000 EU for nothing. Where two of
+     * IndustrialCraft's shaped recipes share a pattern and make the same item, only the emptier one (higher damage)
+     * is kept. Returns how many were removed.
+     */
+    private static int dropChargedDuplicates(List<Object> list) {
+        Map<String, Object> kept = new HashMap<>();
+        List<Object> drop = new ArrayList<>();
+        for (Object r : list) {
+            if (!(r instanceof ShapedRecipe)) continue;
+            ItemStack out = output(r);
+            Item it = item(out);
+            if (it == null || !jarOf(it.getClass()).toLowerCase(java.util.Locale.ROOT).contains("industrialcraft")) continue;
+            int[] wh = size(r);
+            StringBuilder k = new StringBuilder().append(out.itemId).append('|').append(wh == null ? "?" : wh[0] + "x" + wh[1]).append(':');
+            for (ItemStack s : inputs(r)) k.append(s == null ? "_" : s.itemId + "/" + s.getDamage()).append(',');
+            Object prev = kept.get(k.toString());
+            if (prev == null) { kept.put(k.toString(), r); continue; }
+            if (output(prev).getDamage() == out.getDamage()) continue; // the same recipe twice: harmless
+            if (out.getDamage() > output(prev).getDamage()) { drop.add(prev); kept.put(k.toString(), r); }
+            else drop.add(r);
+        }
+        list.removeAll(drop);
+        return drop.size();
     }
 
     /** What's in a shapeless recipe's grid, in a fixed order. */
