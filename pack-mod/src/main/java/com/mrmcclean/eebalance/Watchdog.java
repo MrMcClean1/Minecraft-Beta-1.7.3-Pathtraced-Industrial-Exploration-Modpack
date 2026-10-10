@@ -34,6 +34,39 @@ public final class Watchdog {
     private static int reports;
     public static long budgetNanos = 40_000_000L;
 
+    // the last 100 ticks: when each started and how long it took (for /pt tps)
+    private static final long[] tickStarts = new long[100], tickLengths = new long[100];
+    private static int tickCount;
+
+    /** The end of every server tick (ServerTickMixin). */
+    public static void tickEnd() {
+        int i = tickCount++ % 100;
+        tickStarts[i] = tickStart;
+        tickLengths[i] = System.nanoTime() - tickStart;
+    }
+
+    /** Server health for /pt tps: ticks a second, tick times, memory, then each dimension's chunks and lighting queue (one line each). */
+    public static String health(MinecraftServer s) {
+        int n = Math.min(tickCount, 100);
+        if (n < 2) return "pt tps: not enough ticks yet";
+        int newest = (tickCount - 1) % 100, oldest = (tickCount - n) % 100;
+        double span = (tickStarts[newest] - tickStarts[oldest]) / 1e9;
+        double sum = 0, worst = 0;
+        for (int i = 0; i < n; i++) { sum += tickLengths[i] / 1e6; worst = Math.max(worst, tickLengths[i] / 1e6); }
+        Runtime rt = Runtime.getRuntime();
+        StringBuilder b = new StringBuilder(String.format(java.util.Locale.ROOT, "pt tps: %.1f tps, tick %.1f ms avg, %.0f ms worst (last %d), heap %d/%d MB",
+                span > 0 ? (n - 1) / span : 0, sum / n, worst, n, (rt.totalMemory() - rt.freeMemory()) >> 20, rt.maxMemory() >> 20));
+        if (s != null && s.worlds != null)
+            for (ServerWorld w : s.worlds) {
+                if (w == null) continue;
+                int chunks = -1;
+                try { chunks = ((com.mrmcclean.eebalance.mixin.ServerChunkCacheAccessor) w.chunkCache).eebalance$chunks().size(); } catch (Throwable ignored) {}
+                // one chat line each: Beta's chat drops a client on a line over 119 characters
+                b.append("\npt tps dim ").append(w.dimension != null ? w.dimension.id : "?").append(": ").append(chunks).append(" chunks, lighting queue ").append(queue(w));
+            }
+        return b.toString();
+    }
+
     /** The start of every server tick (ServerTickMixin). */
     public static void tick(MinecraftServer s) {
         tickStart = System.nanoTime();
@@ -61,23 +94,39 @@ public final class Watchdog {
 
     // ------------------------------------------------------------------ lighting budget
 
-    private static long lightStart;
-    private static int lightWorld = -1;
     private static long lastLightNote;
 
-    /** Replaces the server tick's "while (world.doLightingUpdates());" test. */
+    /**
+     * Replaces the server tick's "while (world.doLightingUpdates());" test. Beta's version works through 500
+     * updates a call (each up to 32,768 blocks) until none are left; this one takes them one at a time, cuts big
+     * ones into slices of at most 4,096 blocks, and stops when the tick's budget is spent. Returns false so the
+     * tick's loop ends after one call.
+     */
+    @SuppressWarnings("unchecked")
     public static boolean lighting(ServerWorld w) {
-        boolean more = w.doLightingUpdates();
-        int id = w.dimension != null ? w.dimension.id : 0;
+        if (budgetNanos <= 0) return w.doLightingUpdates();
+        java.util.List<Object> q;
+        try { q = (java.util.List<Object>) ((com.mrmcclean.eebalance.mixin.WorldLightingAccessor) w).eebalance$lightingQueue(); }
+        catch (Throwable t) { return w.doLightingUpdates(); }
+        long start = System.nanoTime(), end = start + budgetNanos;
+        while (!q.isEmpty()) {
+            net.minecraft.world.chunk.light.LightUpdate u = (net.minecraft.world.chunk.light.LightUpdate) q.remove(q.size() - 1);
+            long sx = u.maxX - u.minX + 1L, sy = u.maxY - u.minY + 1L, sz = u.maxZ - u.minZ + 1L;
+            if (sx > 0 && sy > 1 && sz > 0 && sx * sy * sz > 4096) {
+                int rows = (int) Math.max(1, 4096 / (sx * sz));
+                for (int y = u.minY + rows; y <= u.maxY; y += rows)
+                    q.add(new net.minecraft.world.chunk.light.LightUpdate(u.lightType, u.minX, y, u.minZ, u.maxX, Math.min(u.maxY, y + rows - 1), u.maxZ));
+                u = new net.minecraft.world.chunk.light.LightUpdate(u.lightType, u.minX, u.minY, u.minZ, u.maxX, Math.min(u.maxY, u.minY + rows - 1), u.maxZ);
+            }
+            u.updateLight(w);
+            if (System.nanoTime() > end) break;
+        }
         long now = System.nanoTime();
-        if (!more || budgetNanos <= 0) { lightWorld = -1; return more; }
-        if (lightWorld != id) { lightWorld = id; lightStart = now; return true; }
-        if (now - lightStart < budgetNanos) return true;
-        lightWorld = -1;
-        if (now - lastLightNote > 30_000_000_000L) {
+        if (!q.isEmpty() && now - lastLightNote > 30_000_000_000L) {
             lastLightNote = now;
+            int id = w.dimension != null ? w.dimension.id : 0;
             LOG.info("[EE Balance] Lighting in dimension " + id + " took over " + budgetNanos / 1_000_000 + " ms this tick; the rest carries on next tick ("
-                    + queue(w) + " updates queued)");
+                    + q.size() + " updates queued)");
         }
         return false;
     }

@@ -19,6 +19,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *                      aether:the_aether; you land on the ground near the same x, z (ops)
  *   /pt give id        put one of an item in your first empty hotbar slot (ops; Beta's /give drops it at your feet)
  *   /pt take id        take one of that item back out of your hotbar (ops)
+ *   /pt tps            server health: ticks a second, tick times, memory, lighting queues, loaded chunks (anyone)
+ *   /pt setblock x y z id [meta]   put a block (ops; the multiplayer test's row of modded blocks)
+ *   /pt weather rain|clear         start or stop the rain (ops)
+ *   /pt go dx dz       move that far and land on the top block there (ops; times loading new ground)
  */
 @Mixin(ServerPlayNetworkHandler.class)
 public abstract class ServerPtCommandMixin {
@@ -58,11 +62,51 @@ public abstract class ServerPtCommandMixin {
                         sendMessage("pt take: no " + id + " in the hotbar");
                     }
                 }
+                case "tps" -> { for (String line : com.mrmcclean.eebalance.Watchdog.health(server).split("\n")) sendMessage(line); }
+                case "setblock" -> {
+                    if (!op) { sendMessage("pt: only ops can do that"); return; }
+                    int x = Integer.parseInt(a[2]), y = Integer.parseInt(a[3]), z = Integer.parseInt(a[4]), id = Integer.parseInt(a[5]);
+                    int meta = a.length > 6 ? Integer.parseInt(a[6]) : 0;
+                    if (y < 0 || y > 127) { sendMessage("pt setblock: y must be 0 to 127"); return; }
+                    if (id != 0 && (id >= net.minecraft.block.Block.BLOCKS.length || net.minecraft.block.Block.BLOCKS[id] == null)) {
+                        sendMessage("pt setblock: no block " + id + " on this server"); return;
+                    }
+                    player.world.setBlock(x, y, z, id, meta);
+                    sendMessage("pt setblock: " + x + " " + y + " " + z + " is " + player.world.getBlockId(x, y, z) + ":" + player.world.getBlockMeta(x, y, z));
+                }
+                case "weather" -> {
+                    if (!op) { sendMessage("pt: only ops can do that"); return; }
+                    boolean rain = a.length > 2 && a[2].equalsIgnoreCase("rain");
+                    for (net.minecraft.world.ServerWorld w : server.worlds) {
+                        if (w == null) continue;
+                        w.getProperties().setRaining(rain);
+                        w.getProperties().setRainTime(rain ? 6000 : 12000);
+                    }
+                    sendMessage("pt weather: " + (rain ? "rain" : "clear"));
+                }
+                case "go" -> {
+                    if (!op) { sendMessage("pt: only ops can do that"); return; }
+                    int x = (int) Math.floor(player.x) + Integer.parseInt(a[2]), z = (int) Math.floor(player.z) + Integer.parseInt(a[3]);
+                    long t0 = System.nanoTime();
+                    net.minecraft.world.World w = player.world;
+                    // load (or make) that one chunk first: Beta's server reads an unloaded chunk as all air
+                    if (w instanceof net.minecraft.world.ServerWorld sw) sw.chunkCache.loadChunk(x >> 4, z >> 4);
+                    int y = 126;
+                    if (w.dimension.hasCeiling) { // the Nether: up from the bottom to the first two air blocks over something
+                        y = 4;
+                        while (y < 120 && !(w.getBlockId(x, y, z) != 0 && w.getBlockId(x, y + 1, z) == 0 && w.getBlockId(x, y + 2, z) == 0)) y++;
+                    } else while (y > 1 && w.getBlockId(x, y, z) == 0) y--;
+                    teleport(x + 0.5, y + 1.01, z + 0.5, player.yaw, player.pitch);
+                    sendMessage(String.format(java.util.Locale.ROOT, "pt go: %d %d %d (that chunk ready in %.0f ms)", x, y + 1, z, (System.nanoTime() - t0) / 1e6));
+                }
                 case "dim" -> {
                     if (!op) { sendMessage("pt: only ops can do that"); return; }
                     dim(a.length > 2 ? a[2] : "overworld");
                 }
-                default -> sendMessage("pt: /pt heldlight, /pt tp x y z, /pt dim overworld|nether|aether|skylands|<id>, /pt give id, /pt take id");
+                default -> { // two lines: Beta's chat drops a client on a line over 119 characters
+                    sendMessage("pt: /pt heldlight, /pt tps; ops: /pt tp x y z, /pt go dx dz, /pt dim overworld|nether|aether|<id>");
+                    sendMessage("pt: ops: /pt give id, /pt take id, /pt setblock x y z id [meta], /pt weather rain|clear");
+                }
             }
         } catch (Throwable t) {
             Throwable c = t instanceof java.lang.reflect.InvocationTargetException && t.getCause() != null ? t.getCause() : t;
@@ -141,6 +185,6 @@ public abstract class ServerPtCommandMixin {
                             return;
                         }
                 }
-        sendMessage("pt dim: " + id + " (from " + before + " to " + player.dimensionId + "), no ground found near " + x + " " + z + " in the chunks loaded so far (try again in a moment)");
+        sendMessage("pt dim: " + id + " (from " + before + " to " + player.dimensionId + "), no ground near " + x + " " + z + " yet (try again)");
     }
 }

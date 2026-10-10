@@ -57,8 +57,9 @@ don't stop you joining a server; their items just don't exist there.
 - **Held light:** a torch (or glowstone, a jack o'lantern, a lava bucket, a modded light block) in your hand lights
   the area for mob spawning, melting and growth, like a placed torch, in single player and on the server. Off:
   `held-light=false` in the server's `server.properties`, or `heldLight=false` in `.minecraft/config/eebalance.properties`.
-- **Server commands** (EE Balance): `/pt heldlight`, and for ops `/pt tp x y z`, `/pt dim overworld|nether|aether|skylands`,
-  `/pt give id`, `/pt take id`. See `server/README.md`.
+- **Server commands** (EE Balance): `/pt heldlight` and `/pt tps` (server health), and for ops `/pt tp x y z`, `/pt go dx dz`,
+  `/pt dim overworld|nether|aether`, `/pt give id`, `/pt take id`, `/pt setblock x y z id [meta]`, `/pt weather rain|clear`.
+  See `server/README.md`.
 - **Server watchdog** (EE Balance): if the server freezes, `server.log` says where (`[EE Balance] Server tick stuck`).
   Lighting work is capped at 40 ms a tick so a new dimension can't stall a slow server (`lighting-budget-ms`).
 
