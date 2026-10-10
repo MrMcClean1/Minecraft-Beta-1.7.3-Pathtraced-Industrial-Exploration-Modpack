@@ -28,6 +28,17 @@ Commands from EE Balance (type them in chat):
 - `/pt dim overworld|nether|aether|skylands`: go to a dimension, landing on the ground near the same x, z (ops)
 - `/pt give id` and `/pt take id`: put one item in your first empty hotbar slot, or take one back (ops)
 
+## If the server freezes
+
+Clients drop with a time out when the server stops answering for 30 s. EE Balance watches for that: when a server
+tick takes over 5 s it writes `[EE Balance] Server tick stuck` to `server.log`, with where the server thread is,
+heap and garbage collection figures, the Pi's free memory and swap, and each dimension's lighting queue, then again
+every 10 s until it moves. `grep -A50 "tick stuck" server.log` shows it.
+
+Beta works through every queued lighting update in one tick. A newly generated dimension (the Skylands most of all)
+can queue enough to stall a Pi, so EE Balance stops after 100 ms a tick and carries on the next tick.
+`lighting-budget-ms` in `server.properties` changes that (0 = Beta's way).
+
 ## On the Pi
 
 1. Java 21 (the Aether's accessory library needs it):
@@ -35,7 +46,8 @@ Commands from EE Balance (type them in chat):
 2. Copy this whole folder to the Pi, for example `scp -r server pi@192.168.1.208:~/betapt-server`
    (or unpack BetaPT-server.tar.gz there: `tar -xzf BetaPT-server.tar.gz`).
 3. `cd ~/betapt-server && chmod +x start.sh && ./start.sh`
-   Memory: `MEMORY=2G ./start.sh` (default 1536M, fine on a 4 GB Pi next to the other server).
+   Memory: `MEMORY=2G ./start.sh` (default 1536M). On a 4 GB Pi with another server running too, memory is tight:
+   if the watchdog shows swap in use while it's stuck, run one server at a time.
 4. Connect from the "Beta PT Modpack" instance to `192.168.1.208:25565`.
 
 To keep it running after you log out, run it in `screen`/`tmux`, or as a systemd service with
