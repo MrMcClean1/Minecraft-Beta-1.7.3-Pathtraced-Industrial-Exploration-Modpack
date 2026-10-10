@@ -25,7 +25,8 @@ Commands from EE Balance (type them in chat):
 - `/pt heldlight`: what the server sees where you stand: your item's light, the light here with and without it,
   and whether monsters could spawn (anyone)
 - `/pt tp x y z`: teleport to a spot (ops)
-- `/pt dim overworld|nether|aether|skylands`: go to a dimension, landing on the ground near the same x, z (ops)
+- `/pt dim overworld|nether|aether|skylands`: go to a dimension, landing on the ground near the same x, z (ops;
+  the Skylands is very heavy on a Pi, see below)
 - `/pt give id` and `/pt take id`: put one item in your first empty hotbar slot, or take one back (ops)
 
 ## If the server freezes
@@ -35,9 +36,12 @@ tick takes over 5 s it writes `[EE Balance] Server tick stuck` to `server.log`, 
 heap and garbage collection figures, the Pi's free memory and swap, and each dimension's lighting queue, then again
 every 10 s until it moves. `grep -A50 "tick stuck" server.log` shows it.
 
-Beta works through every queued lighting update in one tick. A newly generated dimension (the Skylands most of all)
-can queue enough to stall a Pi, so EE Balance stops after 100 ms a tick and carries on the next tick.
-`lighting-budget-ms` in `server.properties` changes that (0 = Beta's way).
+Beta works through every queued lighting update in one tick. A newly generated dimension can queue enough to stall
+a Pi, so EE Balance stops after 40 ms a tick and carries on the next tick (`Lighting in dimension N took over`
+in the log). `lighting-budget-ms` in `server.properties` changes that (0 = Beta's way).
+
+Stay out of the Skylands dimension (`/pt dim skylands`) on a Pi: nothing in the pack goes there, and its floating
+islands queued over 400,000 lighting updates, which kept the Pi busy for minutes after the player left.
 
 ## On the Pi
 
