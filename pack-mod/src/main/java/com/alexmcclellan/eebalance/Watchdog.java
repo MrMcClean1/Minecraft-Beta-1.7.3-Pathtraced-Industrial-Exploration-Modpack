@@ -16,9 +16,10 @@ import java.util.logging.Logger;
  * queue, then again every 10 s while it stays stuck. That says why a server froze.
  *
  * The lighting budget: Beta's server works through all of a world's queued lighting updates every tick, however
- * long that takes. A newly generated dimension (the Skylands' floating islands most of all) can queue enough to
- * stop the server for longer than a client waits. Past lighting-budget-ms in one tick the rest waits for the
- * next ticks, so the server keeps answering. server.properties "lighting-budget-ms" (default 100, 0 = Beta's way).
+ * long that takes. A newly generated dimension can queue enough to stop the server for longer than a client waits
+ * (the Skylands dimension queued over 400,000 on a Raspberry Pi). Past lighting-budget-ms in one tick the rest
+ * waits for the next ticks, so the server keeps answering. server.properties "lighting-budget-ms" (default 40,
+ * 0 = Beta's way).
  */
 public final class Watchdog {
     private Watchdog() {}
@@ -31,7 +32,7 @@ public final class Watchdog {
     private static volatile Thread main;
     private static volatile MinecraftServer server;
     private static int reports;
-    public static long budgetNanos = 100_000_000L;
+    public static long budgetNanos = 40_000_000L;
 
     /** The start of every server tick (ServerTickMixin). */
     public static void tick(MinecraftServer s) {
@@ -52,9 +53,9 @@ public final class Watchdog {
             java.util.Properties p = new java.util.Properties();
             java.nio.file.Path f = java.nio.file.Path.of("server.properties");
             if (java.nio.file.Files.exists(f)) try (var r = java.nio.file.Files.newBufferedReader(f)) { p.load(r); }
-            return Long.parseLong(p.getProperty("lighting-budget-ms", "100").trim());
+            return Long.parseLong(p.getProperty("lighting-budget-ms", "40").trim());
         } catch (Exception e) {
-            return 100;
+            return 40;
         }
     }
 
