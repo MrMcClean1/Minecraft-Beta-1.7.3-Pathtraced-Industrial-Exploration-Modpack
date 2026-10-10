@@ -57,6 +57,19 @@ final class Names {
                 if (name != null && !has(p, key)) { p.setProperty(key + ".name", name); added++; }
             } catch (Throwable ignored) {}
         }
+        // blocks with no key whose items are named per kind (IndustrialCraft's BlockGenerator, RedPower's BlockLogic):
+        // Block Helper and the test name the block itself, and got "null.name"
+        for (Block b : Block.BLOCKS) {
+            if (b == null) continue;
+            try {
+                String key = b.getTranslationKey();
+                if (key != null && !key.equals("null") && !key.endsWith(".null")) continue;
+                String cls = b.getClass().getSimpleName().replaceFirst("^Block", "");
+                b.setTranslationKey("eebalance" + cls);
+                key = b.getTranslationKey();
+                if (key != null && !key.equals("null") && !has(p, key)) { p.setProperty(key + ".name", words(cls)); added++; }
+            } catch (Throwable ignored) {}
+        }
         if (added > 0) EEBalance.LOG.info("Pack fix: {} blocks and items without an English name named", added);
     }
 
