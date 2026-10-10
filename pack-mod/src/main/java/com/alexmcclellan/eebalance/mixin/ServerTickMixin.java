@@ -17,6 +17,11 @@ public abstract class ServerTickMixin {
         Watchdog.tick((MinecraftServer) (Object) this);
     }
 
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void eebalance$tickEnd(CallbackInfo ci) {
+        Watchdog.tickEnd();
+    }
+
     @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/ServerWorld;doLightingUpdates()Z"))
     private boolean eebalance$lighting(ServerWorld world) {
         return Watchdog.lighting(world);
