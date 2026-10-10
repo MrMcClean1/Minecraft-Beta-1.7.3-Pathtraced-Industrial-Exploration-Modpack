@@ -71,8 +71,8 @@ don't stop you joining a server; their items just don't exist there.
   piston); the chute's tapered middle is approximated by three steps.
 - Twilight Forest areas generated with an older version of the pack stay empty; new areas generate normally.
 - The Twilight Forest is the heaviest place for the path tracer: its canopies are almost all leaves. The pack gives
-  it its own path tracer settings with Leaves: Fast (top button of the Path Tracer menu, while you're there). If it's
-  still slow, Render scale 75% helps most.
+  it its own path tracer settings, Render scale 65% with Leaves: Fancy (top button of the Path Tracer menu, while
+  you're there); everywhere else starts at 75%. If it's still slow, Leaves: Fast helps most there.
 - EE Balance also carries the pack's fixes, so keep it installed on clients and servers: BuildCraft crashed when
   creating a new world (its oil generator wasn't made yet), and IndustrialCraft 2's blocks dropped items that don't
   exist and 51 of its recipes (most machines, Refined Iron, rubber wood planks) could never be made, because the mod
