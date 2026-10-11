@@ -3,7 +3,7 @@
   "id": "eebalance",
   "version": "${version}",
   "name": "EE Balance",
-  "description": "Difficulty settings for Equivalent Exchange (Off, Easy, Normal, Hard) in the Beta PT Modpack, recipe viewer pages for its machines (IndustrialCraft 2, the Aether), plus small fixes for the pack (BuildCraft oil generation in new worlds; IndustrialCraft 2 blocks dropping and needing items that don't exist).",
+  "description": "Difficulty settings for Equivalent Exchange (Off, Easy, Normal, Hard) in the Beta PT Modpack, recipe viewer pages and one-click crafting for its machines and grids (IndustrialCraft 2, the Aether, BuildCraft, your inventory), plus small fixes for the pack (BuildCraft oil generation in new worlds; IndustrialCraft 2 blocks dropping and needing items that don't exist).",
   "authors": ["Alex McClellan"],
   "license": "MIT",
   "environment": "*",
@@ -11,7 +11,7 @@
     "main": ["com.alexmcclellan.eebalance.EEBalance"],
     "alwaysmoreitems:plugin": ["com.alexmcclellan.eebalance.ami.PackPlugin"]
   },
-  "mixins": ["eebalance.mixins.json"],
+  "mixins": ["eebalance.mixins.json", "eebalance.ami.mixins.json"],
   "depends": {
     "minecraft": "1.0.0-beta.7.3",
     "java": ">=17"
