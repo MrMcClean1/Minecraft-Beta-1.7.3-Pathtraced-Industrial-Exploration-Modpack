@@ -3,15 +3,16 @@
   "id": "eebalance",
   "version": "${version}",
   "name": "EE Balance",
-  "description": "Difficulty settings for Equivalent Exchange (Off, Easy, Normal, Hard) in the Beta PT Modpack, plus the pack's own additions and fixes: EU to MJ and MJ to EU converters between IndustrialCraft 2 and BuildCraft, sign and door stack sizes, and fixes that let the pack's mods work together.",
+  "description": "Difficulty settings for Equivalent Exchange (Off, Easy, Normal, Hard) in the Beta PT Modpack, recipe viewer pages and one-click crafting for its machines and grids (IndustrialCraft 2, the Aether, BuildCraft, your inventory), EU to MJ and MJ to EU converters between IndustrialCraft 2 and BuildCraft, sign and door stack sizes, and fixes that let the pack's mods work together.",
   "authors": ["Alex McClellan"],
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
     "main": ["com.alexmcclellan.eebalance.EEBalance"],
-    "stationapi:event_bus": ["com.alexmcclellan.eebalance.power.PowerListener"]
+    "stationapi:event_bus": ["com.alexmcclellan.eebalance.power.PowerListener"],
+    "alwaysmoreitems:plugin": ["com.alexmcclellan.eebalance.ami.PackPlugin"]
   },
-  "mixins": ["eebalance.mixins.json"],
+  "mixins": ["eebalance.mixins.json", "eebalance.ami.mixins.json"],
   "depends": {
     "minecraft": "1.0.0-beta.7.3",
     "java": ">=17"

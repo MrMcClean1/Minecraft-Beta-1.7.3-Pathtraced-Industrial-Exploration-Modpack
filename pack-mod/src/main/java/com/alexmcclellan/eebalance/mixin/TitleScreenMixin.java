@@ -13,5 +13,6 @@ public abstract class TitleScreenMixin {
     @Inject(method = "init", at = @At("TAIL"))
     private void eebalance$apply(CallbackInfo ci) {
         EEBalance.applyOnce();
+        EEBalance.nameUnnamed();
     }
 }

@@ -1,0 +1,29 @@
+package com.alexmcclellan.eebalance.mixin;
+
+import com.alexmcclellan.eebalance.Watchdog;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.ServerWorld;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** The server watchdog's heartbeat, and the lighting budget (Watchdog). Server only. */
+@Mixin(MinecraftServer.class)
+public abstract class ServerTickMixin {
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void eebalance$tick(CallbackInfo ci) {
+        Watchdog.tick((MinecraftServer) (Object) this);
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void eebalance$tickEnd(CallbackInfo ci) {
+        Watchdog.tickEnd();
+    }
+
+    @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/ServerWorld;doLightingUpdates()Z"))
+    private boolean eebalance$lighting(ServerWorld world) {
+        return Watchdog.lighting(world);
+    }
+}

@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.alexmcclellan.eebalance.mixin.ami",
+  "plugin": "com.alexmcclellan.eebalance.mixin.ami.AmiMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["RecipesGuiMixin", "RecipeTransferButtonMixin", "MinecraftTickMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
