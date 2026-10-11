@@ -1,7 +1,7 @@
 # Beta PT modpack server (Raspberry Pi)
 
 Beta 1.7.3 + Babric (Fabric Loader 0.19.5) + StationAPI, The Aether, BuildCraft (StationAPI port, with NyaLib and
-UniWrench), Better World Options, Apron, RedPower and EE Balance (the pack's own mod: it carries the pack's fixes,
+UniWrench), Better World Options, Always More Items (the recipe viewer: clients have it, and they can only join a server that has it too), Apron, RedPower and EE Balance (the pack's own mod: it carries the pack's fixes,
 including the one that stops BuildCraft crashing a brand new world). Tested starting, generating a new world and a
 full modpack client joining, on Linux with Java 21 (port 25565, offline mode, like your other server).
 
