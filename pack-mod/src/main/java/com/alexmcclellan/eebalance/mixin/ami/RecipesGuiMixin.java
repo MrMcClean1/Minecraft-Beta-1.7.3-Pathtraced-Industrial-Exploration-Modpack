@@ -17,9 +17,11 @@ public abstract class RecipesGuiMixin {
             target = "Lnet/glasslauncher/mods/alwaysmoreitems/transfer/RecipeTransferUtil;transferRecipe(Lnet/glasslauncher/mods/alwaysmoreitems/gui/RecipeLayout;Lnet/minecraft/class_54;Z)Z"))
     private boolean eebalance$craftToo(RecipeLayout layout, PlayerEntity player, boolean max) {
         boolean moved = RecipeTransferUtil.transferRecipe(layout, player, max);
-        if (moved && (Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown(Keyboard.KEY_RCONTROL))
-                && "minecraft.crafting".equals(layout.getRecipeCategory().getUid()))
-            AutoCraft.schedule((Minecraft) net.fabricmc.loader.api.FabricLoader.getInstance().getGameInstance());
-        return moved;
+        boolean ctrl = Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown(Keyboard.KEY_RCONTROL);
+        if (!ctrl || !"minecraft.crafting".equals(layout.getRecipeCategory().getUid())) return moved;
+        Minecraft mc = (Minecraft) net.fabricmc.loader.api.FabricLoader.getInstance().getGameInstance();
+        if (moved) { AutoCraft.schedule(mc); return true; }
+        // ingredients missing: make them first from what you carry, then the recipe (closes the page when it starts)
+        return AutoCraft.craftWithParts(mc, layout.getRecipeWrapper());
     }
 }
