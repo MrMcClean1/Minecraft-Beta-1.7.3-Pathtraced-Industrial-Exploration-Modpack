@@ -1,0 +1,17 @@
+package com.mrmcclean.packtest.mixin;
+
+import com.mrmcclean.packtest.PackTest;
+import net.minecraft.client.Minecraft;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** While the tests run the game doesn't pause itself (a test display has no window manager to keep it focused). */
+@Mixin(Minecraft.class)
+public class NoPauseMixin {
+    @Inject(method = "pauseGame", at = @At("HEAD"), cancellable = true)
+    private void packtest$noPause(CallbackInfo ci) {
+        if (PackTest.running()) ci.cancel();
+    }
+}

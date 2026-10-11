@@ -47,6 +47,7 @@ public final class EEBalance implements ModInitializer {
     @Override
     public void onInitialize() {
         load();
+        StackSizes.apply();
     }
 
     private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("eebalance.properties"); }
