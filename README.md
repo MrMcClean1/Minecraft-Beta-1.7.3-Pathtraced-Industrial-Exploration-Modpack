@@ -65,7 +65,9 @@ don't stop you joining a server; their items just don't exist there.
 - EE Balance also carries the pack's fixes, so keep it installed on clients and servers: BuildCraft crashed when
   creating a new world (its oil generator wasn't made yet), and IndustrialCraft 2's blocks dropped items that don't
   exist and 51 of its recipes (most machines, Refined Iron, rubber wood planks) could never be made, because the mod
-  still used its blocks' numbers where StationAPI had given their items different ones.
+  still used its blocks' numbers where StationAPI had given their items different ones. It also gives BuildCraft's
+  land marker the model and texture it names when powered by redstone, which BuildCraft leaves out (it showed as the
+  missing-texture block).
 
 ## Credits
 
