@@ -60,6 +60,7 @@ dependencies {
 
 	// StAPI itself.
 	// transitiveImplementation tells babric loom that you want this dependency to be pulled into other mod's development workspaces. Best used ONLY for required dependencies.
+	// (also below as compile-only; this one gives Minecraft's classes StationAPI's added methods, which the converters use)
 	modImplementation("net.modificationstation:StationAPI:${project.properties["stationapi_version"]}")
 
 	// Terminal (Iron Chest's library) uses jopt-simple, which later Minecraft versions ship and Beta doesn't:
@@ -76,6 +77,10 @@ dependencies {
 	//modImplementation("net.danygames2014:modmenu:${project.properties["modmenu_version"]}")
 	// https://github.com/Glass-Series/Always-More-Items
 	//modImplementation("net.glasslauncher.mods:AlwaysMoreItems:${project.properties["alwaysmoreitems_version"]}")
+
+	// Compiled against only (both ship in the pack): the recipe viewer plugin for the pack's ModLoader mods.
+	modCompileOnly("net.modificationstation:StationAPI:${project.properties["stationapi_version"]}")
+	modCompileOnly("net.glasslauncher.mods:AlwaysMoreItems:${project.properties["alwaysmoreitems_version"]}") { isTransitive = false }
 }
 
 configurations.all {

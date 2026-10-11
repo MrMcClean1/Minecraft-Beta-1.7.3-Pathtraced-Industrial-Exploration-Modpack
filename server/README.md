@@ -1,23 +1,62 @@
 # Beta PT modpack server (Raspberry Pi)
 
-Beta 1.7.3 + Babric (Fabric Loader 0.19.5) + StationAPI, The Aether, Better World Options, Apron and RedPower.
-Tested starting and generating a world on Linux with Java 21 (port 25565, offline mode, like your other server).
+Beta 1.7.3 + Babric (Fabric Loader 0.19.5) + StationAPI, The Aether, BuildCraft (StationAPI port, with NyaLib and
+UniWrench), Better World Options, Always More Items (the recipe viewer: clients have it, and they can only join a server that has it too), Apron, RedPower and EE Balance (the pack's own mod: it carries the pack's fixes,
+including the one that stops BuildCraft crashing a brand new world). Tested starting, generating a new world and a
+full modpack client joining, on Linux with Java 21 (port 25565, offline mode, like your other server).
 
 Apron is a patched copy (apron-3.5.0-betapt.jar, made by betapt/scripts/modpack/patch-apron.py --server):
 the original crashes at start.
 
-No server versions exist for IndustrialCraft 2, BuildCraft, Equivalent Exchange or Twilight Forest on Beta 1.7.3
-Babric, so those are single-player only. Better Nether Beta is left out everywhere: it doesn't work with the
+No server versions exist for IndustrialCraft 2, Equivalent Exchange or Twilight Forest on Beta 1.7.3 Babric, so
+those are single-player only (a modpack client with them still joins: they just aren't on the server). Better Nether Beta is left out everywhere: it doesn't work with the
 current StationAPI.
+
+## Held light and the /pt commands
+
+Held torches light the area around the player who holds them, for the game's own checks, as a torch placed at
+their feet would: monsters can't spawn there, snow and ice melt, crops, saplings and grass grow. (The path tracer
+also draws the light; Beta's own renderer doesn't show it.) Torches, glowstone, jack o'lanterns, lava buckets and
+modded light blocks all count. Turn it off with `held-light=false` in `server.properties` (added on the first start),
+then restart.
+
+Commands from EE Balance (type them in chat):
+
+- `/pt heldlight`: what the server sees where you stand: your item's light, the light here with and without it,
+  and whether monsters could spawn (anyone)
+- `/pt tp x y z`: teleport to a spot (ops)
+- `/pt dim overworld|nether|aether|skylands`: go to a dimension, landing on the ground near the same x, z (ops;
+  the Skylands is very heavy on a Pi, see below)
+- `/pt give id` and `/pt take id`: put one item in your first empty hotbar slot, or take one back (ops)
+- `/pt tps`: server health: ticks a second (20 is full speed), tick times, memory, each dimension's loaded chunks and
+  lighting queue (anyone)
+- `/pt setblock x y z id [meta]`: put a block (ops)
+- `/pt weather rain|clear`: start or stop the rain (ops)
+- `/pt go dx dz`: move that far and land on the top block there (ops)
+
+## If the server freezes
+
+Clients drop with a time out when the server stops answering for 30 s. EE Balance watches for that: when a server
+tick takes over 5 s it writes `[EE Balance] Server tick stuck` to `server.log`, with where the server thread is,
+heap and garbage collection figures, the Pi's free memory and swap, and each dimension's lighting queue, then again
+every 10 s until it moves. `grep -A50 "tick stuck" server.log` shows it.
+
+Beta works through every queued lighting update in one tick. A newly generated dimension can queue enough to stall
+a Pi, so EE Balance works through them one at a time (big ones in slices) and stops after 40 ms a tick, carrying on
+the next tick (`Lighting in dimension N took over` in the log). `lighting-budget-ms` in `server.properties` changes that (0 = Beta's way).
+
+Stay out of the Skylands dimension (`/pt dim skylands`) on a Pi: nothing in the pack goes there, and its floating
+islands queued over 400,000 lighting updates, which kept the Pi busy for minutes after the player left.
 
 ## On the Pi
 
 1. Java 21 (the Aether's accessory library needs it):
    `sudo apt install openjdk-21-jre-headless`  (or Eclipse Temurin 21 for ARM64), then `java -version`.
 2. Copy this whole folder to the Pi, for example `scp -r server pi@YOUR_SERVER_IP:~/betapt-server`
-   (or unpack BetaPT-server.tar.gz there: `tar -xzf BetaPT-server.tar.gz`).
+   (or unpack the release's server download there: `tar -xzf BetaPT-Modpack-Server.tar.gz` makes `betapt-server`).
 3. `cd ~/betapt-server && chmod +x start.sh && ./start.sh`
-   Memory: `MEMORY=2G ./start.sh` (default 1536M, fine on a 4 GB Pi next to the other server).
+   Memory: `MEMORY=2G ./start.sh` (default 1536M). On a 4 GB Pi with another server running too, memory is tight:
+   if the watchdog shows swap in use while it's stuck, run one server at a time.
 4. Connect from the "Beta PT Modpack" instance to `YOUR_SERVER_IP:25565`.
 
 To keep it running after you log out, run it in `screen`/`tmux`, or as a systemd service with
