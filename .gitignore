@@ -14,3 +14,8 @@ client/instance/.minecraft/mod-remapping-api/
 pack-mod/build/
 pack-mod/.gradle/
 pack-mod/run/
+pack-test/build/
+pack-test/.gradle/
+pack-test/run/
+# the pack's patched copy of Inventory Tweaks (MIT; pack-mod/tools/PatchInvTweaks.java)
+!client/instance/.minecraft/mods/InvTweaks-1.31-betapt.zip

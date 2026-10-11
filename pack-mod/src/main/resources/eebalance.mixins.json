@@ -3,8 +3,21 @@
   "minVersion": "0.8",
   "package": "com.alexmcclellan.eebalance.mixin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": ["CraftingRecipeManagerMixin", "BuildCraftOilFixMixin", "BlockItemAccessor", "ItemStackIdFixMixin", "SmeltingIdFixMixin"],
-  "client": ["OptionsScreenMixin", "TitleScreenMixin"],
+  "mixins": [
+    "CraftingRecipeManagerMixin",
+    "BuildCraftOilFixMixin",
+    "BlockItemAccessor",
+    "ItemStackIdFixMixin",
+    "SmeltingIdFixMixin",
+    "SlotAccessor",
+    "StewBowlMixin"
+  ],
+  "client": [
+    "OptionsScreenMixin",
+    "TitleScreenMixin"
+  ],
   "server": [],
-  "injectors": { "defaultRequire": 1 }
+  "injectors": {
+    "defaultRequire": 1
+  }
 }
