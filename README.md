@@ -1,35 +1,105 @@
 # Beta 1.7.3: Path Traced Industrial Exploration
 
 A Minecraft Beta 1.7.3 modpack built around [Beta Path Tracer](https://github.com/MrMcClean1/Minecraft-Beta-1.7.3-Pathtracing-Mod),
-real-time path tracing for Beta (Vulkan ray tracing, OpenGL fallback), with:
+real-time path tracing for Beta (Vulkan ray tracing, with an OpenGL fallback). Classic tech mods from 2011, the
+Aether and the Twilight Forest, lit by real sunlight, torchlight and lava glow.
 
-- **Industrial:** IndustrialCraft 2, BuildCraft (the StationAPI port), RedPower (Core, Logic, Lighting, Wiring, Array),
-  Equivalent Exchange with a difficulty setting (EE Balance, this pack's own mod)
-- **Exploration:** The Aether, Twilight Forest, Better World Options
-- **Quality of life:** Mod Menu, Inventory Tweaks, Block Helper, MojangFix
-- **Under the hood:** Babric (Fabric for Beta), StationAPI, Apron (runs the classic ModLoader/Forge mods; patched copy)
+![A lake at midday in the modpack](docs/images/lake.jpg)
 
-## Play
+| | |
+|---|---|
+| ![The Twilight Forest at dusk](docs/images/twilight-forest.jpg) | ![The Nether](docs/images/nether.jpg) |
+| ![The Aether](docs/images/aether.jpg) | ![Modded light blocks at night](docs/images/lights-night.jpg) |
 
-Needs **Java 21** and MultiMC or Prism Launcher.
+## What's in it
 
-1. Download `BetaPT-Modpack-<version>-MultiMC.zip` from [Releases](../../releases).
-2. In the launcher: Add Instance, Import from zip, pick the file. Set the instance to Java 21.
-3. Launch. Before the first start, `get-classic-mods.ps1` downloads IndustrialCraft 2, RedPower,
-   Equivalent Exchange and Twilight Forest from the Internet Archive (their authors never gave a licence to
-   re-share them, so they aren't in this repo). That script is for Windows; on other systems download the files
-   it lists into `.minecraft/mods` yourself.
+| | Mods |
+|---|---|
+| Tech | IndustrialCraft 2 1.00, BuildCraft (the StationAPI port), RedPower (Core, Logic, Lighting, Wiring, Array), Equivalent Exchange 3.55 with a difficulty setting |
+| Exploration | The Aether, Twilight Forest, Better World Options |
+| Quality of life | Always More Items (recipes), Mod Menu, Inventory Tweaks, Block Helper, MojangFix |
+| Graphics | Beta Path Tracer |
+| Under the hood | Babric (Fabric for Beta), StationAPI, Apron (runs the classic ModLoader and Forge mods; a patched copy), EE Balance (this pack's own fixes) |
 
-Or copy `client/instance` from this repo into your launcher's `instances` folder.
+Every mod is the work of its authors; see [CREDITS.md](CREDITS.md).
 
-Path tracer settings: Options, Video Settings, Path Tracer (presets Beta, Faithful, Realistic). Its keys are in
-Options, Controls. Block Helper uses F7 and F9, so the path tracer's on/off and denoiser keys move to F6 and F12.
-Block Helper's advanced-info key is left Alt (Ctrl is IndustrialCraft's suit key).
+## Install
+
+You need a Minecraft account and [Prism Launcher](https://prismlauncher.org/) (or MultiMC).
+
+1. In Prism Launcher click **Add Instance**, then **Import**, and paste this link:
+   ```
+   https://github.com/MrMcClean1/Minecraft-Beta-1.7.3-Pathtraced-Industrial-Exploration-Modpack/releases/latest/download/BetaPT-Modpack.zip
+   ```
+2. Click OK, then **Launch**.
+
+The pack needs Java 21. Prism Launcher 9 and newer can download it by itself; if it asks, let it. Otherwise install
+[Java 21 from Adoptium](https://adoptium.net/temurin/releases/?version=21) and choose it in the instance's
+Settings, Java. MultiMC's Import from zip takes the same link (MultiMC can't download Java for you).
+
+The first launch takes a minute or two longer. Before the game starts, the launcher runs the pack's small
+downloader (`get-classic-mods.jar`), which fetches IndustrialCraft 2, RedPower, Equivalent Exchange and Twilight
+Forest from the Internet Archive's [Minecraft Beta 1.7.3 Mod Archive](https://archive.org/details/minecraftbeta1.7.3modarchive)
+and checks each file against the copy the pack was tested with. Their authors never gave a licence to re-share
+them, so they can't be in the download itself. It works on Windows, macOS and Linux, and only downloads what's
+missing. Without an internet connection on the first launch, the launcher stops with a message instead of
+starting the game without those mods (a world opened without them loses their blocks).
+
+### What your PC needs
+
+The same as the path tracer (a GPU with OpenGL 4.3; for the faster Vulkan tracer, ray tracing hardware such as AMD
+RX 6000 and newer, NVIDIA RTX or Intel Arc), plus about 6 GB of memory for the game (the instance asks for 6 GB).
+The pack starts at Render scale 75% with FSR upscaling, and 65% in the Twilight Forest, whose canopies are heavy.
+On an AMD RX 7900 XT at 2560x1440 that's about 100 fps in the overworld.
+
+### Updating to a new version
+
+Import the new release the same way; it comes in as a new instance. To keep your worlds, copy the `saves` folder
+from the old instance's `.minecraft` folder (right-click the instance, Folder) into the new one. Your path tracer
+settings are in `.minecraft/config/betapt-settings.properties` if you want them too.
+
+### Keys
+
+Options, Video Settings, **Path Tracer...** has the path tracer's settings (presets Off, Beta, Faithful and
+Realistic). Block Helper uses F7 and F9, so in this pack F6 turns the path tracer on and off and F12 the denoiser;
+F4 steps through the presets. Block Helper's advanced-info key is left Alt (Ctrl is IndustrialCraft's suit key).
+All of them can be changed in Options, Controls.
+
+## Recipes
+
+![The Macerator's recipes in Always More Items](docs/images/recipes.jpg)
+
+Always More Items (JEI for Beta) lists every item beside your inventory and starts in recipe mode: click an item
+(or hover it and press R) for how to make it, right-click (or U) for what it's used in. Besides crafting and smelting from every mod,
+it has pages for IndustrialCraft 2's Macerator, Extractor and Compressor and the Aether's Enchanter and Freezer (EE
+Balance adds those), and BuildCraft's own (Assembly Table, Refinery, engine fuels). Clicking a machine's progress
+arrow opens its recipes. Cheat mode (giving items) is ctrl-click on the gear button below the list; on a server it
+needs op. Its settings: the gear button, or Mod Menu.
+
+**Crafting from a recipe.** With your inventory, a crafting table or a machine open, each recipe in the viewer
+has a **+** button next to it when you have the materials:
+
+| Click | What happens |
+|---|---|
+| **+** | Moves one set of the ingredients into the grid or the machine's input slot |
+| Shift + **+** | Moves as many sets as you have materials for |
+| Ctrl + **+** (crafting recipes) | Moves them and crafts the result straight into your inventory |
+| Ctrl + Shift + **+** | Crafts as many as you have materials for |
+
+It works in your own 2x2 inventory grid (recipes up to 2x2; bigger ones say they need a crafting table), the
+crafting table, BuildCraft's Autocrafting Table, the furnace, IndustrialCraft's Macerator, Extractor, Compressor,
+Electric Furnace and Iron Furnace, and the Aether's Enchanter and Freezer. A grey **+** means something is missing:
+hover it to see what's missing. On a server the moving is done by the server's Always More Items, which the
+pack's server has.
+
+The server needs it too (it's in `server/mods`): StationAPI checks that both sides know the same network packets,
+so a client with it can't join a server without it. On a server the viewer shows the server's recipes, so the
+single-player-only mods' crafting recipes aren't listed there.
 
 ## Equivalent Exchange difficulty
 
 Options has an "Equivalent Exchange" button (single player), saved in `.minecraft/config/eebalance.properties`
-as `difficulty=off|easy|normal|hard`. The default is **Normal**.
+as `difficulty=off|easy|normal|hard`. The default is Normal.
 
 | Level | What changes |
 |---|---|
@@ -43,8 +113,8 @@ for when EE runs on servers.
 
 ## Server
 
-`server/` (or `BetaPT-Modpack-Server-<version>.tar.gz` from Releases): a Babric server with StationAPI, The Aether,
-BuildCraft, Better World Options, Apron and RedPower. Java 21, then `./start.sh`. The first start downloads Mojang's
+`BetaPT-Modpack-Server.tar.gz` from [Releases](../../releases/latest) (or `server/` in this repo): a Babric server with StationAPI, The Aether,
+BuildCraft, Better World Options, Always More Items, Apron and RedPower. Java 21, then `./start.sh`. The first start downloads Mojang's
 Beta 1.7.3 server jar (checked against the original) and RedPower's server files. Port 25565, offline mode: change
 both in `server.properties`. See `server/README.md` for running it on a Raspberry Pi.
 
@@ -52,16 +122,29 @@ Single player only: IndustrialCraft 2 and Equivalent Exchange never had server v
 Forest's server version replaces Minecraft's own server files, which a Babric server can't load. Their client files
 don't stop you joining a server; their items just don't exist there.
 
+## Multiplayer extras
+
+- **Held light:** a torch (or glowstone, a jack o'lantern, a lava bucket, a modded light block) in your hand lights
+  the area for mob spawning, melting and growth, like a placed torch, in single player and on the server. Off:
+  `held-light=false` in the server's `server.properties`, or `heldLight=false` in `.minecraft/config/eebalance.properties`.
+- **Server commands** (EE Balance): `/pt heldlight` and `/pt tps` (server health), and for ops `/pt tp x y z`, `/pt go dx dz`,
+  `/pt dim overworld|nether|aether`, `/pt give id`, `/pt take id`, `/pt setblock x y z id [meta]`, `/pt weather rain|clear`.
+  See `server/README.md`.
+- **Server watchdog** (EE Balance): if the server freezes, `server.log` says where (`[EE Balance] Server tick stuck`).
+  Lighting work is capped at 40 ms a tick so a new dimension can't stall a slow server (`lighting-budget-ms`).
+
 ## Known limits
 
 - BuildCraft is the StationAPI port (BuildCraft for Minecraft 1.2.5's features), not the classic 2.1.1: worlds made
   with an older version of this pack lose their classic BuildCraft blocks.
-- BuildCraft engines are drawn by a model the tracer can't read: they trace as a simple base, trunk and plate.
-  Pipes trace with their shape but not their texture. Beta's own renderer (F7) shows them correctly.
+- BuildCraft engines and chutes are traced from the model boxes their renderer draws (with the engine's moving
+  piston); the chute's tapered middle is approximated by three steps.
 - Twilight Forest areas generated with an older version of the pack stay empty; new areas generate normally.
 - The Twilight Forest is the heaviest place for the path tracer: its canopies are almost all leaves. The pack gives
-  it its own path tracer settings with Leaves: Fast (top button of the Path Tracer menu, while you're there). If it's
-  still slow, Render scale 75% helps most.
+  it its own path tracer settings, Render scale 65% with Leaves: Fancy (top button of the Path Tracer menu, while
+  you're there); everywhere else starts at 75%. If it's still slow, Leaves: Fast helps most there.
+- Developed and tested on one PC (AMD RX 7900 XT, Windows). NVIDIA and Intel cards should work but haven't been
+  tried; please report how it runs in the Issues.
 - EE Balance also carries the pack's fixes, so keep it installed on clients and servers: BuildCraft crashed when
   creating a new world (its oil generator wasn't made yet), and IndustrialCraft 2's blocks dropped items that don't
   exist and 51 of its recipes (most machines, Refined Iron, rubber wood planks) could never be made, because the mod
