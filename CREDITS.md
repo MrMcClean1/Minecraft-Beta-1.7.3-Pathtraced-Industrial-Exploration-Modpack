@@ -5,6 +5,7 @@ Bundled because the licence allows sharing it. Nothing here is endorsed by the a
 
 | Mod | Version | Authors | Licence | Source |
 |---|---|---|---|---|
+| Always More Items | 1.10.4 | calmilamsy, danygames2014 | MIT | https://cdn.modrinth.com/data/sS8EvDNQ/versions/oqnAKf2x/AlwaysMoreItems-1.10.4.jar |
 | Block Helper | 2.0.0-pre12 | ThexXTURBOXx | CC-BY-NC-SA-4.0 | https://cdn.modrinth.com/data/CiDIVfkf/versions/zbTOOJdq/BlockHelper-b1.7.3-2.0.0-pre12-client.jar |
 | Buildcraft-1.7.0.jar |  |  | MMPL-1.0.1 | https://cdn.modrinth.com/data/E5alYVeX/versions/Ujf0zqgZ/Buildcraft-1.7.0.jar |
 | Glass Config API 3 | 3.2.5 | calmilamsy | CC0-1.0 | https://cdn.modrinth.com/data/rFeWTq4G/versions/OWPc554s/GlassConfigAPI-3.2.5.jar |

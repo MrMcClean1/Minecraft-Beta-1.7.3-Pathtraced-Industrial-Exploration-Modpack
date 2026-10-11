@@ -6,7 +6,7 @@ real-time path tracing for Beta (Vulkan ray tracing, OpenGL fallback), with:
 - **Industrial:** IndustrialCraft 2, BuildCraft (the StationAPI port), RedPower (Core, Logic, Lighting, Wiring, Array),
   Equivalent Exchange with a difficulty setting (EE Balance, this pack's own mod)
 - **Exploration:** The Aether, Twilight Forest, Better World Options
-- **Quality of life:** Mod Menu, Inventory Tweaks, Block Helper, MojangFix
+- **Quality of life:** Always More Items (recipe viewer), Mod Menu, Inventory Tweaks, Block Helper, MojangFix
 - **Under the hood:** Babric (Fabric for Beta), StationAPI, Apron (runs the classic ModLoader/Forge mods; patched copy)
 
 ## Play
@@ -26,6 +26,19 @@ Path tracer settings: Options, Video Settings, Path Tracer (presets Beta, Faithf
 Options, Controls. Block Helper uses F7 and F9, so the path tracer's on/off and denoiser keys move to F6 and F12.
 Block Helper's advanced-info key is left Alt (Ctrl is IndustrialCraft's suit key).
 
+## Recipes
+
+Always More Items (JEI for Beta) lists every item beside your inventory and starts in **recipe mode**: click an item
+(or hover it and press R) for how to make it, right-click (or U) for what it's used in. Besides crafting and smelting from every mod,
+it has pages for IndustrialCraft 2's Macerator, Extractor and Compressor and the Aether's Enchanter and Freezer (EE
+Balance adds those), and BuildCraft's own (Assembly Table, Refinery, engine fuels). Clicking a machine's progress
+arrow opens its recipes. Cheat mode (giving items) is ctrl-click on the gear button below the list; on a server it
+needs op. Its settings: the gear button, or Mod Menu.
+
+The server needs it too (it's in `server/mods`): StationAPI checks that both sides know the same network packets,
+so a client with it can't join a server without it. On a server the viewer shows the server's recipes, so the
+single-player-only mods' crafting recipes aren't listed there.
+
 ## Equivalent Exchange difficulty
 
 Options has an "Equivalent Exchange" button (single player), saved in `.minecraft/config/eebalance.properties`
@@ -44,7 +57,7 @@ for when EE runs on servers.
 ## Server
 
 `server/` (or `BetaPT-Modpack-Server-<version>.tar.gz` from Releases): a Babric server with StationAPI, The Aether,
-BuildCraft, Better World Options, Apron and RedPower. Java 21, then `./start.sh`. The first start downloads Mojang's
+BuildCraft, Better World Options, Always More Items, Apron and RedPower. Java 21, then `./start.sh`. The first start downloads Mojang's
 Beta 1.7.3 server jar (checked against the original) and RedPower's server files. Port 25565, offline mode: change
 both in `server.properties`. See `server/README.md` for running it on a Raspberry Pi.
 
