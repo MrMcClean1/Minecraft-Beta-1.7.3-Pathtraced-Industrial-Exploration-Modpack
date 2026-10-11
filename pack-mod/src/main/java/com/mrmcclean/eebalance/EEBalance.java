@@ -165,6 +165,7 @@ public final class EEBalance implements ModInitializer {
             for (ItemStack s : inputs(r)) if (s != null) { int f = ItemIds.fix(s.itemId); if (f != s.itemId) { s.itemId = f; fixedIds++; } }
         }
         if (fixedIds > 0) LOG.info("Pack fix: {} recipe items pointed at a block number instead of its item; fixed", fixedIds);
+        com.mrmcclean.eebalance.power.ConverterRecipes.add(list); // the pack's EU/MJ converters, now that IC2 and BuildCraft are loaded
         if (eeRecipes == null) {
             eeRecipes = new ArrayList<>();
             for (Object r : list) {

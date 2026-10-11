@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "eebalance:block/mj_to_eu_converter" }
+  }
+}

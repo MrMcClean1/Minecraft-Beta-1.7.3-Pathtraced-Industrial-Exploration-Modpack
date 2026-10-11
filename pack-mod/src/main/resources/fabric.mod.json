@@ -3,12 +3,13 @@
   "id": "eebalance",
   "version": "${version}",
   "name": "EE Balance",
-  "description": "Difficulty settings for Equivalent Exchange (Off, Easy, Normal, Hard) in the Beta PT Modpack, plus small fixes for the pack (BuildCraft oil generation in new worlds; IndustrialCraft 2 blocks dropping and needing items that don't exist).",
+  "description": "Difficulty settings for Equivalent Exchange (Off, Easy, Normal, Hard) in the Beta PT Modpack, plus the pack's own additions and fixes: EU to MJ and MJ to EU converters between IndustrialCraft 2 and BuildCraft, sign and door stack sizes, and fixes that let the pack's mods work together.",
   "authors": ["MrMcClean"],
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["com.mrmcclean.eebalance.EEBalance"]
+    "main": ["com.mrmcclean.eebalance.EEBalance"],
+    "stationapi:event_bus": ["com.mrmcclean.eebalance.power.PowerListener"]
   },
   "mixins": ["eebalance.mixins.json"],
   "depends": {

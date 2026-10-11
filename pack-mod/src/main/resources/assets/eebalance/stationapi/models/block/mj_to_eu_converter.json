@@ -1,0 +1,17 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "particle": "eebalance:block/mj_to_eu_converter_side",
+    "down": "eebalance:block/mj_to_eu_converter_top",
+    "up": "eebalance:block/mj_to_eu_converter_top",
+    "north": "eebalance:block/mj_to_eu_converter_side",
+    "east": "eebalance:block/mj_to_eu_converter_side",
+    "south": "eebalance:block/mj_to_eu_converter_side",
+    "west": "eebalance:block/mj_to_eu_converter_side"
+  },
+  "display": {
+    "thirdperson_righthand": { "rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.375, 0.375, 0.375] },
+    "firstperson_righthand": { "rotation": [0, 45, 0], "scale": [0.4, 0.4, 0.4] },
+    "gui": { "rotation": [30, 45, 0], "scale": [0.625, 0.625, 0.625] }
+  }
+}
