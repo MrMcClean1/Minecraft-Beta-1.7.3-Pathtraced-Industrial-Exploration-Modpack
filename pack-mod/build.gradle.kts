@@ -60,7 +60,11 @@ dependencies {
 
 	// StAPI itself.
 	// transitiveImplementation tells babric loom that you want this dependency to be pulled into other mod's development workspaces. Best used ONLY for required dependencies.
-	//modImplementation("net.modificationstation:StationAPI:${project.properties["stationapi_version"]}")
+	modImplementation("net.modificationstation:StationAPI:${project.properties["stationapi_version"]}")
+
+	// Terminal (Iron Chest's library) uses jopt-simple, which later Minecraft versions ship and Beta doesn't:
+	// carried in this jar so the pack starts (Loom wraps it as a small mod of its own)
+	include("net.sf.jopt-simple:jopt-simple:5.0.4")
 
 	// Extra mods.
 	// https://github.com/calmilamsy/glass-config-api
