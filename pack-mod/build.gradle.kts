@@ -66,6 +66,9 @@ dependencies {
 	// carried in this jar so the pack starts (Loom wraps it as a small mod of its own)
 	include("net.sf.jopt-simple:jopt-simple:5.0.4")
 
+	// the power converters are BuildCraft machines on one side (its jars in this repo; only used when it's installed)
+	modCompileOnly(files("../client/instance/.minecraft/mods/Buildcraft-1.7.0.jar", "../client/instance/.minecraft/mods/NyaLib-0.21.1.jar"))
+
 	// Extra mods.
 	// https://github.com/calmilamsy/glass-config-api
 	//modImplementation("net.glasslauncher.mods:GlassConfigAPI:${project.properties["gcapi_version"]}")
