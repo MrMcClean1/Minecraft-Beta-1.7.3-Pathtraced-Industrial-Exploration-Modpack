@@ -9,6 +9,9 @@ import net.glasslauncher.mods.alwaysmoreitems.api.ModRegistry;
 import net.glasslauncher.mods.alwaysmoreitems.api.RecipeRegistry;
 import net.glasslauncher.mods.alwaysmoreitems.api.SyncableRecipe;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.glasslauncher.mods.alwaysmoreitems.api.recipe.VanillaRecipeCategoryUid;
+import net.glasslauncher.mods.alwaysmoreitems.api.recipe.transfer.RecipeTransferRegistry;
+import net.minecraft.screen.ScreenHandler;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
@@ -78,7 +81,46 @@ public final class PackPlugin implements ModPluginProvider {
             clickArea(registry, "com.matthewperiut.aether.client.gui.GuiFreezer", 79, 35, FREEZER);
         }
         registry.addRecipes(recipes);
+        // client only: a server just carries out the moves the client's "+" asks for (Always More Items' packet)
+        if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) transfers(registry);
         LOG.info("Recipe viewer: {} IndustrialCraft machine recipes, {} Aether Enchanter and Freezer recipes", ic2, aether);
+    }
+
+    /**
+     * The "+" button (move the recipe's items into the screen you have open; Shift: as many sets as you have; Ctrl on
+     * a crafting recipe: craft them too). Always More Items does the crafting table and furnace; these add your own
+     * 2x2 inventory grid, BuildCraft's Autocrafting Table, IndustrialCraft's machines and furnaces, and the Aether's
+     * Enchanter and Freezer. The slot numbers are each screen's own: input first, then the 36 inventory slots.
+     */
+    private static void transfers(ModRegistry registry) {
+        RecipeTransferRegistry t = registry.getRecipeTransferRegistry();
+        t.addRecipeTransferHandler(new PlayerCraftingTransfer());
+        Class<? extends ScreenHandler> c;
+        if ((c = screen("net.danygames2014.buildcraft.screen.handler.AutocraftingTableScreenHandler")) != null)
+            t.addRecipeTransferHandler(c, VanillaRecipeCategoryUid.CRAFTING, 1, 9, 10, 36);
+        if ((c = screen("ic2.ContainerElectricMachine")) != null) {
+            t.addRecipeTransferHandler(new MachineTransfer(c, MACERATOR, 0, 1, 3, "ic2.TileEntityMacerator"));
+            t.addRecipeTransferHandler(new MachineTransfer(c, EXTRACTOR, 0, 1, 3, "ic2.TileEntityExtractor"));
+            t.addRecipeTransferHandler(new MachineTransfer(c, COMPRESSOR, 0, 1, 3, "ic2.TileEntityCompressor"));
+            t.addRecipeTransferHandler(new MachineTransfer(c, VanillaRecipeCategoryUid.SMELTING, 0, 1, 3, "ic2.TileEntityElecFurnace"));
+        }
+        if ((c = screen("ic2.ContainerIronFurnace")) != null) {
+            t.addRecipeTransferHandler(new MachineTransfer(c, VanillaRecipeCategoryUid.SMELTING, 0, 1, 3, null));
+            t.addRecipeTransferHandler(new MachineTransfer(c, VanillaRecipeCategoryUid.FUEL, 1, 1, 3, null));
+        }
+        if ((c = screen("com.matthewperiut.aether.blockentity.container.ContainerEnchanter")) != null)
+            t.addRecipeTransferHandler(new MachineTransfer(c, ENCHANTER, 0, 1, 3, null));
+        if ((c = screen("com.matthewperiut.aether.blockentity.container.ContainerFreezer")) != null)
+            t.addRecipeTransferHandler(new MachineTransfer(c, FREEZER, 0, 1, 3, null));
+    }
+
+    private static Class<? extends ScreenHandler> screen(String name) {
+        try {
+            Class<?> c = Class.forName(name);
+            return ScreenHandler.class.isAssignableFrom(c) ? c.asSubclass(ScreenHandler.class) : null;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     /** IndustrialCraft's machines: a static map from input item ID to output (any damage value of the input works). */

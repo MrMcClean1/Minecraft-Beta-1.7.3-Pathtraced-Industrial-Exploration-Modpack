@@ -76,6 +76,22 @@ Balance adds those), and BuildCraft's own (Assembly Table, Refinery, engine fuel
 arrow opens its recipes. Cheat mode (giving items) is ctrl-click on the gear button below the list; on a server it
 needs op. Its settings: the gear button, or Mod Menu.
 
+**Crafting from a recipe.** With your inventory, a crafting table or a machine open, each recipe in the viewer
+has a **+** button next to it when you have the materials:
+
+| Click | What happens |
+|---|---|
+| **+** | Moves one set of the ingredients into the grid or the machine's input slot |
+| Shift + **+** | Moves as many sets as you have materials for |
+| Ctrl + **+** (crafting recipes) | Moves them and crafts the result straight into your inventory |
+| Ctrl + Shift + **+** | Crafts as many as you have materials for |
+
+It works in your own 2x2 inventory grid (recipes up to 2x2; bigger ones say they need a crafting table), the
+crafting table, BuildCraft's Autocrafting Table, the furnace, IndustrialCraft's Macerator, Extractor, Compressor,
+Electric Furnace and Iron Furnace, and the Aether's Enchanter and Freezer. A grey **+** means something is missing:
+hover it to see what's missing. On a server the moving is done by the server's Always More Items, which the
+pack's server has.
+
 The server needs it too (it's in `server/mods`): StationAPI checks that both sides know the same network packets,
 so a client with it can't join a server without it. On a server the viewer shows the server's recipes, so the
 single-player-only mods' crafting recipes aren't listed there.
