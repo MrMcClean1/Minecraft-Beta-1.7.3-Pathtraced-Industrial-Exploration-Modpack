@@ -53,7 +53,7 @@ islands queued over 400,000 lighting updates, which kept the Pi busy for minutes
 1. Java 21 (the Aether's accessory library needs it):
    `sudo apt install openjdk-21-jre-headless`  (or Eclipse Temurin 21 for ARM64), then `java -version`.
 2. Copy this whole folder to the Pi, for example `scp -r server pi@YOUR_SERVER_IP:~/betapt-server`
-   (or unpack BetaPT-server.tar.gz there: `tar -xzf BetaPT-server.tar.gz`).
+   (or unpack the release's server download there: `tar -xzf BetaPT-Modpack-Server.tar.gz` makes `betapt-server`).
 3. `cd ~/betapt-server && chmod +x start.sh && ./start.sh`
    Memory: `MEMORY=2G ./start.sh` (default 1536M). On a 4 GB Pi with another server running too, memory is tight:
    if the watchdog shows swap in use while it's stuck, run one server at a time.
