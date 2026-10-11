@@ -39,6 +39,7 @@ public final class PackTest {
     private PackTest() {}
 
     public static void onTick(Minecraft mc) {
+        if (System.getProperty("packtest.off") != null) return; // -Dpacktest.off: leave the game alone (another test runs)
         if (state == State.WAIT_TITLE && mc.world == null && mc.currentScreen instanceof TitleScreen) {
             LOG.info("Opening world {}", WORLD);
             state = State.LOADING;
@@ -65,6 +66,7 @@ public final class PackTest {
         if (wait > 0) { wait--; return; }
         Consumer<Minecraft> s = steps.poll();
         if (s == null) { finish(mc); return; }
+        stand(mc); // each step starts with you on the test platform (a step may move you on purpose)
         try {
             s.accept(mc);
         } catch (Throwable t) {
@@ -80,7 +82,28 @@ public final class PackTest {
 
     static void add(Consumer<Minecraft> step) { steps.add(step); }
 
+    /** The test platform: stone at y 100 in open sky, 25 x 25 around where you spawned; you stand in its middle. */
+    static int platX, platZ;
+    static final int PLAT_Y = 100;
+
+    private static void platform(Minecraft mc) {
+        platX = (int) Math.floor(mc.player.x);
+        platZ = (int) Math.floor(mc.player.z);
+        for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) {
+            mc.world.setBlockWithoutNotifyingNeighbors(platX + x, PLAT_Y, platZ + z, 1, 0);
+            for (int y = 1; y <= 5; y++) mc.world.setBlockWithoutNotifyingNeighbors(platX + x, PLAT_Y + y, platZ + z, 0, 0);
+        }
+        stand(mc);
+    }
+
+    static void stand(Minecraft mc) {
+        if (platX == 0 && platZ == 0) return;
+        mc.player.setPositionAndAngles(platX + 0.5, PLAT_Y + 1 + 1.62, platZ + 0.5, mc.player.yaw, mc.player.pitch);
+        mc.player.velocityX = mc.player.velocityY = mc.player.velocityZ = 0;
+    }
+
     private static void plan() {
+        add(PackTest::platform);
         report.append("Beta PT Modpack test, ").append(java.time.LocalDateTime.now().withNano(0)).append('\n');
         report.append("Mods: ").append(FabricLoader.getInstance().getAllMods().size()).append('\n');
         if (part("libraries")) {
@@ -104,6 +127,30 @@ public final class PackTest {
         if (part("backpacks")) {
             add(mc -> section("Backpacks"));
             add(Backpacks::run);
+        }
+        if (part("power")) {
+            add(mc -> section("Power converters (EU and MJ)"));
+            add(Power::run);
+        }
+        if (part("netherstorage")) {
+            add(mc -> section("Nether Storage"));
+            add(NewMods::netherStorage);
+        }
+        if (part("mocreatures")) {
+            add(mc -> section("Mo' Creatures"));
+            add(NewMods::moCreatures);
+        }
+        if (part("logisticspipes")) {
+            add(mc -> section("Logistics Pipes"));
+            add(NewMods::logisticsPipes);
+        }
+        if (part("hud")) {
+            add(mc -> section("BetterF3 and Apple Slices"));
+            add(NewMods::hud);
+        }
+        if (part("options")) {
+            add(mc -> section("Options menu"));
+            add(NewMods::blockHelperButton);
         }
         if (part("sorting")) {
             add(mc -> section("Sorting (Inventory Tweaks)"));
@@ -196,10 +243,9 @@ public final class PackTest {
         return "? (" + id + ":" + meta + ")";
     }
 
-    /** A spot beside the player (within reach: chests close their screen beyond 8 blocks) where checks put their block. */
+    /** A spot on the test platform beside you (within reach: chests close their screen beyond 8 blocks), open to the sky. */
     static int[] spot(Minecraft mc) {
-        int x = (int) Math.floor(mc.player.x) + 2, z = (int) Math.floor(mc.player.z) + 2;
-        return new int[]{x, (int) Math.floor(mc.player.y) + 1, z};
+        return new int[]{platX + 2, PLAT_Y + 1, platZ + 2};
     }
 
     static void clear(World w, int x, int y, int z) { w.setBlockWithoutNotifyingNeighbors(x, y, z, 0, 0); }
