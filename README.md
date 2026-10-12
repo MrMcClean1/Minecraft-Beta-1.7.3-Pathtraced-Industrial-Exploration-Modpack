@@ -15,9 +15,9 @@ Aether and the Twilight Forest, lit by real sunlight, torchlight and lava glow.
 
 | | Mods |
 |---|---|
-| Tech | IndustrialCraft 2 1.00, BuildCraft (the StationAPI port), RedPower (Core, Logic, Lighting, Wiring, Array), Equivalent Exchange 3.55 with a difficulty setting |
-| Exploration | The Aether, Twilight Forest, Better World Options |
-| Quality of life | Always More Items (recipes), Mod Menu, Inventory Tweaks, Block Helper, MojangFix |
+| Tech | IndustrialCraft 2 1.00, BuildCraft (the StationAPI port) with Logistics Pipes, RedPower (Core, Logic, Lighting, Wiring, Array), Equivalent Exchange 3.55 with a difficulty setting, EU/MJ power converters (EE Balance) |
+| Exploration | The Aether, Twilight Forest, Mo' Creatures, Better World Options |
+| Quality of life | Always More Items (recipes), Iron Chests, Tam's Backpacks, Nether Storage, FoodStacks, Inventory Tweaks (sorting), Block Helper, Apple Slices, BetterF3, Mod Menu, MojangFix |
 | Graphics | Beta Path Tracer |
 | Under the hood | Babric (Fabric for Beta), StationAPI, Apron (runs the classic ModLoader and Forge mods; a patched copy), EE Balance (this pack's own fixes) |
 
@@ -63,7 +63,35 @@ settings are in `.minecraft/config/betapt-settings.properties` if you want them 
 Options, Video Settings, **Path Tracer...** has the path tracer's settings (presets Off, Beta, Faithful and
 Realistic). Block Helper uses F7 and F9, so in this pack F6 turns the path tracer on and off and F12 the denoiser;
 F4 steps through the presets. Block Helper's advanced-info key is left Alt (Ctrl is IndustrialCraft's suit key).
-All of them can be changed in Options, Controls.
+Z sorts (Inventory Tweaks), J is Mo' Creatures' horse key (H is IndustrialCraft's hover mode) and Page Down the debug
+graph (Ctrl is the suit key). F3 shows BetterF3's debug screen. All of them can be changed in Options, Controls.
+
+Options also has a **Block Helper...** button: the settings of the box at the top of the screen that names the block
+you look at (its size, position, what it shows).
+
+## Storage, stacking and sorting
+
+- **Iron Chests:** iron, gold and diamond chests (54, 81 and 108 slots), and upgrades that turn a chest into the next
+  one without emptying it (and an obsidian upgrade that makes a chest blast-proof).
+- **Tam's Backpacks:** a backpack, a chest backpack and a double chest backpack, worn in their own slot.
+- **Nether Storage:** Nether chests and bags. Chests set to the same colours share one inventory, wherever they are.
+- **Stacking:** food stacks to 8 (FoodStacks; eating one stew from a stack gives the bowl back into your
+  inventory), signs to 16, and wooden and iron doors to 64 (EE Balance).
+- **Sorting:** press **Z** to sort your inventory (or the open chest), or middle-click a chest's slots. It works with
+  every chest, the iron chests and the backpacks, and leaves the backpack and accessory slots alone. Furnaces and
+  machines aren't sorted, as each of their slots holds one kind of thing.
+
+## Power converters
+
+EE Balance adds two blocks for moving power between IndustrialCraft 2 and BuildCraft, at 2.5 EU to 1 MJ, up to 32
+EU a tick (an LV line):
+
+| Block | Recipe | What it does |
+|---|---|---|
+| EU to MJ Converter | iron, iron gear, iron / circuit, machine block, circuit / iron, iron gear, iron | Takes EU from an IC2 storage block next to it (BatBox, MFE, MFSU) and powers BuildCraft machines, or a wooden kinesis pipe, next to it |
+| MJ to EU Converter | the same with golden gears | Takes MJ from engines or kinesis pipes and puts EU into the IC2 storage block next to it |
+
+Nothing is made or lost in the converters; kinesis pipes lose a little on the way, as they do in BuildCraft.
 
 ## Recipes
 
@@ -114,7 +142,8 @@ for when EE runs on servers.
 ## Server
 
 `BetaPT-Modpack-Server.tar.gz` from [Releases](../../releases/latest) (or `server/` in this repo): a Babric server with StationAPI, The Aether,
-BuildCraft, Better World Options, Always More Items, Apron and RedPower. Java 21, then `./start.sh`. The first start downloads Mojang's
+BuildCraft, Logistics Pipes, Better World Options, Always More Items, Iron Chests, Tam's Backpacks, Nether Storage,
+FoodStacks, Mo' Creatures, Apron and RedPower. Java 21, then `./start.sh`. The first start downloads Mojang's
 Beta 1.7.3 server jar (checked against the original) and RedPower's server files. Port 25565, offline mode: change
 both in `server.properties`. See `server/README.md` for running it on a Raspberry Pi.
 
@@ -151,6 +180,9 @@ don't stop you joining a server; their items just don't exist there.
   still used its blocks' numbers where StationAPI had given their items different ones. It also gives BuildCraft's
   land marker the model and texture it names when powered by redstone, which BuildCraft leaves out (it showed as the
   missing-texture block).
+
+- The client-only mods (Block Helper, Inventory Tweaks, Apple Slices, BetterF3, Mod Menu and the path tracer) aren't
+  on the server. Iron Chests is on the server as a patched copy: the original crashes a dedicated server at start.
 
 ## Credits
 

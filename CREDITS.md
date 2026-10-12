@@ -20,11 +20,29 @@ Bundled because the licence allows sharing it. Nothing here is endorsed by the a
 | EE Balance | 1.0.0 | Alex McClellan | MIT (Beta PT Modpack) | (MIT) |
 | Glass Networking | 1.0.6 | calmilamsy | MIT | https://cdn.modrinth.com/data/2r34vF2R/versions/fxBpnrp3/glass-networking-1.0.6.jar |
 | Mod Remapping API | 1.30.0 | CatCore | CC0-1.0 | https://cdn.modrinth.com/data/eRGeQXjD/versions/6b4OHT7q/mod-remapping-api-1.30.0.jar |
-| Mod Menu | 1.8.5-beta.11 | Prospector | MIT | https://cdn.modrinth.com/data/6v8kVRE3/versions/YFZrfL26/modmenu-1.8.5-beta.11.jar |
+| Mod Menu Babric | 1.1.1 | DanyGames2014, Prospector, haykam821, TerraformersMC, OrnitheMC | MIT | https://cdn.modrinth.com/data/vf3X9pHM/versions/eqQFtReE/modmenu-1.1.1.jar |
 | MojangFixStationAPI | 2.4.5 | Telvarost, js6pak | LGPL-3.0 | https://cdn.modrinth.com/data/cTg2WC1D/versions/T9SQ75b1/mojangfixstationapi-2.4.5.jar |
+| Iron Chests | 0.6.0 | Zekromaster | GPL-3.0-or-later (server: patched copy, see below) | https://cdn.modrinth.com/data/JuUU6txo/versions/XM4g34ZV/iron-chest-0.6.0.jar (source https://git.sr.ht/~zekromaster/iron-chest) |
+| Terminal | 0.4.0 | Zekromaster | MIT | https://cdn.modrinth.com/data/YnjcSaRF/versions/1fZ5nHOg/terminal-0.4.0.jar |
+| FoodStacks | 1.1.0 | Batze | MIT | https://cdn.modrinth.com/data/N2aYExFF/versions/VSDuYYH3/food_stacks-1.1.0.jar |
+| Tam's Backpacks | 2.0.1 | tameranian | CC0-1.0 | https://cdn.modrinth.com/data/Nr8VlQnc/versions/OZNDCdTh/tams-backpacks-2.0.1.jar |
+| Inventory Tweaks (classic) | 1.31 | Jimeo Wan | MIT (patched copy, see below) | Minecraft Beta 1.7.3 Mod Archive (archive.org) |
+| Nether Storage | 2.4.0 | Ralf2oo2 | CC0-1.0 | https://cdn.modrinth.com/data/12SlxjoB/versions/uYCZNMsC/netherstorage-2.4.0.jar |
+| Apple Slices | 1.0.2 | Yunivers | MIT | https://cdn.modrinth.com/data/MWFklCgr/versions/sFPD06CC/appleslices-1.0.2.jar |
+| Mo' Creatures (StationAPI) | 1.0.7 | kozibrodka (port), DrZhark (original) | GPL-3.0-only | https://cdn.modrinth.com/data/brNHDqQ2/versions/T6uXgx8K/stapi-mocreatures-1.0.7.jar |
+| BetterF3 | 0.7.0 | cominixo, ralf2oo2 | MIT | https://cdn.modrinth.com/data/NhFO9av6/versions/kpncS0z4/betterf3-0.7.0.jar |
+| Logistics Pipes | 1.0.0-rc.1 | DanyGames2014, ralf2oo2 | MMPL-1.0.1 | https://cdn.modrinth.com/data/fibhlCDs/versions/BRnpHL2c/logisticspipes-1.0.0-rc.1.jar |
 
 Apron is a modified copy (apron-3.5.0-betapt.jar): its compatibility fixes for mods that aren't in this pack
 are made optional so the game starts (patch-apron.py in the Beta PT source). Apron's MIT licence: licenses/Apron-LICENSE.txt.
+
+Inventory Tweaks 1.31 is a modified copy (InvTweaks-1.31-betapt.zip): two calls into EE Balance let it sort with the
+backpack and accessory slots other mods add to your inventory, and see Iron Chests' screens as chests
+(pack-mod/tools/PatchInvTweaks.java). Its MIT licence is in the zip (doc/license.txt).
+
+The server's Iron Chests is a modified copy (iron-chest-0.6.0-server.jar, pack-mod/tools/PatchIronChestServer.java):
+the original crashes a dedicated server at start, so the chest screens' registration (client only) is left out. Its
+source is at https://git.sr.ht/~zekromaster/iron-chest; the change is that one tool.
 
 Not included, downloaded on first launch (no clear licence to re-share): IndustrialCraft 2, RedPower,
 Equivalent Exchange and Twilight Forest, from the Internet Archive's Minecraft Beta 1.7.3 Mod Archive.

@@ -6,7 +6,8 @@
   "mixins": [],
   "client": [
     "MinecraftMixin",
-    "NoPauseMixin"
+    "NoPauseMixin",
+    "DamageLogMixin"
   ],
   "injectors": {
     "defaultRequire": 1
