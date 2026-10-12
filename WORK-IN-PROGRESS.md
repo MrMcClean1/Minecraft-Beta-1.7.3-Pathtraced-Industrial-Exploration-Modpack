@@ -13,7 +13,7 @@ Everything below is the state at the end of this round of work. Both repos are o
 - Server features in EE Balance, off unless turned on in `server.properties`: anticheat, factions, Essentials-style
   commands. Tested on a one-player test server (details in `server/README.md`).
 - 64 x 64 skins in the path tracer (OpenGL path checked on a colour-coded test skin).
-- `pack-test/` (70 checks in the full run, plus a `tekkit` part: 5 checks) and the path tracer's modtest (recipe viewer, multiplayer, skins).
+- `pack-test/` (77 checks in the full run, including the `tekkit` part with the WeaponMod checks) and the path tracer's modtest (recipe viewer, multiplayer, skins).
 - `INSTALL-LOCAL.md` and `tools/`: pull both repos to a PC and make a Prism import zip.
 
 ## Latest round: more Tekkit-style mods, bonus chest, death chest

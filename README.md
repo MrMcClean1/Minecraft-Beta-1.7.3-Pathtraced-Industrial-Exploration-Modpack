@@ -60,7 +60,8 @@ settings are in `.minecraft/config/betapt-settings.properties` if you want them 
 
 ### Getting the files onto your PC
 
-`INSTALL-LOCAL.md` has the steps: `tools\get-betapt.bat` downloads and later updates both repos with one
+**Pull everything:** double-click `tools\get-betapt.bat` (Windows), or see the git commands at the top of
+[INSTALL-LOCAL.md](INSTALL-LOCAL.md). `INSTALL-LOCAL.md` has the steps: `tools\get-betapt.bat` downloads and later updates both repos with one
 double-click, and `tools\install-betapt.bat` makes the zip to import in Prism Launcher.
 
 ### Keys
