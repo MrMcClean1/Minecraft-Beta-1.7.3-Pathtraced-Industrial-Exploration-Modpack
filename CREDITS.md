@@ -9,7 +9,6 @@ Bundled because the licence allows sharing it. Nothing here is endorsed by the a
 | Block Helper | 2.0.0-pre12 | ThexXTURBOXx | CC-BY-NC-SA-4.0 | https://cdn.modrinth.com/data/CiDIVfkf/versions/zbTOOJdq/BlockHelper-b1.7.3-2.0.0-pre12-client.jar |
 | Buildcraft-1.7.0.jar |  |  | MMPL-1.0.1 | https://cdn.modrinth.com/data/E5alYVeX/versions/Ujf0zqgZ/Buildcraft-1.7.0.jar |
 | Glass Config API 3 | 3.2.5 | calmilamsy | CC0-1.0 | https://cdn.modrinth.com/data/rFeWTq4G/versions/OWPc554s/GlassConfigAPI-3.2.5.jar |
-| InventoryTweaks | 2.6.1 | Telvarost | MIT | https://cdn.modrinth.com/data/wHcBlPi1/versions/57Efvarl/InventoryTweaks-2.6.1.jar |
 | NyaLib | 0.21.1 | DanyGames2014, Ralf2oo2 | MIT | https://modrinth.com/mod/nyalib |
 | Station API | 2.0.0-alpha.6.4 | Modification Station | MIT | https://cdn.modrinth.com/data/472oW63Q/versions/VJqorUPj/StationAPI-2.0.0-alpha.6.4.jar |
 | UniWrench | 2.8.0 | DanyGames2014 | MIT | https://modrinth.com/mod/uniwrench |
@@ -48,4 +47,10 @@ source is at https://git.sr.ht/~zekromaster/iron-chest; the change is that one t
 Not included, downloaded on first launch (no clear licence to re-share): IndustrialCraft 2, RedPower,
 Equivalent Exchange, Twilight Forest, Advanced Machines (Chocohead, immibis, AtomicStryker, zippinus), Wireless
 Redstone (the Beta 1.7.3 version, author as credited in its files in the archive) and Balkon's WeaponMod (BalkondeurAlpha, repacked
-without its copies of two Minecraft classes), from the Internet Archive's Minecraft Beta 1.7.3 Mod Archive.
+without its copies of two Minecraft classes), MineFactory Reloaded 1.1.2 (its IndustrialCraft-compatible build;
+authors as the archive credits them: TehKrush, AtomicStryker, PowerCrystals, armed_troop, Skyboy, TeamCoFH), the
+Elevator mod, Redstone Logic Gates 4.1.2 (MoareAI; repacked without the Forge it bundles) and Force Field Engine
+(MightyPork), from the Internet Archive's Minecraft Beta 1.7.3 Mod Archive and the Minecraft Mod Archive.
+
+The Death Chest and bonus chest are EE Balance's own code, not the old Death Chest mod (which replaced Minecraft's
+PlayerInventory class, and so would undo StationAPI's changes to it).
