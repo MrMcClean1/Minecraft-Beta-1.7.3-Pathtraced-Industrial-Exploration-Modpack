@@ -7,6 +7,26 @@ in both repos (this modpack and the path tracer, Minecraft-Beta-1.7.3-Pathtracin
 betapt.jar) are the tested builds. Everything below marked "source only" is committed as source but not built
 into those jars yet, so nobody gets untested code by installing the pack.
 
+## Latest (second pause)
+
+- **Wireless Redstone cause found:** Apron gives every classic block a new number (411 and up), but Wireless
+  Redstone keeps the old numbers in its own fields (`rxID` 113, `txID` 115, `clockID` 116). Its blocks then drop
+  items that don't exist, and the world save crashes. The fix is `pack-mod/.../ClassicIdFix.java` (source only):
+  after loading, it points those fields at the real block numbers. It hasn't been tested yet. The downloader
+  includes the Clocker again.
+- The pack test's new check, "every block drops an item that exists", now skips blocks that drop themselves:
+  StationAPI blocks above 255 keep their items under other numbers. Re-run it to confirm the fix.
+- **Downloader:** it now compiles for Java 8 (no `transferTo`), and release.py checks it by archive name.
+  fetch.py runs it for the unpacked mods and fetches Rei's Minimap (client only, MIT).
+  `get-classic-mods.jar` still has to be put in `client/instance` with `instance.cfg` pointed at it, the way
+  release.py does. The instance in this repo still runs the old `get-classic-mods.ps1`, which lacks the
+  Tekkit mods. To do: remove the .ps1 by hand.
+- **Not started:** easy local sync and install scripts for the PC (a .bat that clones or pulls both repos into
+  `C:\MinecraftBetaRaytracing`, plus a script to zip the instance for Prism, plus a guide).
+- **Order left:** confirm the Wireless fix (libraries and particles); add Rei's Minimap and rebuild the jars;
+  test the server features on the server; check skins in the tracer; full single-player and multiplayer
+  runs; README, CREDITS and server README; local sync scripts; PR descriptions.
+
 ## Done and tested
 
 - Merged the PC's `local-work` branches into both repos (Always More Items pages and auto-craft, held light,
