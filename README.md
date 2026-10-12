@@ -15,7 +15,7 @@ Aether and the Twilight Forest, lit by real sunlight, torchlight and lava glow.
 
 | | Mods |
 |---|---|
-| Tech | IndustrialCraft 2 1.00 with Advanced Machines, BuildCraft (the StationAPI port) with Logistics Pipes, Wireless Redstone, RedPower (Core, Logic, Lighting, Wiring, Array), Equivalent Exchange 3.55 with a difficulty setting, EU/MJ power converters (EE Balance) |
+| Tech | IndustrialCraft 2 1.00 with Advanced Machines and MineFactory Reloaded, BuildCraft (the StationAPI port) with Logistics Pipes, Wireless Redstone, Redstone Logic Gates, Elevator, Force Field Engine, RedPower (Core, Logic, Lighting, Wiring, Array), Equivalent Exchange 3.55 with a difficulty setting, EU/MJ power converters (EE Balance) |
 | Exploration | The Aether, Twilight Forest, Mo' Creatures, Balkon's WeaponMod, Rei's Minimap, Better World Options |
 | Quality of life | Always More Items (recipes), Iron Chests, Tam's Backpacks, Nether Storage, FoodStacks, Inventory Tweaks (sorting; the classic 1.31, patched), Block Helper, Apple Slices, BetterF3, Mod Menu, MojangFix |
 | Graphics | Beta Path Tracer |
@@ -76,8 +76,8 @@ you look at (its size, position, what it shows).
 
 ## From Tekkit Classic
 
-Every Tekkit Classic mod that ever had a Beta 1.7.3 build is in: IndustrialCraft 2, BuildCraft, RedPower,
-Equivalent Exchange, Advanced Machines, MineFactory Reloaded, Wireless Redstone (and its remote, sniffer, triangulator, clocker and power
+Every Tekkit Classic mod I could find with a Beta 1.7.3 build is in: IndustrialCraft 2, BuildCraft, RedPower,
+Equivalent Exchange, Advanced Machines, Wireless Redstone (and its remote, sniffer, triangulator, clocker and power
 configurator), Balkon's WeaponMod (spear, halberd, battleaxe, warhammer, knife, flail, javelin, musket, crossbow,
 blowgun, dynamite), and Rei's Minimap. Iron chests, Nether chests (the Ender chest's job), backpacks, sorting and
 EU/MJ converters stand in for the rest of Tekkit's quality of life.
@@ -86,7 +86,9 @@ The others don't exist for Beta 1.7.3: Railcraft's first version is for Beta 1.8
 RedPower 2 (Minecraft 1.0 and later), and the Beta RedPower has only the five modules the pack has; and ComputerCraft,
 Compact Solars, Nuclear Control, MFFS, Additional Pipes and Forestry were made later, or taken out of Tekkit.
 
-Advanced Machines, Wireless Redstone and WeaponMod, like IndustrialCraft and RedPower, are downloaded on the first
+MineFactory Reloaded (a Tekkit-style mod; I couldn't confirm it was in Tekkit Classic itself) is in too.
+
+Advanced Machines, Wireless Redstone, WeaponMod, MineFactory Reloaded, Elevator, Logic Gates and Force Field Engine, like IndustrialCraft and RedPower, are downloaded on the first
 launch (their authors never gave a licence to re-share them).
 
 Also in, though not from Tekkit Classic (as far as I could find out): Elevator, Redstone Logic Gates, and Force Field
@@ -210,6 +212,11 @@ don't stop you joining a server; their items just don't exist there.
 
 ## Known limits
 
+- **Path tracer textures:** in a full check of all 193 blocks, 24 modded blocks still draw with a wrong or off
+  texture in the path tracer (right in Beta's own renderer): some Aether blocks (Zanite, Gravitite, dungeon stones,
+  chests), BuildCraft's Builder, Frame, Diamond pipe, Redstone Engine and Chute, the Logistics Pipes, IC2's Reinforced
+  Glass and Door, Force Field Engine, Conveyor Belt and Elevator. Everything else, IC2's machines included, matches.
+  Turn the path tracer off (F6) to see them as Beta draws them. See `WORK-IN-PROGRESS.md`.
 - BuildCraft is the StationAPI port (BuildCraft for Minecraft 1.2.5's features), not the classic 2.1.1: worlds made
   with an older version of this pack lose their classic BuildCraft blocks.
 - BuildCraft engines and chutes are traced from the model boxes their renderer draws (with the engine's moving
