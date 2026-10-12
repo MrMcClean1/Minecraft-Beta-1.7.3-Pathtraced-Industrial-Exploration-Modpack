@@ -57,11 +57,17 @@ Everything below is the state at the end of this round of work. Both repos are o
   - BuildCraft Builder/Frame/Diamond pipe and the Logistics Pipes are slightly off (colour diff 0.10 to 0.19).
   - Force Field Engine (wrong face), Reinforced Glass/Door and the Elevator are wrong.
   Beta's own renderer draws all of these correctly.
-- **Not caused by this branch's tracer changes:** the same IC2 blocks are flagged with the original `main`
-  branch's path tracer jar (Machine and Generator both 0.160, same as now), and also with every newly added
-  classic mod removed. Not yet known: whether the original pack, before any of this round's work, had the same.
-  Next step: run the same gallery on the pack at `origin/main` to see if it is pre-existing.
-- The first full gallery pass is saved as `reports/gallery-full.txt` in the test folder (not in the repo).
+- **IC2 purple blocks: found and fixed.** Bisecting the mod set showed Mo' Creatures was the trigger (it makes the
+  game atlas grow from 2048x1024 to 2048x2048). Then the path tracer's block capture read the atlas's purple
+  "no texture" fill for IC2 blocks instead of their real sprite. The tracer now ignores a capture that lands on
+  one of those purple tiles and falls back to the block's own texture sheet. Rerun of the full gallery (193
+  blocks): flagged blocks went from 36 to 24; Machine, Generator, Machine2, the ores, Mining Pipe, Rubber Wood,
+  TNT, Nuke and the rest of IC2 are fine again (diff 0.002).
+- **Still flagged (24):** Aether Zanite Block, Enchanted Gravitite, dungeon stones, Aether chests; BuildCraft
+  Builder/Frame/Diamond pipe/Redstone Engine/Chute; the Logistics Pipes and Chassis (diff 0.10 to 0.19); IC2
+  Reinforced Glass and Door; Force Field Engine; Conveyor Belt; Elevator. The same blocks look right in Beta's own
+  renderer. Cause not found (probably the same capture-versus-atlas mismatch for sprites other than IC2's).
+- The first full gallery pass is saved as `reports/gallery-full.txt` (the one after the IC2 fix: `gallery-full2.txt`) in the test folder (not in the repo).
 
 ## Not done / not checked (be honest about these)
 
