@@ -212,11 +212,10 @@ don't stop you joining a server; their items just don't exist there.
 
 ## Known limits
 
-- **Path tracer textures:** in a full check of all 193 blocks, 24 modded blocks still draw with a wrong or off
-  texture in the path tracer (right in Beta's own renderer): some Aether blocks (Zanite, Gravitite, dungeon stones,
-  chests), BuildCraft's Builder, Frame, Diamond pipe, Redstone Engine and Chute, the Logistics Pipes, IC2's Reinforced
-  Glass and Door, Force Field Engine, Conveyor Belt and Elevator. Everything else, IC2's machines included, matches.
-  Turn the path tracer off (F6) to see them as Beta draws them. See `WORK-IN-PROGRESS.md`.
+- **Path tracer, small differences:** in a full check of all 193 blocks, 15 modded blocks still draw a little paler
+  or softer in the path tracer than in Beta's own renderer: BuildCraft's Builder, Frame, Diamond pipe and Redstone
+  Engine, and the Logistics Pipes and Chassis. Their textures are right. Everything else matches. F6 turns the path
+  tracer off to see them as Beta draws them. See `WORK-IN-PROGRESS.md`.
 - BuildCraft is the StationAPI port (BuildCraft for Minecraft 1.2.5's features), not the classic 2.1.1: worlds made
   with an older version of this pack lose their classic BuildCraft blocks.
 - BuildCraft engines and chutes are traced from the model boxes their renderer draws (with the engine's moving
