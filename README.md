@@ -15,8 +15,8 @@ Aether and the Twilight Forest, lit by real sunlight, torchlight and lava glow.
 
 | | Mods |
 |---|---|
-| Tech | IndustrialCraft 2 1.00, BuildCraft (the StationAPI port) with Logistics Pipes, RedPower (Core, Logic, Lighting, Wiring, Array), Equivalent Exchange 3.55 with a difficulty setting, EU/MJ power converters (EE Balance) |
-| Exploration | The Aether, Twilight Forest, Mo' Creatures, Better World Options |
+| Tech | IndustrialCraft 2 1.00 with Advanced Machines, BuildCraft (the StationAPI port) with Logistics Pipes, Wireless Redstone, RedPower (Core, Logic, Lighting, Wiring, Array), Equivalent Exchange 3.55 with a difficulty setting, EU/MJ power converters (EE Balance) |
+| Exploration | The Aether, Twilight Forest, Mo' Creatures, Balkon's WeaponMod, Rei's Minimap, Better World Options |
 | Quality of life | Always More Items (recipes), Iron Chests, Tam's Backpacks, Nether Storage, FoodStacks, Inventory Tweaks (sorting), Block Helper, Apple Slices, BetterF3, Mod Menu, MojangFix |
 | Graphics | Beta Path Tracer |
 | Under the hood | Babric (Fabric for Beta), StationAPI, Apron (runs the classic ModLoader and Forge mods; a patched copy), EE Balance (this pack's own fixes) |
@@ -58,6 +58,11 @@ Import the new release the same way; it comes in as a new instance. To keep your
 from the old instance's `.minecraft` folder (right-click the instance, Folder) into the new one. Your path tracer
 settings are in `.minecraft/config/betapt-settings.properties` if you want them too.
 
+### Getting the files onto your PC
+
+`INSTALL-LOCAL.md` has the steps: `tools\get-betapt.bat` downloads and later updates both repos with one
+double-click, and `tools\install-betapt.bat` makes the zip to import in Prism Launcher.
+
 ### Keys
 
 Options, Video Settings, **Path Tracer...** has the path tracer's settings (presets Off, Beta, Faithful and
@@ -68,6 +73,21 @@ graph (Ctrl is the suit key). F3 shows BetterF3's debug screen. All of them can 
 
 Options also has a **Block Helper...** button: the settings of the box at the top of the screen that names the block
 you look at (its size, position, what it shows).
+
+## From Tekkit Classic
+
+Every Tekkit Classic mod that ever had a Beta 1.7.3 build is in: IndustrialCraft 2, BuildCraft, RedPower,
+Equivalent Exchange, Advanced Machines, Wireless Redstone (and its remote, sniffer, triangulator, clocker and power
+configurator), Balkon's WeaponMod (spear, halberd, battleaxe, warhammer, knife, flail, javelin, musket, crossbow,
+blowgun, dynamite), and Rei's Minimap. Iron chests, Nether chests (the Ender chest's job), backpacks, sorting and
+EU/MJ converters stand in for the rest of Tekkit's quality of life.
+
+The others don't exist for Beta 1.7.3: Railcraft's first version is for Beta 1.8.1; RedPower World and Machine are
+RedPower 2 (Minecraft 1.0 and later), and the Beta RedPower has only the five modules the pack has; and ComputerCraft,
+Compact Solars, Nuclear Control, MFFS, Additional Pipes and Forestry were made later, or taken out of Tekkit.
+
+Advanced Machines, Wireless Redstone and WeaponMod, like IndustrialCraft and RedPower, are downloaded on the first
+launch (their authors never gave a licence to re-share them).
 
 ## Storage, stacking and sorting
 
@@ -140,6 +160,18 @@ Its source is in `pack-mod/` (build with Gradle, Java 21). A server reads the sa
 for when EE runs on servers.
 
 ## Server
+
+Optional server features (EE Balance, the pack's own small mod, which the server has): each is **off** until turned
+on in `server.properties`, where its settings are written the first time the server starts. See `server/README.md`.
+
+- **Anticheat** (`anticheat=true`): flags moving too fast, sending movement too often, hitting from too far or too
+  often, reaching blocks out of range and breaking blocks too fast. Kick, then a temporary ban, and optionally a
+  permanent ban.
+- **Factions** (`factions=true`): claim land a chunk at a time; only your faction builds or uses things there, no
+  friendly fire, safe zones, allies, faction homes. `/f help`.
+- **Essentials-style commands** (`essentials=true`): `/sethome /home /spawn /setspawn /warp /tpa /tpaccept /back
+  /msg /r /motd` and more.
+
 
 `BetaPT-Modpack-Server.tar.gz` from [Releases](../../releases/latest) (or `server/` in this repo): a Babric server with StationAPI, The Aether,
 BuildCraft, Logistics Pipes, Better World Options, Always More Items, Iron Chests, Tam's Backpacks, Nether Storage,
