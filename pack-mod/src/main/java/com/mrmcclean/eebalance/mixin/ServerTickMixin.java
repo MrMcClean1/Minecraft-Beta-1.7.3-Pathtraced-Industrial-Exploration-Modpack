@@ -15,6 +15,7 @@ public abstract class ServerTickMixin {
     @Inject(method = "tick", at = @At("HEAD"))
     private void eebalance$tick(CallbackInfo ci) {
         Watchdog.tick((MinecraftServer) (Object) this);
+        com.mrmcclean.eebalance.server.ServerFeatures.tick((MinecraftServer) (Object) this);
     }
 
     @Inject(method = "tick", at = @At("TAIL"))
