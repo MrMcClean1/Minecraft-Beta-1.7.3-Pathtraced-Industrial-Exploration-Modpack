@@ -17,7 +17,7 @@ Aether and the Twilight Forest, lit by real sunlight, torchlight and lava glow.
 |---|---|
 | Tech | IndustrialCraft 2 1.00 with Advanced Machines, BuildCraft (the StationAPI port) with Logistics Pipes, Wireless Redstone, RedPower (Core, Logic, Lighting, Wiring, Array), Equivalent Exchange 3.55 with a difficulty setting, EU/MJ power converters (EE Balance) |
 | Exploration | The Aether, Twilight Forest, Mo' Creatures, Balkon's WeaponMod, Rei's Minimap, Better World Options |
-| Quality of life | Always More Items (recipes), Iron Chests, Tam's Backpacks, Nether Storage, FoodStacks, Inventory Tweaks (sorting), Block Helper, Apple Slices, BetterF3, Mod Menu, MojangFix |
+| Quality of life | Always More Items (recipes), Iron Chests, Tam's Backpacks, Nether Storage, FoodStacks, Inventory Tweaks (sorting; the classic 1.31, patched), Block Helper, Apple Slices, BetterF3, Mod Menu, MojangFix |
 | Graphics | Beta Path Tracer |
 | Under the hood | Babric (Fabric for Beta), StationAPI, Apron (runs the classic ModLoader and Forge mods; a patched copy), EE Balance (this pack's own fixes) |
 
@@ -77,7 +77,7 @@ you look at (its size, position, what it shows).
 ## From Tekkit Classic
 
 Every Tekkit Classic mod that ever had a Beta 1.7.3 build is in: IndustrialCraft 2, BuildCraft, RedPower,
-Equivalent Exchange, Advanced Machines, Wireless Redstone (and its remote, sniffer, triangulator, clocker and power
+Equivalent Exchange, Advanced Machines, MineFactory Reloaded, Wireless Redstone (and its remote, sniffer, triangulator, clocker and power
 configurator), Balkon's WeaponMod (spear, halberd, battleaxe, warhammer, knife, flail, javelin, musket, crossbow,
 blowgun, dynamite), and Rei's Minimap. Iron chests, Nether chests (the Ender chest's job), backpacks, sorting and
 EU/MJ converters stand in for the rest of Tekkit's quality of life.
@@ -88,6 +88,20 @@ Compact Solars, Nuclear Control, MFFS, Additional Pipes and Forestry were made l
 
 Advanced Machines, Wireless Redstone and WeaponMod, like IndustrialCraft and RedPower, are downloaded on the first
 launch (their authors never gave a licence to re-share them).
+
+Also in, though not from Tekkit Classic (as far as I could find out): Elevator, Redstone Logic Gates, and Force Field
+Engine (one force field block, not Tekkit's MFFS). Left out on purpose: Power Tools (adds materials to Minecraft's own
+tool class, which can't be done safely beside StationAPI), Steel Chest (Iron Chests does that job), and the old
+Backpacks (Tam's Backpacks does that job).
+
+## Bonus chest and death chest
+
+EE Balance has two small extras, set in `.minecraft/config/eebalance.properties` (single player) or `server.properties`:
+
+| Setting | What it does |
+|---|---|
+| `bonusChest=true`, `bonusChestItems=270:1,271:1,269:1,17:12,50:16,297:8` | A chest of starting items appears beside a new world's spawn point. Items are `id:count` (Beta's own item numbers), separated by commas. On by default; server: `bonus-chest` and `bonus-chest-items`, off by default |
+| `deathChest=true` | When you die, your items go in a chest (two side by side if there are many) where you died, instead of scattering. If there's no room for a chest they drop as usual. On by default; server: `death-chest`, off by default |
 
 ## Storage, stacking and sorting
 

@@ -16,6 +16,31 @@ Everything below is the state at the end of this round of work. Both repos are o
 - `pack-test/` (70 checks in the full run, plus a `tekkit` part: 5 checks) and the path tracer's modtest (recipe viewer, multiplayer, skins).
 - `INSTALL-LOCAL.md` and `tools/`: pull both repos to a PC and make a Prism import zip.
 
+## Latest round: more Tekkit-style mods, bonus chest, death chest
+
+- Added MineFactory Reloaded 1.1.2 (IC2 build), Elevator, Redstone Logic Gates 4.1.2 (repacked without its Forge) and
+  Force Field Engine, through the first-launch downloader (checksums, all fetched and unpacked in a test).
+  Skipped on purpose: Power Tools (extends Minecraft's tool-material enum), Steel Chest (duplicates Iron Chests),
+  old Backpacks (duplicates Tam's Backpacks). Nobody could confirm that any of the seven were in Tekkit Classic.
+- Duplicate removed: StationAPI's Inventory Tweaks 2.6.1 (the classic 1.31 does the same job; sorting passes all
+  12 checks without it).
+- New in EE Balance: **bonus chest** (a chest of starting items at a new world's spawn) and **death chest** (items
+  in a chest where you die), settings in `eebalance.properties` / `server.properties` (README has the table). No
+  existing bonus-chest mod exists for Beta 1.7.3 (searched Modrinth; Better World Options doesn't have one).
+  The old Death Chest mod replaces Minecraft's PlayerInventory class, so its behaviour was rewritten as a mixin.
+- Tests (all on the 50-mod-file install): pack test 76/77 then 21/21 on the rerun parts (the one failure was the new
+  death-chest test counting only 72 items while the player carried 109); path tracer non-gallery parts
+  (overworld, parity, lights, effects, hand, crack, mobs, interop, dimensions); multiplayer with the server features
+  and the anticheat checking ops: all passed, no anticheat flags during normal play.
+- **Known defect (not fixed):** in the path tracer's block gallery, 7 of the 13 new classic-mod blocks are flagged:
+  Force Field Engine and Conveyor Belt show the wrong texture in both tracers, and Planter, Wireless Receiver and
+  Clocker, Elevator and Advanced Machines are missing or wrong in OpenGL (Vulkan draws them, some with wrong
+  textures). They show fine in Beta's own renderer. Cause not found: a lookup through Apron's ModLoader texture
+  table (`ClientModLoaderEvents.TEXTURES`) was tried and made no difference, so it was reverted. Sheet:
+  `gallery-flagged.png` from the path tracer's modtest `gallery,match=...` run.
+- The full block gallery for every older mod block was not completed: the software renderer is too slow (about
+  1.5 s a frame). The first 8 pages found nothing flagged; run `modtest.only=gallery` on a PC with a real GPU.
+
 ## Not done / not checked (be honest about these)
 
 - **Vulkan view of the new skins, and real GPU performance:** the test machine only has a software renderer.
