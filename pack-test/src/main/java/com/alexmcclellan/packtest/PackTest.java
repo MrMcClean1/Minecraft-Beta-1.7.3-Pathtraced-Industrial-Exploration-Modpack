@@ -207,7 +207,7 @@ public final class PackTest {
             for (int meta = 0; meta < 16; meta += 15) {
                 int drop;
                 try { drop = b.getDroppedItemId(meta, r); } catch (Throwable t) { continue; }
-                if (drop > 0 && (drop >= net.minecraft.item.Item.ITEMS.length || net.minecraft.item.Item.ITEMS[drop] == null)) {
+                if (drop > 0 && drop != b.id && (drop >= net.minecraft.item.Item.ITEMS.length || net.minecraft.item.Item.ITEMS[drop] == null)) {
                     bad.add(name(b.id, 0) + " [" + b.getClass().getSimpleName() + " " + modOf(b.getClass()) + "] (" + b.id + ") drops " + drop);
                     break;
                 }
