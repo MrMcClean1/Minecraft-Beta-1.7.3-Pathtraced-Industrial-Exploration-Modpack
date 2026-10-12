@@ -32,14 +32,17 @@ Everything below is the state at the end of this round of work. Both repos are o
   death-chest test counting only 72 items while the player carried 109); path tracer non-gallery parts
   (overworld, parity, lights, effects, hand, crack, mobs, interop, dimensions); multiplayer with the server features
   and the anticheat checking ops: all passed, no anticheat flags during normal play.
-- **Known defect (not fixed):** in the path tracer's block gallery, 7 of the 13 new classic-mod blocks are flagged:
-  Force Field Engine and Conveyor Belt show the wrong texture in both tracers, and Planter, Wireless Receiver and
-  Clocker, Elevator and Advanced Machines are missing or wrong in OpenGL (Vulkan draws them, some with wrong
-  textures). They show fine in Beta's own renderer. Cause not found: a lookup through Apron's ModLoader texture
-  table (`ClientModLoaderEvents.TEXTURES`) was tried and made no difference, so it was reverted. Sheet:
-  `gallery-flagged.png` from the path tracer's modtest `gallery,match=...` run.
-- The full block gallery for every older mod block was not completed: the software renderer is too slow (about
-  1.5 s a frame). The first 8 pages found nothing flagged; run `modtest.only=gallery` on a PC with a real GPU.
+- **Known defect (not fixed):** in the path tracer's block gallery (quick mode off, so every block gets the full
+  settle time), 2 of the 13 new classic-mod blocks are flagged: **Force Field Engine** and **Conveyor Belt** show the
+  wrong texture in both tracers (a grey machine face instead of the blue field; an orange face instead of the
+  conveyor), though Beta's own renderer draws them right. Planter, Wireless Receiver/Transmitter/Clocker, Elevator,
+  Advanced Machines, Harvester, Fertilizer and Logic Gates are fine. (An earlier run said 7 were flagged: that was
+  quick mode's short waits, which also make plain vanilla blocks like wood and glass show "GL detail 0".
+  Do not trust the OpenGL column of a quick run.) A lookup through Apron's ModLoader texture table
+  (`ClientModLoaderEvents.TEXTURES`) was tried and didn't change these two, so it was reverted; cause not found.
+- The full block gallery for every older mod block was not completed: a full run takes over an hour on the
+  software renderer (about 1.5 s a frame), and quick mode (`modtest.quick`) only does one page and gives false
+  flags. The first 8 pages of the full run found nothing flagged; run `modtest.only=gallery` on a PC with a real GPU.
 
 ## Not done / not checked (be honest about these)
 
