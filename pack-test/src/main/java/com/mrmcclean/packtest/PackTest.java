@@ -33,6 +33,7 @@ public final class PackTest {
     private static State state = State.WAIT_TITLE;
     private static final Deque<Consumer<Minecraft>> steps = new ArrayDeque<>();
     private static int wait, inputWait;
+    private static boolean stepped; // a step has run: a death from then on is the tests'
     static final StringBuilder report = new StringBuilder();
     static int passed, failed;
 
@@ -57,6 +58,14 @@ public final class PackTest {
             return;
         }
         if (state != State.RUNNING) return;
+        if (mc.player.health <= 0) { // a world saved with you dead opens on Game over, where no key or click reaches the game
+            if (stepped) fail("you died during the tests");
+            else report.append("  (the test world opened with you dead: respawned)\n");
+            mc.player.respawn();
+            mc.setScreen(null);
+            wait = 20;
+            return;
+        }
         if (Input.pending()) { // waiting for the input driver to press a key or click
             if (++inputWait < 400) return;
             Input.clear();
@@ -64,6 +73,8 @@ public final class PackTest {
         }
         inputWait = 0;
         if (wait > 0) { wait--; return; }
+        stepped = true;
+
         Consumer<Minecraft> s = steps.poll();
         if (s == null) { finish(mc); return; }
         stand(mc); // each step starts with you on the test platform (a step may move you on purpose)
