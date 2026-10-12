@@ -31,6 +31,7 @@ Bundled because the licence allows sharing it. Nothing here is endorsed by the a
 | Apple Slices | 1.0.2 | Yunivers | MIT | https://cdn.modrinth.com/data/MWFklCgr/versions/sFPD06CC/appleslices-1.0.2.jar |
 | Mo' Creatures (StationAPI) | 1.0.7 | kozibrodka (port), DrZhark (original) | GPL-3.0-only | https://cdn.modrinth.com/data/brNHDqQ2/versions/T6uXgx8K/stapi-mocreatures-1.0.7.jar |
 | BetterF3 | 0.7.0 | cominixo, ralf2oo2 | MIT | https://cdn.modrinth.com/data/NhFO9av6/versions/kpncS0z4/betterf3-0.7.0.jar |
+| Rei's Minimap (StationAPI port) | 3.2.3 | farnfarn02 (port), ReiFNSK (original) | MIT | https://cdn.modrinth.com/data/WdT0FL2s/versions/QRoOBzLL/ReiMinimap-3.2.3.jar |
 | Logistics Pipes | 1.0.0-rc.1 | DanyGames2014, ralf2oo2 | MMPL-1.0.1 | https://cdn.modrinth.com/data/fibhlCDs/versions/BRnpHL2c/logisticspipes-1.0.0-rc.1.jar |
 
 Apron is a modified copy (apron-3.5.0-betapt.jar): its compatibility fixes for mods that aren't in this pack
@@ -45,4 +46,6 @@ the original crashes a dedicated server at start, so the chest screens' registra
 source is at https://git.sr.ht/~zekromaster/iron-chest; the change is that one tool.
 
 Not included, downloaded on first launch (no clear licence to re-share): IndustrialCraft 2, RedPower,
-Equivalent Exchange and Twilight Forest, from the Internet Archive's Minecraft Beta 1.7.3 Mod Archive.
+Equivalent Exchange, Twilight Forest, Advanced Machines (Chocohead, immibis, AtomicStryker, zippinus), Wireless
+Redstone (the Beta 1.7.3 version, author as credited in its files in the archive) and Balkon's WeaponMod (BalkondeurAlpha, repacked
+without its copies of two Minecraft classes), from the Internet Archive's Minecraft Beta 1.7.3 Mod Archive.

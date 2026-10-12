@@ -37,6 +37,31 @@ Commands from EE Balance (type them in chat):
 - `/pt weather rain|clear`: start or stop the rain (ops)
 - `/pt go dx dz`: move that far and land on the top block there (ops)
 
+## Optional features: anticheat, factions, essentials
+
+EE Balance adds three features, **off by default**. The first start writes their settings to `server.properties`
+(each with `=false`); change one to `true` and restart.
+
+| Setting | What it does |
+|---|---|
+| `anticheat=true` | Watches for speed, timer, reach, click-rate and fast-break hacks. 10 points kicks; `anticheat-kicks-before-tempban` kicks in a day (default 3) earns a ban of `anticheat-tempban-minutes` (60). `anticheat-permanent-ban=true` bans on the server's own ban list after `anticheat-tempbans-before-ban` temporary bans (3). Ops aren't checked unless `anticheat-check-ops=true` |
+| `factions=true` | Land claims (`factions-claims-per-member`, 8 chunks), build/use protection, `factions-friendly-fire`, `factions-protect-use`, `factions-protect-from-explosions`, `factions-homes` |
+| `essentials=true` | `essentials-max-homes` (3), `essentials-teleport-delay` (3 s), `essentials-tpa-timeout` (60 s), `essentials-motd` |
+
+Commands (all players unless marked):
+- `/anticheat status [player]`, `unban <player>`, `reset <player>` (ops). Flags go to `server.log` and to ops online;
+  records are in `anticheat-records.txt`.
+- `/f create|invite|uninvite|join|leave|kick|disband|promote|demote|leader|claim|unclaim|unclaimall|ally|neutral|
+  sethome|home|info|list|who|map`; ops also `/f safezone` (toggle this chunk: no fighting, ops build only) and
+  `/f bypass`. Saved in `<world>/factions.txt`.
+- `/sethome [name]`, `/home [name]`, `/delhome`, `/homes`, `/spawn`, `/setspawn` (ops), `/warp`, `/warps`, `/setwarp`
+  and `/delwarp` (ops), `/tpa`, `/tpahere`, `/tpaccept`, `/tpdeny`, `/back`, `/msg`, `/r`, `/motd`. Teleports wait
+  and are cancelled if you move or are hurt. Saved in `<world>/essentials.txt`.
+
+Tested on a server with one player (commands, teleports, claims, a kick and temporary ban held over a restart and
+refused at login). Things that need two people (`/tpa`, a faction keeping out a stranger, fighting rules) follow
+the same code paths but haven't been tried with two real players.
+
 ## If the server freezes
 
 Clients drop with a time out when the server stops answering for 30 s. EE Balance watches for that: when a server
