@@ -1,0 +1,154 @@
+package com.alexmcclellan.eebalance;
+
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.block.entity.ChestBlockEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Properties;
+import java.util.WeakHashMap;
+
+/**
+ * Two small extras, set in config/eebalance.properties (single player) or server.properties (server):
+ *
+ *   Bonus chest: a chest with a few starting items appears beside the spawn point of a new world.
+ *     bonusChest=true|false, bonusChestItems=id:count,id:count,... (single player; on by default)
+ *     bonus-chest=true|false, bonus-chest-items=... (server; off by default)
+ *   Death chest: when you die, your items go in a chest where you died (two side by side if need be) instead of
+ *     scattering; if there's no room for the chest, they drop as usual.
+ *     deathChest=true|false (single player; on by default), death-chest=true|false (server; off by default)
+ */
+public final class Extras {
+    private Extras() {}
+
+    static final String DEFAULT_ITEMS = "270:1,271:1,269:1,17:12,50:16,297:8"; // wooden pickaxe, axe, shovel, logs, torches, bread
+    public static boolean bonusChest = true, deathChest = true;
+    public static String bonusItems = DEFAULT_ITEMS;
+    private static boolean server;
+
+    static void load(boolean isServer, Path gameDir) {
+        server = isServer;
+        Properties p = new Properties();
+        Path f = server ? Path.of("server.properties") : FabricLoader.getInstance().getConfigDir().resolve("eebalance.properties");
+        try {
+            if (Files.exists(f)) try (var r = Files.newBufferedReader(f)) { p.load(r); }
+        } catch (Exception e) {
+            EEBalance.LOG.warn("Extras: couldn't read {}: {}", f, e.toString());
+        }
+        String bk = server ? "bonus-chest" : "bonusChest", dk = server ? "death-chest" : "deathChest", ik = server ? "bonus-chest-items" : "bonusChestItems";
+        bonusChest = bool(p.getProperty(bk), !server);
+        deathChest = bool(p.getProperty(dk), !server);
+        bonusItems = p.getProperty(ik, DEFAULT_ITEMS).trim();
+        if (server && Files.exists(f) && (p.getProperty(bk) == null || p.getProperty(dk) == null)) {
+            try {
+                Files.writeString(f, "\n# Extras (EE Balance): a chest of starting items at a new world's spawn, and your items kept in a chest where you die\n"
+                        + (p.getProperty(bk) == null ? bk + "=false\n" + ik + "=" + DEFAULT_ITEMS + "\n" : "")
+                        + (p.getProperty(dk) == null ? dk + "=false\n" : ""), java.nio.file.StandardOpenOption.APPEND);
+            } catch (Exception ignored) {}
+        }
+        EEBalance.LOG.info("Extras: bonus chest {}, death chest {}", bonusChest ? "on" : "off", deathChest ? "on" : "off");
+    }
+
+    /** The lines for config/eebalance.properties (single player). */
+    static String configLines() {
+        return "# a chest of starting items beside the spawn point of a new world (true or false), and what's in it: id:count,id:count\\n".replace("\\n", "\n")
+                + "bonusChest=" + bonusChest + "\nbonusChestItems=" + bonusItems + "\n"
+                + "# your items go in a chest where you die, instead of scattering (true or false)\n"
+                + "deathChest=" + deathChest + "\n";
+    }
+
+    private static boolean bool(String v, boolean def) { return v == null ? def : v.trim().equalsIgnoreCase("true"); }
+
+    // ------------------------------------------------------------------ bonus chest
+
+    private static final WeakHashMap<World, Boolean> done = new WeakHashMap<>();
+
+    /** Every world tick (WorldExtrasMixin): a new world's chest, once, in its first half minute. */
+    public static void worldTick(World w) {
+        if (!bonusChest || w.isRemote || w.dimension == null || w.dimension.id != 0) return;
+        long t = w.getTime();
+        if (t < 20 || t > 600 || done.containsKey(w)) return;
+        done.put(w, true);
+        try {
+            int x = w.getProperties().getSpawnX() + 2, z = w.getProperties().getSpawnZ() + 2;
+            w.getChunkSource().getChunk(x >> 4, z >> 4);
+            int y = w.getTopSolidBlockY(x, z);
+            if (y < 2 || y > 120 || w.getBlockId(x, y, z) == 54 || w.getBlockId(x, y - 1, z) == 54) return;
+            if (!w.setBlock(x, y, z, 54)) return;
+            if (w.getBlockEntity(x, y, z) instanceof ChestBlockEntity chest) fill(chest, 0, parse(bonusItems));
+            EEBalance.LOG.info("Bonus chest at {} {} {}", x, y, z);
+        } catch (Throwable t2) {
+            EEBalance.LOG.warn("Bonus chest failed: {}", t2.toString());
+        }
+    }
+
+    static List<ItemStack> parse(String s) {
+        List<ItemStack> out = new ArrayList<>();
+        for (String part : s.split("[,;]")) {
+            String[] f = part.trim().split(":");
+            try {
+                int id = Integer.parseInt(f[0].trim()), n = f.length > 1 ? Integer.parseInt(f[1].trim()) : 1, meta = f.length > 2 ? Integer.parseInt(f[2].trim()) : 0;
+                if (id <= 0 || id >= net.minecraft.item.Item.ITEMS.length || net.minecraft.item.Item.ITEMS[id] == null) continue;
+                int max = Math.max(1, net.minecraft.item.Item.ITEMS[id].getMaxCount());
+                while (n > 0) { int c = Math.min(n, max); out.add(new ItemStack(id, c, meta)); n -= c; }
+            } catch (NumberFormatException ignored) {}
+        }
+        return out;
+    }
+
+    private static int fill(ChestBlockEntity chest, int from, List<ItemStack> stacks) {
+        int i = from;
+        for (ItemStack s : stacks) { if (i >= chest.size()) break; chest.setStack(i++, s); }
+        return i;
+    }
+
+    // ------------------------------------------------------------------ death chest
+
+    /** Puts the player's items in a chest (or two) where they stand. True when it did (nothing is left to drop). */
+    public static boolean deathChest(PlayerEntity p) {
+        if (!deathChest || p.world == null || p.world.isRemote) return false;
+        List<ItemStack> all = new ArrayList<>();
+        for (ItemStack s : p.inventory.main) if (s != null) all.add(s);
+        for (ItemStack s : p.inventory.armor) if (s != null) all.add(s);
+        if (all.isEmpty()) return false;
+        World w = p.world;
+        int x = (int) Math.floor(p.x), z = (int) Math.floor(p.z), y0 = (int) Math.floor(p.boundingBox.minY + 0.01); // feet (a player's y is its eyes)
+        int[][] around = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int dy = 0; dy <= 3; dy++) {
+            for (int[] a : around) {
+                int cx = x + a[0], cz = z + a[1], cy = y0 + dy;
+                if (!free(w, cx, cy, cz)) continue;
+                int[] second = null;
+                if (all.size() > 27) {
+                    for (int[] b : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (free(w, cx + b[0], cy, cz + b[1])) { second = b; break; }
+                    if (second == null) continue;
+                }
+                w.setBlock(cx, cy, cz, 54);
+                if (second != null) w.setBlock(cx + second[0], cy, cz + second[1], 54);
+                if (!(w.getBlockEntity(cx, cy, cz) instanceof ChestBlockEntity c1)) continue;
+                ChestBlockEntity c2 = second == null ? null : w.getBlockEntity(cx + second[0], cy, cz + second[1]) instanceof ChestBlockEntity c ? c : null;
+                int n1 = 0, n2 = 0;
+                for (ItemStack s : all) {
+                    if (n1 < c1.size()) c1.setStack(n1++, s);
+                    else if (c2 != null && n2 < c2.size()) c2.setStack(n2++, s);
+                }
+                java.util.Arrays.fill(p.inventory.main, null);
+                java.util.Arrays.fill(p.inventory.armor, null);
+                EEBalance.LOG.info("Death chest for {} at {} {} {}", p.name, cx, cy, cz);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean free(World w, int x, int y, int z) {
+        if (y < 1 || y > 120) return false;
+        int id = w.getBlockId(x, y, z);
+        return id == 0 && w.getBlockId(x, y - 1, z) != 0 && w.getBlockId(x, y - 1, z) != 10 && w.getBlockId(x, y - 1, z) != 11;
+    }
+}

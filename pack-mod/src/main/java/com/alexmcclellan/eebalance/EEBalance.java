@@ -48,7 +48,10 @@ public final class EEBalance implements ModInitializer {
     public void onInitialize() {
         load();
         StackSizes.apply();
-        HeldLight.load(FabricLoader.getInstance().getEnvironmentType() == net.fabricmc.api.EnvType.SERVER, FabricLoader.getInstance().getGameDir());
+        boolean server = FabricLoader.getInstance().getEnvironmentType() == net.fabricmc.api.EnvType.SERVER;
+        HeldLight.load(server, FabricLoader.getInstance().getGameDir());
+        Extras.load(server, FabricLoader.getInstance().getGameDir());
+        if (!server) save(); // the file gets the extras' lines too
     }
 
     private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("eebalance.properties"); }
@@ -72,7 +75,8 @@ public final class EEBalance implements ModInitializer {
                     + "# hard: as normal, and exchanges only go down in value (no Gem of Eternal Density).\n"
                     + "difficulty=" + level.name().toLowerCase(java.util.Locale.ROOT) + "\n"
                     + "# held torches light the area around you for mob spawning, melting and growth (true or false)\n"
-                    + "heldLight=" + HeldLight.enabled + "\n");
+                    + "heldLight=" + HeldLight.enabled + "\n"
+                    + Extras.configLines());
         } catch (Exception e) {
             LOG.warn("Couldn't save {}: {}", file(), e.toString());
         }

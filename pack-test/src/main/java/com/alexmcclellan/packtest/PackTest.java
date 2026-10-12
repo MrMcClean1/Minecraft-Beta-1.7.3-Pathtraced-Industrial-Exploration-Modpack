@@ -164,6 +164,11 @@ public final class PackTest {
             add(mc -> section("Options menu"));
             add(NewMods::blockHelperButton);
         }
+        if (part("extras")) {
+            add(mc -> section("Bonus chest and death chest (EE Balance)"));
+            add(PackTest::bonusChest);
+            add(PackTest::deathChest);
+        }
         if (part("tekkit")) {
             add(mc -> section("Tekkit Classic mods (Advanced Machines, Wireless Redstone, WeaponMod, Rei's Minimap)"));
             add(PackTest::tekkit);
@@ -218,6 +223,41 @@ public final class PackTest {
             }
         }
         check(bad.isEmpty(), "every block (" + n + ") drops an item that exists" + (bad.isEmpty() ? "" : ": " + bad));
+    }
+
+    /** The new world's bonus chest, near its spawn point (the platform test world is new). */
+    static void bonusChest(Minecraft mc) {
+        int sx = mc.world.getProperties().getSpawnX(), sz = mc.world.getProperties().getSpawnZ();
+        net.minecraft.block.entity.ChestBlockEntity found = null;
+        for (int x = sx - 6; x <= sx + 6 && found == null; x++) for (int z = sz - 6; z <= sz + 6 && found == null; z++)
+            for (int y = 1; y < 120; y++)
+                if (mc.world.getBlockId(x, y, z) == 54 && mc.world.getBlockEntity(x, y, z) instanceof net.minecraft.block.entity.ChestBlockEntity c) { found = c; break; }
+        int n = 0;
+        if (found != null) for (int i = 0; i < found.size(); i++) if (found.getStack(i) != null) n += found.getStack(i).count;
+        check(found != null && n > 20, "a bonus chest with starting items is beside the spawn point (" + n + " items)");
+    }
+
+    static void deathChest(Minecraft mc) {
+        stand(mc);
+        mc.player.inventory.main[0] = new net.minecraft.item.ItemStack(264, 3, 0);
+        mc.player.inventory.main[20] = new net.minecraft.item.ItemStack(265, 5, 0);
+        mc.player.inventory.main[30] = new net.minecraft.item.ItemStack(1, 64, 0);
+        int before = 0;
+        for (net.minecraft.item.ItemStack st : mc.player.inventory.main) if (st != null) before += st.count;
+        for (net.minecraft.item.ItemStack st : mc.player.inventory.armor) if (st != null) before += st.count;
+        mc.player.inventory.dropInventory();
+        int items = 0, chests = 0;
+        int px = (int) Math.floor(mc.player.x), py = (int) Math.floor(mc.player.boundingBox.minY), pz = (int) Math.floor(mc.player.z);
+        for (int x = px - 2; x <= px + 2; x++) for (int z = pz - 2; z <= pz + 2; z++) for (int y = py - 1; y <= py + 4; y++)
+            if (mc.world.getBlockId(x, y, z) == 54 && mc.world.getBlockEntity(x, y, z) instanceof net.minecraft.block.entity.ChestBlockEntity c) {
+                chests++;
+                for (int i = 0; i < c.size(); i++) if (c.getStack(i) != null) items += c.getStack(i).count;
+                for (int i = 0; i < c.size(); i++) c.setStack(i, null);
+                mc.world.setBlock(x, y, z, 0);
+            }
+        int left = 0;
+        for (net.minecraft.item.ItemStack s : mc.player.inventory.main) if (s != null) left += s.count;
+        check(items == before && before >= 72 && left == 0, "dying puts your items in a chest where you stand (" + chests + " chest(s), " + items + " of " + before + " items, " + left + " left on you)");
     }
 
     static void tekkit(Minecraft mc) {
