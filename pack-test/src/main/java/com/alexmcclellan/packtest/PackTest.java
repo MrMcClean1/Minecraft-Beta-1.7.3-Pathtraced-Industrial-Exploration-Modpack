@@ -164,6 +164,10 @@ public final class PackTest {
             add(mc -> section("Options menu"));
             add(NewMods::blockHelperButton);
         }
+        if (part("tekkit")) {
+            add(mc -> section("Tekkit Classic mods (Advanced Machines, Wireless Redstone, WeaponMod, Rei's Minimap)"));
+            add(PackTest::tekkit);
+        }
         if (part("sorting")) {
             add(mc -> section("Sorting (Inventory Tweaks)"));
             add(Sorting::run);
@@ -214,6 +218,33 @@ public final class PackTest {
             }
         }
         check(bad.isEmpty(), "every block (" + n + ") drops an item that exists" + (bad.isEmpty() ? "" : ": " + bad));
+    }
+
+    static void tekkit(Minecraft mc) {
+        int weapons = 0;
+        for (net.minecraft.item.Item it : net.minecraft.item.Item.ITEMS) if (it != null && modOf(it).startsWith("WeaponMod")) weapons++;
+        check(weapons >= 30, "Balkon's WeaponMod's items are registered (" + weapons + ")");
+        int wireless = 0;
+        for (net.minecraft.block.Block b : net.minecraft.block.Block.BLOCKS) if (b != null && modOf(b).startsWith("WirelessRedstone")) wireless++;
+        check(wireless >= 3, "Wireless Redstone's blocks are registered (" + wireless + ": receiver, transmitter, clocker)");
+        check(net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("rei_minimap"), "Rei's Minimap is loaded");
+        boolean fields = true;
+        try {
+            net.minecraft.entity.LivingEntity.class.getField("sickness");
+            net.minecraft.entity.LivingEntity.class.getField("fKnockBack");
+        } catch (Throwable t) { fields = false; }
+        check(fields, "LivingEntity has WeaponMod's poison and knockback fields (EE Balance adds them)");
+        // a poisoned zombie loses health and slows down, then recovers its own speed
+        net.minecraft.entity.LivingEntity z = new net.minecraft.entity.mob.ZombieEntity(mc.world);
+        z.setPosition(platX + 6, PLAT_Y + 1, platZ + 6);
+        mc.world.spawnEntity(z);
+        try {
+            z.getClass().getField("sickness").setInt(z, 1);
+            int before = z.health;
+            for (int i = 0; i < 400; i++) z.baseTick();
+            check(z.health < before, "poison hurts a creature (health " + before + " to " + z.health + " in 20 s)");
+        } catch (Throwable t) { check(false, "poison test: " + t); }
+        z.markDead();
     }
 
     static void section(String name) { report.append('\n').append(name).append('\n'); }

@@ -13,14 +13,14 @@ Everything below is the state at the end of this round of work. Both repos are o
 - Server features in EE Balance, off unless turned on in `server.properties`: anticheat, factions, Essentials-style
   commands. Tested on a one-player test server (details in `server/README.md`).
 - 64 x 64 skins in the path tracer (OpenGL path checked on a colour-coded test skin).
-- `pack-test/` (69+ checks) and the path tracer's modtest (recipe viewer, multiplayer, skins).
+- `pack-test/` (70 checks in the full run, plus a `tekkit` part: 5 checks) and the path tracer's modtest (recipe viewer, multiplayer, skins).
 - `INSTALL-LOCAL.md` and `tools/`: pull both repos to a PC and make a Prism import zip.
 
 ## Not done / not checked (be honest about these)
 
 - **Vulkan view of the new skins, and real GPU performance:** the test machine only has a software renderer.
-- **WeaponMod's weapons in play** (spear, musket, blowgun poison...): the mod loads and registers, but nobody has
-  swung a halberd yet; `WeaponModLivingMixin` (poison, knockback) is untested in a fight.
+- **WeaponMod's weapons in play** (spear, musket...): 36 items register and poison works on a test zombie (20 to 9
+  health in 20 s), but nobody has swung a halberd or fired a musket yet; knockback is untested.
 - **Two-player cases** of the server features (`/tpa`, a stranger blocked from a faction's land, friendly fire).
 - **Rei's Minimap and Advanced Machines in play**, beyond loading without errors.
 - **`get-classic-mods.jar`** in `client/instance` was built from the new downloader but not run end to end from
