@@ -195,7 +195,9 @@ public final class Essentials {
     }
 
     private static void go(ServerPlayerEntity p, Teleports.Spot to, String what) {
-        if (Teleports.to(p, to)) ok(p, "Went to " + what);
+        boolean done = Teleports.to(p, to);
+        Chat.LOG.info("[EE Balance] teleport " + p.name + " to " + what + ": " + (done ? "done" : "failed"));
+        if (done) ok(p, "Went to " + what);
         else err(p, "Couldn't get to " + what + " (" + Teleports.dimName(to.dim()) + ")");
     }
 
@@ -206,9 +208,10 @@ public final class Essentials {
         for (Iterator<Pending> it = pending.iterator(); it.hasNext(); ) {
             Pending t = it.next();
             ServerPlayerEntity p = t.p();
-            if (p.dead || p.networkHandler == null || p.networkHandler.disconnected) { it.remove(); continue; }
+            if (p.health <= 0 || p.networkHandler == null || p.networkHandler.disconnected) { Chat.LOG.info("[EE Balance] teleport dropped: health=" + p.health + " handler=" + p.networkHandler + " disconnected=" + (p.networkHandler != null && p.networkHandler.disconnected)); it.remove(); continue; }
             if (Math.abs(p.x - t.x()) + Math.abs(p.y - t.y()) + Math.abs(p.z - t.z()) > 0.6 || p.health < t.health()) {
                 it.remove();
+                Chat.LOG.info("[EE Balance] teleport cancelled for " + p.name + ": moved " + (Math.abs(p.x - t.x()) + Math.abs(p.y - t.y()) + Math.abs(p.z - t.z())) + ", health " + p.health + " vs " + t.health());
                 err(p, "Teleport cancelled: you moved or were hurt");
                 continue;
             }
