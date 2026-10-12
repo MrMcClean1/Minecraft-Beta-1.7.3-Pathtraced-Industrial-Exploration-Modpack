@@ -63,11 +63,15 @@ Everything below is the state at the end of this round of work. Both repos are o
   one of those purple tiles and falls back to the block's own texture sheet. Rerun of the full gallery (193
   blocks): flagged blocks went from 36 to 24; Machine, Generator, Machine2, the ores, Mining Pipe, Rubber Wood,
   TNT, Nuke and the rest of IC2 are fine again (diff 0.002).
-- **Still flagged (24):** Aether Zanite Block, Enchanted Gravitite, dungeon stones, Aether chests; BuildCraft
-  Builder/Frame/Diamond pipe/Redstone Engine/Chute; the Logistics Pipes and Chassis (diff 0.10 to 0.19); IC2
-  Reinforced Glass and Door; Force Field Engine; Conveyor Belt; Elevator. The same blocks look right in Beta's own
-  renderer. Cause not found (probably the same capture-versus-atlas mismatch for sprites other than IC2's).
-- The first full gallery pass is saved as `reports/gallery-full.txt` (the one after the IC2 fix: `gallery-full2.txt`) in the test folder (not in the repo).
+- **Second fix: texture lookup per atlas pixel.** StationAPI's sprites aren't aligned to the 16 pixel grid, so the
+  tracer's lookup (one cell per 16 x 16 pixels) sometimes picked the neighbouring sprite: Aether's Zanite Block,
+  Gravitite, dungeon stones and chests, IC2's Reinforced Glass and Door, Chute, Force Field Engine, Conveyor Belt and
+  Elevator were wrong because of it. Now one cell per pixel. Full gallery rerun (`gallery-full3.txt`): **15 of 193
+  blocks flagged, down from 36.**
+- **Still flagged (15), small differences (0.10 to 0.19):** BuildCraft Builder, Frame, Diamond Transport Pipe and
+  Redstone Engine, and 11 Logistics Pipes/Chassis. The textures are right; the tracer draws them a little paler and
+  softer than Beta (thin dark outlines and bright edges on small cube models). Cosmetic; cause not found.
+- The first full gallery pass is saved as `reports/gallery-full.txt` (after the IC2 fix `gallery-full2.txt`, after the pixel lookup fix `gallery-full3.txt`) in the test folder (not in the repo).
 
 ## Not done / not checked (be honest about these)
 
