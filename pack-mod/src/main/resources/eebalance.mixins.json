@@ -3,8 +3,8 @@
   "minVersion": "0.8",
   "package": "com.mrmcclean.eebalance.mixin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": ["CraftingRecipeManagerMixin", "BuildCraftOilFixMixin", "BlockItemAccessor", "ItemStackIdFixMixin", "SmeltingIdFixMixin", "WorldHeldLightMixin", "HeldLightScopeMixin", "MonsterSpawnHeldLightMixin", "WorldLightingAccessor", "SlotAccessor", "StewBowlMixin"],
+  "mixins": ["CraftingRecipeManagerMixin","WeaponModLivingMixin", "BuildCraftOilFixMixin", "BlockItemAccessor", "ItemStackIdFixMixin", "SmeltingIdFixMixin", "WorldHeldLightMixin", "HeldLightScopeMixin", "MonsterSpawnHeldLightMixin", "WorldLightingAccessor", "SlotAccessor", "StewBowlMixin","ExplosionClaimsMixin"],
   "client": ["OptionsScreenMixin", "TitleScreenMixin"],
-  "server": ["ServerPtCommandMixin", "ServerTickMixin", "ServerChunkCacheAccessor"],
+  "server": ["ServerPtCommandMixin","ServerFeaturesMixin","ServerLoginMixin","ServerPlayerRulesMixin", "ServerTickMixin", "ServerChunkCacheAccessor"],
   "injectors": { "defaultRequire": 1 }
 }

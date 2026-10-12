@@ -120,6 +120,7 @@ public final class PackTest {
         if (part("libraries")) {
             add(mc -> section("Libraries"));
             add(mc -> check(classExists("joptsimple.internal.Strings"), "jopt-simple is there for Terminal (Iron Chest's library)"));
+            add(PackTest::drops);
         }
         if (part("stacks")) {
             add(mc -> section("Stack sizes"));
@@ -191,6 +192,29 @@ public final class PackTest {
     }
 
     // ------------------------------------------------------------------ report helpers
+
+    /**
+     * Every block drops something that exists: a block dropping an item number with no item behind it (a classic mod
+     * whose block was given another number than it asked for) stops the game when the dropped item is saved.
+     */
+    static void drops(Minecraft mc) {
+        java.util.Random r = new java.util.Random(1);
+        java.util.List<String> bad = new java.util.ArrayList<>();
+        int n = 0;
+        for (net.minecraft.block.Block b : net.minecraft.block.Block.BLOCKS) {
+            if (b == null) continue;
+            n++;
+            for (int meta = 0; meta < 16; meta += 15) {
+                int drop;
+                try { drop = b.getDroppedItemId(meta, r); } catch (Throwable t) { continue; }
+                if (drop > 0 && (drop >= net.minecraft.item.Item.ITEMS.length || net.minecraft.item.Item.ITEMS[drop] == null)) {
+                    bad.add(name(b.id, 0) + " [" + b.getClass().getSimpleName() + " " + modOf(b.getClass()) + "] (" + b.id + ") drops " + drop);
+                    break;
+                }
+            }
+        }
+        check(bad.isEmpty(), "every block (" + n + ") drops an item that exists" + (bad.isEmpty() ? "" : ": " + bad));
+    }
 
     static void section(String name) { report.append('\n').append(name).append('\n'); }
 
