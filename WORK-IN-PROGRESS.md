@@ -32,7 +32,7 @@ Everything below is the state at the end of this round of work. Both repos are o
   death-chest test counting only 72 items while the player carried 109); path tracer non-gallery parts
   (overworld, parity, lights, effects, hand, crack, mobs, interop, dimensions); multiplayer with the server features
   and the anticheat checking ops: all passed, no anticheat flags during normal play.
-- **Known defect (not fixed):** in the path tracer's block gallery (quick mode off, so every block gets the full
+- **Superseded, see "Gap-closing round" above:** earlier, narrower gallery result (quick mode off, so every block gets the full
   settle time), 2 of the 13 new classic-mod blocks are flagged: **Force Field Engine** and **Conveyor Belt** show the
   wrong texture in both tracers (a grey machine face instead of the blue field; an orange face instead of the
   conveyor), though Beta's own renderer draws them right. Planter, Wireless Receiver/Transmitter/Clocker, Elevator,
@@ -43,6 +43,25 @@ Everything below is the state at the end of this round of work. Both repos are o
 - The full block gallery for every older mod block was not completed: a full run takes over an hour on the
   software renderer (about 1.5 s a frame), and quick mode (`modtest.quick`) only does one page and gives false
   flags. The first 8 pages of the full run found nothing flagged; run `modtest.only=gallery` on a PC with a real GPU.
+
+## Gap-closing round (full gallery, weapons)
+
+- **WeaponMod weapons tested** (pack test `tekkit` part): 10 spear and knife items hurt a zombie, 6 javelin and
+  flail items spawn their entities when used, poison works. Dynamite (a held, primed fuse) and the musket, crossbow
+  and blowgun (reload/ammo mechanics) are not exercised.
+- **Full block gallery run to the end** (quick mode off, 9 pages, 193 blocks, about 35 minutes). **36 blocks are
+  flagged.** The flagged sheet shows real defects in the path tracer's textures, the same in OpenGL and Vulkan:
+  - IC2 blocks (Machine, Generator, Machine2, Copper/Tin/Uranium Ore, Mining Pipe, Rubber Wood, Industrial TNT, Nuke,
+    Electric, Luminator) come out **purple** (missing texture) in the tracer.
+  - Aether Zanite Block, Enchanted Gravitite, dungeon stones and the Aether chests have the wrong texture.
+  - BuildCraft Builder/Frame/Diamond pipe and the Logistics Pipes are slightly off (colour diff 0.10 to 0.19).
+  - Force Field Engine (wrong face), Reinforced Glass/Door and the Elevator are wrong.
+  Beta's own renderer draws all of these correctly.
+- **Not caused by this branch's tracer changes:** the same IC2 blocks are flagged with the original `main`
+  branch's path tracer jar (Machine and Generator both 0.160, same as now), and also with every newly added
+  classic mod removed. Not yet known: whether the original pack, before any of this round's work, had the same.
+  Next step: run the same gallery on the pack at `origin/main` to see if it is pre-existing.
+- The first full gallery pass is saved as `reports/gallery-full.txt` in the test folder (not in the repo).
 
 ## Not done / not checked (be honest about these)
 

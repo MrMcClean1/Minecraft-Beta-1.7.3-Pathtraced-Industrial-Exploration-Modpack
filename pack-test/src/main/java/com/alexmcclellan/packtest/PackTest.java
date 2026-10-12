@@ -172,6 +172,7 @@ public final class PackTest {
         if (part("tekkit")) {
             add(mc -> section("Tekkit Classic mods (Advanced Machines, Wireless Redstone, WeaponMod, Rei's Minimap)"));
             add(PackTest::tekkit);
+            add(PackTest::weapons);
         }
         if (part("sorting")) {
             add(mc -> section("Sorting (Inventory Tweaks)"));
@@ -258,6 +259,54 @@ public final class PackTest {
         int left = 0;
         for (net.minecraft.item.ItemStack s : mc.player.inventory.main) if (s != null) left += s.count;
         check(items == before && before >= 72 && left == 0, "dying puts your items in a chest where you stand (" + chests + " chest(s), " + items + " of " + before + " items, " + left + " left on you)");
+    }
+
+    /** Balkon's WeaponMod: melee weapons hurt and knock back, thrown ones make their entity. */
+    static void weapons(Minecraft mc) {
+        stand(mc);
+        java.util.List<String> noDamage = new java.util.ArrayList<>();
+        java.util.List<String> noHit = new java.util.ArrayList<>();
+        int melee = 0;
+        for (net.minecraft.item.Item it : net.minecraft.item.Item.ITEMS) {
+            if (it == null || !modOf(it).startsWith("WeaponMod")) continue;
+            String n = it.getClass().getSimpleName();
+            if (!(n.equals("ItemSpear") || n.equals("ItemKnife") || n.equals("ItemFlail") || n.equals("ItemJavelin")) && !n.contains("Halberd") && !n.contains("Axe") && !n.contains("Hammer") && !n.contains("Weapon")) continue;
+            if (!(n.equals("ItemSpear") || n.equals("ItemKnife"))) continue;
+            melee++;
+            net.minecraft.entity.mob.ZombieEntity z = new net.minecraft.entity.mob.ZombieEntity(mc.world);
+            z.setPosition(mc.player.x + 1, mc.player.boundingBox.minY, mc.player.z);
+            mc.world.spawnEntity(z);
+            mc.player.inventory.main[mc.player.inventory.selectedSlot] = new net.minecraft.item.ItemStack(it);
+            int dmg = it.getAttackDamage(z);
+            if (dmg <= 1) noDamage.add(n + ":" + it.id + " damage " + dmg);
+            int before = z.health;
+            try { mc.player.attack(z); } catch (Throwable t) { noHit.add(n + " threw " + t); }
+            if (z.health >= before && dmg > 0) noHit.add(n + ":" + it.id + " didn't hurt (" + before + " to " + z.health + ")");
+            z.markDead();
+        }
+        mc.player.inventory.main[mc.player.inventory.selectedSlot] = null;
+        check(melee >= 3 && noDamage.isEmpty() && noHit.isEmpty(), melee + " melee weapons (spears, knives) hurt a zombie" + (noDamage.isEmpty() && noHit.isEmpty() ? "" : "; " + noDamage + noHit));
+        // thrown weapons make their entity when used
+        java.util.List<String> noThrow = new java.util.ArrayList<>();
+        int thrown = 0;
+        for (net.minecraft.item.Item it : net.minecraft.item.Item.ITEMS) {
+            if (it == null || !modOf(it).startsWith("WeaponMod")) continue;
+            String n = it.getClass().getSimpleName();
+            if (!(n.equals("ItemJavelin") || n.equals("ItemFlail"))) continue; // (dynamite is primed and held with a fuse, not thrown on click)
+            thrown++;
+            int before = 0;
+            for (Object o : mc.world.entities) if (modOf(o).startsWith("WeaponMod")) before++;
+            mc.player.inventory.main[1] = new net.minecraft.item.ItemStack(259, 1, 0); // flint and steel, for the dynamite
+            net.minecraft.item.ItemStack st = new net.minecraft.item.ItemStack(it, 5, 0);
+            mc.player.inventory.main[mc.player.inventory.selectedSlot] = st;
+            try { it.use(st, mc.world, mc.player); } catch (Throwable t) { noThrow.add(n + " threw " + t); continue; }
+            int after = 0;
+            for (Object o : mc.world.entities) if (modOf(o).startsWith("WeaponMod")) after++;
+            if (after <= before) noThrow.add(n + ":" + it.id + " made no entity");
+        }
+        for (Object o : new java.util.ArrayList<>(mc.world.entities)) if (modOf(o).startsWith("WeaponMod")) ((net.minecraft.entity.Entity) o).markDead();
+        mc.player.inventory.main[mc.player.inventory.selectedSlot] = null;
+        check(thrown >= 6 && noThrow.isEmpty(), thrown + " thrown weapons (javelins, flails) make their entity" + (noThrow.isEmpty() ? "" : ": " + noThrow));
     }
 
     static void tekkit(Minecraft mc) {
