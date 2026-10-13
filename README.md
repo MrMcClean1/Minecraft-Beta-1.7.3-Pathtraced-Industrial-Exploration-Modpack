@@ -27,6 +27,10 @@ Every mod is the work of its authors; see [CREDITS.md](CREDITS.md).
 
 You need a Minecraft account and [Prism Launcher](https://prismlauncher.org/) (or MultiMC).
 
+> **No release is published yet, so the link in step 1 below won't work until one is.** Until then use
+> [INSTALL-LOCAL.md](INSTALL-LOCAL.md): double-click `tools\get-betapt.bat` to download the repos, then
+> `tools\install-betapt.bat` to make the zip, and import that zip in Prism Launcher or MultiMC.
+
 1. In Prism Launcher click **Add Instance**, then **Import**, and paste this link:
    ```
    https://github.com/MrMcClean1/Minecraft-Beta-1.7.3-Pathtraced-Industrial-Exploration-Modpack/releases/latest/download/BetaPT-Modpack.zip

@@ -3,6 +3,11 @@
 Everything below is the state at the end of this round of work. Both repos are on `claude/practical-curie-epgb7h`
 (PRs open). **The jars in `client/` and `server/` are the built, tested ones.**
 
+## Status
+
+Both pull requests are merged into `main`. **No GitHub release exists yet** (it needs `BetaPT-Modpack.zip` attached, made by
+`tools\install-betapt.bat`; see INSTALL-LOCAL.md). The README's import link starts working once a release with that file is published.
+
 ## Done and tested
 
 - Merge of the PC's `local-work` branches; Iron Chests, Tam's Backpacks, Nether Storage, FoodStacks, Apple Slices,
