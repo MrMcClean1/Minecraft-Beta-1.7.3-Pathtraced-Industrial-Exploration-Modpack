@@ -47,6 +47,11 @@ public final class EEBalance implements ModInitializer {
     @Override
     public void onInitialize() {
         load();
+        StackSizes.apply();
+        boolean server = FabricLoader.getInstance().getEnvironmentType() == net.fabricmc.api.EnvType.SERVER;
+        HeldLight.load(server, FabricLoader.getInstance().getGameDir());
+        Extras.load(server, FabricLoader.getInstance().getGameDir());
+        if (!server) save(); // the file gets the extras' lines too
     }
 
     private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("eebalance.properties"); }
@@ -68,7 +73,10 @@ public final class EEBalance implements ModInitializer {
             Files.writeString(file(), "# Equivalent Exchange difficulty: off, easy, normal or hard (EE Balance, Beta PT Modpack)\n"
                     + "# off: nothing from EE can be crafted. easy: EE as it ships. normal: exchanges cost twice as much.\n"
                     + "# hard: as normal, and exchanges only go down in value (no Gem of Eternal Density).\n"
-                    + "difficulty=" + level.name().toLowerCase(java.util.Locale.ROOT) + "\n");
+                    + "difficulty=" + level.name().toLowerCase(java.util.Locale.ROOT) + "\n"
+                    + "# held torches light the area around you for mob spawning, melting and growth (true or false)\n"
+                    + "heldLight=" + HeldLight.enabled + "\n"
+                    + Extras.configLines());
         } catch (Exception e) {
             LOG.warn("Couldn't save {}: {}", file(), e.toString());
         }
@@ -87,6 +95,9 @@ public final class EEBalance implements ModInitializer {
         save();
         apply();
     }
+
+    /** Client: English names for the pack's few unnamed blocks and items (see Names). */
+    public static void nameUnnamed() { Names.fill(); }
 
     public static void applyOnce() {
         if (!applied) apply();
@@ -164,6 +175,10 @@ public final class EEBalance implements ModInitializer {
             for (ItemStack s : inputs(r)) if (s != null) { int f = ItemIds.fix(s.itemId); if (f != s.itemId) { s.itemId = f; fixedIds++; } }
         }
         if (fixedIds > 0) LOG.info("Pack fix: {} recipe items pointed at a block number instead of its item; fixed", fixedIds);
+        int charged = dropChargedDuplicates(list);
+        if (charged > 0) LOG.info("Pack fix: {} IndustrialCraft 2 recipe(s) made a fully charged item from uncharged parts; removed", charged);
+        ClassicIdFix.apply(); // classic mods using their old block numbers (Wireless Redstone)
+        com.alexmcclellan.eebalance.power.ConverterRecipes.add(list); // the pack's EU/MJ converters, now that IC2 and BuildCraft are loaded
         if (eeRecipes == null) {
             eeRecipes = new ArrayList<>();
             for (Object r : list) {
@@ -206,6 +221,34 @@ public final class EEBalance implements ModInitializer {
         }
         LOG.info("Equivalent Exchange at {}: {} recipes, {} Philosopher's Stone exchanges ({} made dearer), {} removed",
                 level, eeRecipes.size(), exchanges, dearer, dropped);
+    }
+
+    /**
+     * IndustrialCraft 2 makes its electric items by two recipes: from empty batteries (an empty item) and from full
+     * ones (a full item). The Electric Jetpack's battery is a BatBox, which holds no charge as an item, so its two
+     * recipes are the same pattern and the first, a full jetpack, always won: 30,000 EU for nothing. Where two of
+     * IndustrialCraft's shaped recipes share a pattern and make the same item, only the emptier one (higher damage)
+     * is kept. Returns how many were removed.
+     */
+    private static int dropChargedDuplicates(List<Object> list) {
+        Map<String, Object> kept = new HashMap<>();
+        List<Object> drop = new ArrayList<>();
+        for (Object r : list) {
+            if (!(r instanceof ShapedRecipe)) continue;
+            ItemStack out = output(r);
+            Item it = item(out);
+            if (it == null || !jarOf(it.getClass()).toLowerCase(java.util.Locale.ROOT).contains("industrialcraft")) continue;
+            int[] wh = size(r);
+            StringBuilder k = new StringBuilder().append(out.itemId).append('|').append(wh == null ? "?" : wh[0] + "x" + wh[1]).append(':');
+            for (ItemStack s : inputs(r)) k.append(s == null ? "_" : s.itemId + "/" + s.getDamage()).append(',');
+            Object prev = kept.get(k.toString());
+            if (prev == null) { kept.put(k.toString(), r); continue; }
+            if (output(prev).getDamage() == out.getDamage()) continue; // the same recipe twice: harmless
+            if (out.getDamage() > output(prev).getDamage()) { drop.add(prev); kept.put(k.toString(), r); }
+            else drop.add(r);
+        }
+        list.removeAll(drop);
+        return drop.size();
     }
 
     /** What's in a shapeless recipe's grid, in a fixed order. */

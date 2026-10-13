@@ -1,1 +1,4 @@
 key_waila.keybind.showadvanced:56
+key_Debug Graph:209
+key_Sort inventory:44
+key_Horse Fuel/Dolphin Jump:36

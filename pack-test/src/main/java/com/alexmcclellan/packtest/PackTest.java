@@ -1,0 +1,442 @@
+package com.alexmcclellan.packtest;
+
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.block.Block;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.SingleplayerInteractionManager;
+import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
+
+/**
+ * The pack's functional tests. With this mod in .minecraft/mods the game opens a test world from the title screen,
+ * runs every check below through the game's own code, writes .minecraft/packtest/report.txt and quits.
+ * Each line of the report is PASS or FAIL and what was checked.
+ */
+public final class PackTest {
+    public static final Logger LOG = LogManager.getLogger("Pack test");
+    private static final String WORLD = System.getProperty("packtest.world", "PackTest"); // -Dpacktest.world=<save folder>: open that world instead (see the userworld part)
+
+    private enum State { WAIT_TITLE, LOADING, RUNNING, DONE }
+    private static State state = State.WAIT_TITLE;
+    private static final Deque<Consumer<Minecraft>> steps = new ArrayDeque<>();
+    private static int wait, inputWait;
+    private static boolean stepped; // a step has run: a death from then on is the tests'
+    static final StringBuilder report = new StringBuilder();
+    static int passed, failed;
+
+    private PackTest() {}
+
+    public static void onTick(Minecraft mc) {
+        if (System.getProperty("packtest.off") != null) return; // -Dpacktest.off: leave the game alone (another test runs)
+        if (state == State.WAIT_TITLE && mc.world == null && mc.currentScreen instanceof TitleScreen) {
+            LOG.info("Opening world {}", WORLD);
+            state = State.LOADING;
+            mc.setScreen(null);
+            mc.interactionManager = new SingleplayerInteractionManager(mc);
+            mc.startGame(WORLD, WORLD, 20261011L);
+            mc.setScreen(null);
+            return;
+        }
+        if (state == State.LOADING && mc.world != null && mc.player != null) {
+            state = State.RUNNING;
+            Input.clear();
+            wait = 60; // let the spawn area load
+            plan();
+            return;
+        }
+        if (state != State.RUNNING) return;
+        if (mc.player.health <= 0) { // a world saved with you dead opens on Game over, where no key or click reaches the game
+            if (stepped) fail("you died during the tests");
+            else report.append("  (the test world opened with you dead: respawned)\n");
+            mc.player.respawn();
+            mc.setScreen(null);
+            wait = 20;
+            return;
+        }
+        if (Input.pending()) { // waiting for the input driver to press a key or click
+            if (++inputWait < 400) return;
+            Input.clear();
+            fail("nobody did the key press or click the test asked for (run pack-test/drive-input.sh next to the game)");
+        }
+        inputWait = 0;
+        if (wait > 0) { wait--; return; }
+        stepped = true;
+
+        Consumer<Minecraft> s = steps.poll();
+        if (s == null) { finish(mc); return; }
+        stand(mc); // each step starts with you on the test platform (a step may move you on purpose)
+        try {
+            s.accept(mc);
+        } catch (Throwable t) {
+            fail("step threw " + t);
+            LOG.error("Step failed", t);
+        }
+    }
+
+    public static boolean running() { return state == State.RUNNING; }
+
+    /** Runs the next step after n ticks. */
+    static void waitTicks(int n) { wait = n; }
+
+    static void add(Consumer<Minecraft> step) { steps.add(step); }
+
+    /** The test platform: stone at y 100 in open sky, 25 x 25 around where you spawned; you stand in its middle. */
+    static int platX, platZ;
+    static final int PLAT_Y = 100;
+
+    private static void platform(Minecraft mc) {
+        platX = (int) Math.floor(mc.player.x);
+        platZ = (int) Math.floor(mc.player.z);
+        for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) {
+            mc.world.setBlockWithoutNotifyingNeighbors(platX + x, PLAT_Y, platZ + z, 1, 0);
+            for (int y = 1; y <= 5; y++) mc.world.setBlockWithoutNotifyingNeighbors(platX + x, PLAT_Y + y, platZ + z, 0, 0);
+        }
+        stand(mc);
+    }
+
+    static void stand(Minecraft mc) {
+        if (platX == 0 && platZ == 0) return;
+        mc.player.setPositionAndAngles(platX + 0.5, PLAT_Y + 1 + 1.62, platZ + 0.5, mc.player.yaw, mc.player.pitch);
+        mc.player.velocityX = mc.player.velocityY = mc.player.velocityZ = 0;
+    }
+
+    private static void plan() {
+        add(PackTest::platform);
+        report.append("Beta PT Modpack test, ").append(java.time.LocalDateTime.now().withNano(0)).append('\n');
+        report.append("Mods: ").append(FabricLoader.getInstance().getAllMods().size()).append('\n');
+        if (part("libraries")) {
+            add(mc -> section("Libraries"));
+            add(mc -> check(classExists("joptsimple.internal.Strings"), "jopt-simple is there for Terminal (Iron Chest's library)"));
+            add(PackTest::drops);
+        }
+        if (part("stacks")) {
+            add(mc -> section("Stack sizes"));
+            add(Stacks::sizes);
+            add(Stacks::stew);
+        }
+        if (part("particles")) {
+            add(mc -> section("Breaking particles (StationAPI's choice of texture for each block's bits)"));
+            add(Particles::run);
+            add(Particles::visual);
+        }
+        if (part("chests")) {
+            add(mc -> section("Iron chests"));
+            add(Chests::ironChests);
+        }
+        if (part("backpacks")) {
+            add(mc -> section("Backpacks"));
+            add(Backpacks::run);
+        }
+        if (part("power")) {
+            add(mc -> section("Power converters (EU and MJ)"));
+            add(Power::run);
+        }
+        if (part("netherstorage")) {
+            add(mc -> section("Nether Storage"));
+            add(NewMods::netherStorage);
+        }
+        if (part("mocreatures")) {
+            add(mc -> section("Mo' Creatures"));
+            add(NewMods::moCreatures);
+        }
+        if (part("logisticspipes")) {
+            add(mc -> section("Logistics Pipes"));
+            add(NewMods::logisticsPipes);
+        }
+        if (part("hud")) {
+            add(mc -> section("BetterF3 and Apple Slices"));
+            add(NewMods::hud);
+        }
+        if (part("options")) {
+            add(mc -> section("Options menu"));
+            add(NewMods::blockHelperButton);
+            add(NewMods::createWorldButton);
+        }
+        if (System.getProperty("packtest.world") != null && part("userworld")) {
+            add(mc -> section("A world made before these mods (run with -Dpacktest.world=<its folder in saves>)"));
+            add(PackTest::userWorld);
+        }
+        if (part("extras")) {
+            add(mc -> section("Bonus chest and death chest (EE Balance)"));
+            add(PackTest::bonusChest);
+            add(PackTest::deathChest);
+        }
+        if (part("tekkit")) {
+            add(mc -> section("Tekkit Classic mods (Advanced Machines, Wireless Redstone, WeaponMod, Rei's Minimap)"));
+            add(PackTest::tekkit);
+            add(PackTest::weapons);
+        }
+        if (part("sorting")) {
+            add(mc -> section("Sorting (Inventory Tweaks)"));
+            add(Sorting::run);
+        }
+        for (Consumer<Minecraft> extra : Extra.STEPS) add(extra);
+    }
+
+    /** -Dpacktest.only=sorting,stacks runs just those parts (empty: everything). */
+    static boolean part(String name) {
+        String only = System.getProperty("packtest.only", "").trim();
+        return only.isEmpty() || java.util.Arrays.asList(only.split("[,; ]+")).contains(name);
+    }
+
+    private static void finish(Minecraft mc) {
+        state = State.DONE;
+        report.append(String.format(Locale.ROOT, "%nPassed %d, failed %d%n", passed, failed));
+        try {
+            Path dir = FabricLoader.getInstance().getGameDir().resolve("packtest");
+            Files.createDirectories(dir);
+            Files.writeString(dir.resolve("report.txt"), report.toString());
+            LOG.info("Report written: {} passed, {} failed", passed, failed);
+        } catch (Exception e) {
+            LOG.error("Couldn't write the report", e);
+        }
+        if (!"false".equals(System.getProperty("packtest.quit"))) mc.scheduleStop();
+    }
+
+    // ------------------------------------------------------------------ report helpers
+
+    /**
+     * Every block drops something that exists: a block dropping an item number with no item behind it (a classic mod
+     * whose block was given another number than it asked for) stops the game when the dropped item is saved.
+     */
+    static void drops(Minecraft mc) {
+        java.util.Random r = new java.util.Random(1);
+        java.util.List<String> bad = new java.util.ArrayList<>();
+        int n = 0;
+        for (net.minecraft.block.Block b : net.minecraft.block.Block.BLOCKS) {
+            if (b == null) continue;
+            n++;
+            for (int meta = 0; meta < 16; meta += 15) {
+                int drop;
+                try { drop = b.getDroppedItemId(meta, r); } catch (Throwable t) { continue; }
+                if (drop > 0 && drop != b.id && !(drop < net.minecraft.block.Block.BLOCKS.length && net.minecraft.block.Block.BLOCKS[drop] != null) && (drop >= net.minecraft.item.Item.ITEMS.length || net.minecraft.item.Item.ITEMS[drop] == null)) {
+                    bad.add(name(b.id, 0) + " [" + b.getClass().getSimpleName() + " " + modOf(b.getClass()) + "] (" + b.id + ") drops " + drop);
+                    break;
+                }
+            }
+        }
+        check(bad.isEmpty(), "every block (" + n + ") drops an item that exists" + (bad.isEmpty() ? "" : ": " + bad));
+    }
+
+    /** The new world's bonus chest, near its spawn point (the platform test world is new). */
+    static void bonusChest(Minecraft mc) {
+        int sx = mc.world.getProperties().getSpawnX(), sz = mc.world.getProperties().getSpawnZ();
+        net.minecraft.block.entity.ChestBlockEntity found = null;
+        for (int x = sx - 6; x <= sx + 6 && found == null; x++) for (int z = sz - 6; z <= sz + 6 && found == null; z++)
+            for (int y = 1; y < 120; y++)
+                if (mc.world.getBlockId(x, y, z) == 54 && mc.world.getBlockEntity(x, y, z) instanceof net.minecraft.block.entity.ChestBlockEntity c) { found = c; break; }
+        int n = 0;
+        if (found != null) for (int i = 0; i < found.size(); i++) if (found.getStack(i) != null) n += found.getStack(i).count;
+        check(found != null && n > 20, "a bonus chest with starting items is beside the spawn point (" + n + " items)");
+    }
+
+    /**
+     * A world saved by an older version of the pack opens with today's mods: chunks around the player load, every block in
+     * them is one the game knows (a classic mod's block that lost its number would be missing), the modded blocks the world
+     * holds still belong to their mods, and the player and inventory are there.
+     */
+    static void userWorld(Minecraft mc) {
+        int px = (int) Math.floor(mc.player.x), pz = (int) Math.floor(mc.player.z);
+        int solid = 0, unknown = 0, modded = 0;
+        java.util.Map<String, Integer> byMod = new java.util.TreeMap<>();
+        java.util.Set<Integer> unknownIds = new java.util.TreeSet<>();
+        for (int x = px - 48; x <= px + 48; x++) for (int z = pz - 48; z <= pz + 48; z++) {
+            if (!mc.world.getChunkSource().isChunkLoaded(x >> 4, z >> 4)) continue;
+            for (int y = 1; y < 100; y++) {
+                int id = mc.world.getBlockId(x, y, z);
+                if (id == 0) continue;
+                solid++;
+                net.minecraft.block.Block b = id < net.minecraft.block.Block.BLOCKS.length ? net.minecraft.block.Block.BLOCKS[id] : null;
+                if (b == null) { unknown++; unknownIds.add(id); continue; }
+                if (id > 255) { modded++; byMod.merge(b.getClass().getName().replaceAll("^(?:[^.]*\\.)?([A-Za-z0-9_]+).*$", "$1"), 1, Integer::sum); }
+            }
+        }
+        check(solid > 5000, "chunks around the player loaded (" + solid + " blocks within 48 blocks)");
+        check(unknown == 0, "every block in them is a known block (" + unknown + " unknown, ids " + unknownIds + ")");
+        report.append("  modded blocks in view: ").append(modded).append(" ").append(byMod).append('\n');
+        check(mc.player.health > 0, "the player is alive (health " + mc.player.health + ")");
+        int items = 0;
+        for (net.minecraft.item.ItemStack st : mc.player.inventory.main) if (st != null) items++;
+        check(items > 0, "the player's inventory came through (" + items + " stacks)");
+    }
+
+    static void deathChest(Minecraft mc) {
+        stand(mc);
+        mc.player.inventory.main[0] = new net.minecraft.item.ItemStack(264, 3, 0);
+        mc.player.inventory.main[20] = new net.minecraft.item.ItemStack(265, 5, 0);
+        mc.player.inventory.main[30] = new net.minecraft.item.ItemStack(1, 64, 0);
+        int before = 0;
+        for (net.minecraft.item.ItemStack st : mc.player.inventory.main) if (st != null) before += st.count;
+        for (net.minecraft.item.ItemStack st : mc.player.inventory.armor) if (st != null) before += st.count;
+        mc.player.inventory.dropInventory();
+        int items = 0, chests = 0;
+        int px = (int) Math.floor(mc.player.x), py = (int) Math.floor(mc.player.boundingBox.minY), pz = (int) Math.floor(mc.player.z);
+        for (int x = px - 2; x <= px + 2; x++) for (int z = pz - 2; z <= pz + 2; z++) for (int y = py - 1; y <= py + 4; y++)
+            if (mc.world.getBlockId(x, y, z) == 54 && mc.world.getBlockEntity(x, y, z) instanceof net.minecraft.block.entity.ChestBlockEntity c) {
+                chests++;
+                for (int i = 0; i < c.size(); i++) if (c.getStack(i) != null) items += c.getStack(i).count;
+                for (int i = 0; i < c.size(); i++) c.setStack(i, null);
+                mc.world.setBlock(x, y, z, 0);
+            }
+        int left = 0;
+        for (net.minecraft.item.ItemStack s : mc.player.inventory.main) if (s != null) left += s.count;
+        check(items == before && before >= 72 && left == 0, "dying puts your items in a chest where you stand (" + chests + " chest(s), " + items + " of " + before + " items, " + left + " left on you)");
+    }
+
+    /** Balkon's WeaponMod: melee weapons hurt and knock back, thrown ones make their entity. */
+    static void weapons(Minecraft mc) {
+        stand(mc);
+        java.util.List<String> noDamage = new java.util.ArrayList<>();
+        java.util.List<String> noHit = new java.util.ArrayList<>();
+        int melee = 0;
+        for (net.minecraft.item.Item it : net.minecraft.item.Item.ITEMS) {
+            if (it == null || !modOf(it).startsWith("WeaponMod")) continue;
+            String n = it.getClass().getSimpleName();
+            if (!(n.equals("ItemSpear") || n.equals("ItemKnife") || n.equals("ItemFlail") || n.equals("ItemJavelin")) && !n.contains("Halberd") && !n.contains("Axe") && !n.contains("Hammer") && !n.contains("Weapon")) continue;
+            if (!(n.equals("ItemSpear") || n.equals("ItemKnife"))) continue;
+            melee++;
+            net.minecraft.entity.mob.ZombieEntity z = new net.minecraft.entity.mob.ZombieEntity(mc.world);
+            z.setPosition(mc.player.x + 1, mc.player.boundingBox.minY, mc.player.z);
+            mc.world.spawnEntity(z);
+            mc.player.inventory.main[mc.player.inventory.selectedSlot] = new net.minecraft.item.ItemStack(it);
+            int dmg = it.getAttackDamage(z);
+            if (dmg <= 1) noDamage.add(n + ":" + it.id + " damage " + dmg);
+            int before = z.health;
+            try { mc.player.attack(z); } catch (Throwable t) { noHit.add(n + " threw " + t); }
+            if (z.health >= before && dmg > 0) noHit.add(n + ":" + it.id + " didn't hurt (" + before + " to " + z.health + ")");
+            z.markDead();
+        }
+        mc.player.inventory.main[mc.player.inventory.selectedSlot] = null;
+        check(melee >= 3 && noDamage.isEmpty() && noHit.isEmpty(), melee + " melee weapons (spears, knives) hurt a zombie" + (noDamage.isEmpty() && noHit.isEmpty() ? "" : "; " + noDamage + noHit));
+        // thrown weapons make their entity when used
+        java.util.List<String> noThrow = new java.util.ArrayList<>();
+        int thrown = 0;
+        for (net.minecraft.item.Item it : net.minecraft.item.Item.ITEMS) {
+            if (it == null || !modOf(it).startsWith("WeaponMod")) continue;
+            String n = it.getClass().getSimpleName();
+            if (!(n.equals("ItemJavelin") || n.equals("ItemFlail"))) continue; // (dynamite is primed and held with a fuse, not thrown on click)
+            thrown++;
+            int before = 0;
+            for (Object o : mc.world.entities) if (modOf(o).startsWith("WeaponMod")) before++;
+            mc.player.inventory.main[1] = new net.minecraft.item.ItemStack(259, 1, 0); // flint and steel, for the dynamite
+            net.minecraft.item.ItemStack st = new net.minecraft.item.ItemStack(it, 5, 0);
+            mc.player.inventory.main[mc.player.inventory.selectedSlot] = st;
+            try { it.use(st, mc.world, mc.player); } catch (Throwable t) { noThrow.add(n + " threw " + t); continue; }
+            int after = 0;
+            for (Object o : mc.world.entities) if (modOf(o).startsWith("WeaponMod")) after++;
+            if (after <= before) noThrow.add(n + ":" + it.id + " made no entity");
+        }
+        for (Object o : new java.util.ArrayList<>(mc.world.entities)) if (modOf(o).startsWith("WeaponMod")) ((net.minecraft.entity.Entity) o).markDead();
+        mc.player.inventory.main[mc.player.inventory.selectedSlot] = null;
+        check(thrown >= 6 && noThrow.isEmpty(), thrown + " thrown weapons (javelins, flails) make their entity" + (noThrow.isEmpty() ? "" : ": " + noThrow));
+    }
+
+    static void tekkit(Minecraft mc) {
+        int weapons = 0;
+        for (net.minecraft.item.Item it : net.minecraft.item.Item.ITEMS) if (it != null && modOf(it).startsWith("WeaponMod")) weapons++;
+        check(weapons >= 30, "Balkon's WeaponMod's items are registered (" + weapons + ")");
+        int wireless = 0;
+        for (net.minecraft.block.Block b : net.minecraft.block.Block.BLOCKS) if (b != null && modOf(b).startsWith("WirelessRedstone")) wireless++;
+        check(wireless >= 3, "Wireless Redstone's blocks are registered (" + wireless + ": receiver, transmitter, clocker)");
+        check(net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("rei_minimap"), "Rei's Minimap is loaded");
+        boolean fields = true;
+        try {
+            net.minecraft.entity.LivingEntity.class.getField("sickness");
+            net.minecraft.entity.LivingEntity.class.getField("fKnockBack");
+        } catch (Throwable t) { fields = false; }
+        check(fields, "LivingEntity has WeaponMod's poison and knockback fields (EE Balance adds them)");
+        // a poisoned zombie loses health and slows down, then recovers its own speed
+        net.minecraft.entity.LivingEntity z = new net.minecraft.entity.mob.ZombieEntity(mc.world);
+        z.setPosition(platX + 6, PLAT_Y + 1, platZ + 6);
+        mc.world.spawnEntity(z);
+        try {
+            z.getClass().getField("sickness").setInt(z, 1);
+            int before = z.health;
+            for (int i = 0; i < 400; i++) z.baseTick();
+            check(z.health < before, "poison hurts a creature (health " + before + " to " + z.health + " in 20 s)");
+        } catch (Throwable t) { check(false, "poison test: " + t); }
+        z.markDead();
+    }
+
+    static void section(String name) { report.append('\n').append(name).append('\n'); }
+
+    static boolean check(boolean ok, String what) {
+        if (ok) { passed++; report.append("  PASS ").append(what).append('\n'); }
+        else fail(what);
+        return ok;
+    }
+
+    static void fail(String what) { failed++; report.append("  FAIL ").append(what).append('\n'); LOG.warn("FAIL {}", what); }
+
+    static void note(String what) { report.append("       ").append(what).append('\n'); }
+
+    // ------------------------------------------------------------------ game helpers
+
+    static boolean classExists(String name) {
+        try { Class.forName(name, false, PackTest.class.getClassLoader()); return true; } catch (Throwable t) { return false; }
+    }
+
+    /** Which mod's file a class came from ("Beta" for Minecraft's own). */
+    static String modOf(Object o) {
+        Class<?> c = o instanceof Class<?> k ? k : o.getClass();
+        try {
+            var cs = c.getProtectionDomain().getCodeSource();
+            if (cs != null && cs.getLocation() != null) {
+                String p = cs.getLocation().getPath();
+                p = p.substring(p.lastIndexOf('/') + 1);
+                if (p.contains("intermediary") || p.contains("minecraft")) return "Beta";
+                return p.replaceAll("(?i)\\.(zip|jar)$", "");
+            }
+        } catch (Throwable ignored) {}
+        return c.getName().startsWith("net.minecraft.class_") ? "Beta" : c.getName();
+    }
+
+    static List<Integer> blocksFrom(String jarPart) {
+        List<Integer> out = new ArrayList<>();
+        for (int id = 1; id < Block.BLOCKS.length; id++)
+            if (Block.BLOCKS[id] != null && modOf(Block.BLOCKS[id]).toLowerCase(Locale.ROOT).contains(jarPart)) out.add(id);
+        return out;
+    }
+
+    static List<Integer> itemsFrom(String jarPart) {
+        List<Integer> out = new ArrayList<>();
+        for (int id = 256; id < Item.ITEMS.length; id++)
+            if (Item.ITEMS[id] != null && modOf(Item.ITEMS[id]).toLowerCase(Locale.ROOT).contains(jarPart)) out.add(id);
+        return out;
+    }
+
+    static String name(int id, int meta) {
+        Block b = id < Block.BLOCKS.length ? Block.BLOCKS[id] : null;
+        if (b != null) { // a block: its own name (item numbers 256 and up are other things than block numbers)
+            String n = null;
+            try { n = b.getTranslatedName(); } catch (Throwable ignored) {}
+            String cls = b.getClass().getSimpleName();
+            return (n != null && !n.isBlank() && !n.startsWith("tile.") ? n + " " : "") + "[" + cls + " " + modOf(b) + "] (" + id + ":" + meta + ")";
+        }
+        try {
+            String n = new ItemStack(id, 1, meta).getItem().getTranslatedName();
+            if (n != null && !n.isBlank()) return n + " (" + id + ":" + meta + ")";
+        } catch (Throwable ignored) {}
+        return "? (" + id + ":" + meta + ")";
+    }
+
+    /** A spot on the test platform beside you (within reach: chests close their screen beyond 8 blocks), open to the sky. */
+    static int[] spot(Minecraft mc) {
+        return new int[]{platX + 2, PLAT_Y + 1, platZ + 2};
+    }
+
+    static void clear(World w, int x, int y, int z) { w.setBlockWithoutNotifyingNeighbors(x, y, z, 0, 0); }
+}
