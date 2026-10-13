@@ -68,9 +68,20 @@ public final class Extras {
 
     private static final WeakHashMap<World, Boolean> done = new WeakHashMap<>();
 
+    /** The Create New World screen's "Bonus chest" button (client only): what the next new world gets. */
+    public static final String[] PRESET_NAMES = {"Settings file", "Off", "Starter", "Diamond kit", "Survival kit"};
+    private static final String[] PRESET_ITEMS = {null, "",
+            DEFAULT_ITEMS,
+            "322:1,278:1,277:1,279:1,276:1,259:1,49:20,50:64,297:16", // golden apple, diamond pickaxe, shovel, axe, sword, flint and steel, obsidian, torches, bread
+            "274:1,273:1,275:1,272:1,17:32,50:32,320:16,58:1,61:1,54:1"}; // stone tools, logs, torches, pork, crafting table, furnace, chest
+    /** Index into PRESET_NAMES chosen on the Create New World screen; 0 = whatever the settings file says. Reset each time the screen opens. */
+    public static int newWorldPreset = 0;
+
     /** Every world tick (WorldExtrasMixin): a new world's chest, once, in its first half minute. */
     public static void worldTick(World w) {
-        if (!bonusChest || w.isRemote || w.dimension == null || w.dimension.id != 0) return;
+        if (w.isRemote || w.dimension == null || w.dimension.id != 0) return;
+        boolean chosen = newWorldPreset > 0;
+        if (chosen ? PRESET_ITEMS[newWorldPreset].isEmpty() : !bonusChest) return;
         long t = w.getTime();
         if (t < 20 || t > 600 || done.containsKey(w)) return;
         done.put(w, true);
@@ -80,7 +91,7 @@ public final class Extras {
             int y = w.getTopSolidBlockY(x, z);
             if (y < 2 || y > 120 || w.getBlockId(x, y, z) == 54 || w.getBlockId(x, y - 1, z) == 54) return;
             if (!w.setBlock(x, y, z, 54)) return;
-            if (w.getBlockEntity(x, y, z) instanceof ChestBlockEntity chest) fill(chest, 0, parse(bonusItems));
+            if (w.getBlockEntity(x, y, z) instanceof ChestBlockEntity chest) fill(chest, 0, parse(chosen ? PRESET_ITEMS[newWorldPreset] : bonusItems));
             EEBalance.LOG.info("Bonus chest at {} {} {}", x, y, z);
         } catch (Throwable t2) {
             EEBalance.LOG.warn("Bonus chest failed: {}", t2.toString());

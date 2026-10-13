@@ -133,4 +133,41 @@ final class NewMods {
         });
         add(m -> m.setScreen(null));
     }
+
+    /** Create New World has a "Bonus chest: ..." button that a click steps through the presets. */
+    @SuppressWarnings("unchecked")
+    static void createWorldButton(Minecraft mc) {
+        add(m -> {
+            m.setScreen(new net.minecraft.client.gui.screen.world.CreateWorldScreen(null));
+            waitTicks(5);
+        });
+        add(m -> {
+            net.minecraft.client.gui.widget.ButtonWidget found = null;
+            try {
+                List<?> buttons = null;
+                for (Class<?> c = m.currentScreen.getClass(); c != null && buttons == null; c = c.getSuperclass())
+                    for (var f : c.getDeclaredFields()) if (List.class.isAssignableFrom(f.getType())) { f.setAccessible(true); Object v = f.get(m.currentScreen); if (v instanceof List<?> l && !l.isEmpty() && l.get(0) instanceof net.minecraft.client.gui.widget.ButtonWidget) buttons = l; }
+                for (Object o : buttons) if (((net.minecraft.client.gui.widget.ButtonWidget) o).id == 3103) found = (net.minecraft.client.gui.widget.ButtonWidget) o;
+            } catch (Throwable ignored) {}
+            if (!check(found != null, "Create New World has a Bonus chest button")) return;
+            check(found.text.startsWith("Bonus chest: Settings file"), "it starts on the settings file (" + found.text + ")");
+            var s = new net.minecraft.client.util.ScreenScaler(m.options, m.displayWidth, m.displayHeight);
+            Input.request("click 1 " + (found.x + 75) * s.scaleFactor + " " + (found.y + 10) * s.scaleFactor);
+            waitTicks(5);
+        });
+        add(m -> {
+            check(preset(-1) == 1, "clicking it steps to Off (preset " + preset(-1) + ")");
+            Input.request("shot createworld-bonus");
+        });
+        add(m -> { m.setScreen(null); preset(0); });
+    }
+
+    /** EE Balance's newWorldPreset (reflection: this test mod doesn't compile against it); set it to value if not negative. */
+    private static int preset(int set) {
+        try {
+            var f = Class.forName("com.alexmcclellan.eebalance.Extras").getField("newWorldPreset");
+            if (set >= 0) f.setInt(null, set);
+            return f.getInt(null);
+        } catch (Throwable t) { return -99; }
+    }
 }
