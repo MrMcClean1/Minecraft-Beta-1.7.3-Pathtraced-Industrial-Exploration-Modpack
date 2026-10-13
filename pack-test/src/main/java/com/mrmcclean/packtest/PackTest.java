@@ -27,7 +27,7 @@ import java.util.function.Consumer;
  */
 public final class PackTest {
     public static final Logger LOG = LogManager.getLogger("Pack test");
-    private static final String WORLD = "PackTest";
+    private static final String WORLD = System.getProperty("packtest.world", "PackTest"); // -Dpacktest.world=<save folder>: open that world instead (see the userworld part)
 
     private enum State { WAIT_TITLE, LOADING, RUNNING, DONE }
     private static State state = State.WAIT_TITLE;
@@ -163,6 +163,11 @@ public final class PackTest {
         if (part("options")) {
             add(mc -> section("Options menu"));
             add(NewMods::blockHelperButton);
+            add(NewMods::createWorldButton);
+        }
+        if (System.getProperty("packtest.world") != null && part("userworld")) {
+            add(mc -> section("A world made before these mods (run with -Dpacktest.world=<its folder in saves>)"));
+            add(PackTest::userWorld);
         }
         if (part("extras")) {
             add(mc -> section("Bonus chest and death chest (EE Balance)"));
@@ -236,6 +241,36 @@ public final class PackTest {
         int n = 0;
         if (found != null) for (int i = 0; i < found.size(); i++) if (found.getStack(i) != null) n += found.getStack(i).count;
         check(found != null && n > 20, "a bonus chest with starting items is beside the spawn point (" + n + " items)");
+    }
+
+    /**
+     * A world saved by an older version of the pack opens with today's mods: chunks around the player load, every block in
+     * them is one the game knows (a classic mod's block that lost its number would be missing), the modded blocks the world
+     * holds still belong to their mods, and the player and inventory are there.
+     */
+    static void userWorld(Minecraft mc) {
+        int px = (int) Math.floor(mc.player.x), pz = (int) Math.floor(mc.player.z);
+        int solid = 0, unknown = 0, modded = 0;
+        java.util.Map<String, Integer> byMod = new java.util.TreeMap<>();
+        java.util.Set<Integer> unknownIds = new java.util.TreeSet<>();
+        for (int x = px - 48; x <= px + 48; x++) for (int z = pz - 48; z <= pz + 48; z++) {
+            if (!mc.world.getChunkSource().isChunkLoaded(x >> 4, z >> 4)) continue;
+            for (int y = 1; y < 100; y++) {
+                int id = mc.world.getBlockId(x, y, z);
+                if (id == 0) continue;
+                solid++;
+                net.minecraft.block.Block b = id < net.minecraft.block.Block.BLOCKS.length ? net.minecraft.block.Block.BLOCKS[id] : null;
+                if (b == null) { unknown++; unknownIds.add(id); continue; }
+                if (id > 255) { modded++; byMod.merge(b.getClass().getName().replaceAll("^(?:[^.]*\\.)?([A-Za-z0-9_]+).*$", "$1"), 1, Integer::sum); }
+            }
+        }
+        check(solid > 5000, "chunks around the player loaded (" + solid + " blocks within 48 blocks)");
+        check(unknown == 0, "every block in them is a known block (" + unknown + " unknown, ids " + unknownIds + ")");
+        report.append("  modded blocks in view: ").append(modded).append(" ").append(byMod).append('\n');
+        check(mc.player.health > 0, "the player is alive (health " + mc.player.health + ")");
+        int items = 0;
+        for (net.minecraft.item.ItemStack st : mc.player.inventory.main) if (st != null) items++;
+        check(items > 0, "the player's inventory came through (" + items + " stacks)");
     }
 
     static void deathChest(Minecraft mc) {

@@ -104,6 +104,7 @@ EE Balance has two small extras, set in `.minecraft/config/eebalance.properties`
 | Setting | What it does |
 |---|---|
 | `bonusChest=true`, `bonusChestItems=270:1,271:1,269:1,17:12,50:16,297:8` | A chest of starting items appears beside a new world's spawn point. Items are `id:count` (Beta's own item numbers), separated by commas. On by default; server: `bonus-chest` and `bonus-chest-items`, off by default |
+| Create New World, **Bonus chest:** button (top left) | Picks the chest for the world you are about to create: *Settings file* (what `eebalance.properties` says), *Off*, *Starter* (wooden tools, logs, torches, bread), *Diamond kit* (diamond tools, golden apple, flint and steel, obsidian, torches, bread) or *Survival kit* (stone tools, logs, torches, pork, crafting table, furnace, chest). Click to step through them |
 | `deathChest=true` | When you die, your items go in a chest (two side by side if there are many) where you died, instead of scattering. If there's no room for a chest they drop as usual. On by default; server: `death-chest`, off by default |
 
 ## Storage, stacking and sorting

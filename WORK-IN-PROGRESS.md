@@ -13,7 +13,7 @@ Everything below is the state at the end of this round of work. Both repos are o
 - Server features in EE Balance, off unless turned on in `server.properties`: anticheat, factions, Essentials-style
   commands. Tested on a one-player test server (details in `server/README.md`).
 - 64 x 64 skins in the path tracer (OpenGL path checked on a colour-coded test skin).
-- `pack-test/` (77 checks in the full run, including the `tekkit` part with the WeaponMod checks) and the path tracer's modtest (recipe viewer, multiplayer, skins).
+- `pack-test/` (82 checks in the full run, including the `tekkit` part with the WeaponMod checks) and the path tracer's modtest (recipe viewer, multiplayer, skins).
 - `INSTALL-LOCAL.md` and `tools/`: pull both repos to a PC and make a Prism import zip.
 
 ## Latest round: more Tekkit-style mods, bonus chest, death chest
@@ -72,6 +72,20 @@ Everything below is the state at the end of this round of work. Both repos are o
   Redstone Engine, and 11 Logistics Pipes/Chassis. The textures are right; the tracer draws them a little paler and
   softer than Beta (thin dark outlines and bright edges on small cube models). Cosmetic; cause not found.
 - The first full gallery pass is saved as `reports/gallery-full.txt` (after the IC2 fix `gallery-full2.txt`, after the pixel lookup fix `gallery-full3.txt`) in the test folder (not in the repo).
+
+## Round: your screenshots, your world
+
+- **Grass tops drawn as a black-and-green grille (in Beta's own renderer too, so not the path tracer):** MineFactory
+  Reloaded animates its conveyor and harvester faces with a texture effect on a sprite number Apron hands out as a
+  negative one (-2, -3, ...). StationAPI paints that animation over terrain sprite 0, the grass block's top. Fixed by
+  MineFactory's own option `AnimateBlockFaces=false` (still pictures instead): shipped in
+  `config/mod_MineFactory.cfg` and set again by the first-launch downloader at every launch, so installs that already
+  have the file get it too. Conveyor and harvester faces are therefore not animated.
+- **Bonus chest in the world settings:** Create New World has a "Bonus chest: ..." button (Settings file, Off, Starter,
+  Diamond kit, Survival kit). The chest in your screenshot (golden apple, diamond tools, flint and steel) is in your
+  saved world itself, not made by this pack; the *Diamond kit* preset is the same idea for new worlds.
+- **Your world as a test:** `pack-test/worlds/` has it; the `userworld` part opens it with today's mods (all pass:
+  nothing missing, IC2 blocks intact). So the new mods can be added to an existing world.
 
 ## Not done / not checked (be honest about these)
 
