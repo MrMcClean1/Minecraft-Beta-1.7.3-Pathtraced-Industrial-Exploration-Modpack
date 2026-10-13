@@ -60,7 +60,15 @@ dependencies {
 
 	// StAPI itself.
 	// transitiveImplementation tells babric loom that you want this dependency to be pulled into other mod's development workspaces. Best used ONLY for required dependencies.
-	//modImplementation("net.modificationstation:StationAPI:${project.properties["stationapi_version"]}")
+	// (also below as compile-only; this one gives Minecraft's classes StationAPI's added methods, which the converters use)
+	modImplementation("net.modificationstation:StationAPI:${project.properties["stationapi_version"]}")
+
+	// Terminal (Iron Chest's library) uses jopt-simple, which later Minecraft versions ship and Beta doesn't:
+	// carried in this jar so the pack starts (Loom wraps it as a small mod of its own)
+	include("net.sf.jopt-simple:jopt-simple:5.0.4")
+
+	// the power converters are BuildCraft machines on one side (its jars in this repo; only used when it's installed)
+	modCompileOnly(files("../client/instance/.minecraft/mods/Buildcraft-1.7.0.jar", "../client/instance/.minecraft/mods/NyaLib-0.21.1.jar"))
 
 	// Extra mods.
 	// https://github.com/calmilamsy/glass-config-api
@@ -69,6 +77,10 @@ dependencies {
 	//modImplementation("net.danygames2014:modmenu:${project.properties["modmenu_version"]}")
 	// https://github.com/Glass-Series/Always-More-Items
 	//modImplementation("net.glasslauncher.mods:AlwaysMoreItems:${project.properties["alwaysmoreitems_version"]}")
+
+	// Compiled against only (both ship in the pack): the recipe viewer plugin for the pack's ModLoader mods.
+	modCompileOnly("net.modificationstation:StationAPI:${project.properties["stationapi_version"]}")
+	modCompileOnly("net.glasslauncher.mods:AlwaysMoreItems:${project.properties["alwaysmoreitems_version"]}") { isTransitive = false }
 }
 
 configurations.all {

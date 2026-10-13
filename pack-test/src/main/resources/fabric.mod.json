@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "packtest",
+  "version": "${version}",
+  "name": "Beta PT Modpack test",
+  "description": "Tests the pack's mods working together: opens a world, checks each feature through the game's own code, writes .minecraft/packtest/report.txt. Not part of the pack: put it in mods only to run the tests.",
+  "authors": ["MrMcClean"],
+  "license": "MIT",
+  "environment": "client",
+  "mixins": ["packtest.mixins.json"],
+  "depends": { "minecraft": "1.0.0-beta.7.3", "stationapi": "*" }
+}
