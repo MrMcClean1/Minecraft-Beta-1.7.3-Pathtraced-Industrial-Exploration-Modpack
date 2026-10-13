@@ -1,0 +1,107 @@
+# What's left
+
+Everything below is the state at the end of this round of work. Both repos are on `claude/practical-curie-epgb7h`
+(PRs open). **The jars in `client/` and `server/` are the built, tested ones.**
+
+## Done and tested
+
+- Merge of the PC's `local-work` branches; Iron Chests, Tam's Backpacks, Nether Storage, FoodStacks, Apple Slices,
+  BetterF3, Mo' Creatures, Logistics Pipes, Mod Menu Babric, patched Inventory Tweaks 1.31 (Z sorts), EU/MJ converters.
+- Tekkit Classic mods that exist for Beta 1.7.3: Advanced Machines, Wireless Redstone (+ add-ons), Balkon's WeaponMod,
+  Rei's Minimap. They load, and no block drops an item that doesn't exist (Wireless Redstone's numbers are fixed by
+  EE Balance's `ClassicIdFix`). Not in Beta 1.7.3 at all: Railcraft, RedPower World/Machine, ComputerCraft, Forestry...
+- Server features in EE Balance, off unless turned on in `server.properties`: anticheat, factions, Essentials-style
+  commands. Tested on a one-player test server (details in `server/README.md`).
+- 64 x 64 skins in the path tracer (OpenGL path checked on a colour-coded test skin).
+- `pack-test/` (82 checks in the full run, including the `tekkit` part with the WeaponMod checks) and the path tracer's modtest (recipe viewer, multiplayer, skins).
+- `INSTALL-LOCAL.md` and `tools/`: pull both repos to a PC and make a Prism import zip.
+
+## Latest round: more Tekkit-style mods, bonus chest, death chest
+
+- Added MineFactory Reloaded 1.1.2 (IC2 build), Elevator, Redstone Logic Gates 4.1.2 (repacked without its Forge) and
+  Force Field Engine, through the first-launch downloader (checksums, all fetched and unpacked in a test).
+  Skipped on purpose: Power Tools (extends Minecraft's tool-material enum), Steel Chest (duplicates Iron Chests),
+  old Backpacks (duplicates Tam's Backpacks). Nobody could confirm that any of the seven were in Tekkit Classic.
+- Duplicate removed: StationAPI's Inventory Tweaks 2.6.1 (the classic 1.31 does the same job; sorting passes all
+  12 checks without it).
+- New in EE Balance: **bonus chest** (a chest of starting items at a new world's spawn) and **death chest** (items
+  in a chest where you die), settings in `eebalance.properties` / `server.properties` (README has the table). No
+  existing bonus-chest mod exists for Beta 1.7.3 (searched Modrinth; Better World Options doesn't have one).
+  The old Death Chest mod replaces Minecraft's PlayerInventory class, so its behaviour was rewritten as a mixin.
+- Tests (all on the 50-mod-file install): pack test 76/77 then 21/21 on the rerun parts (the one failure was the new
+  death-chest test counting only 72 items while the player carried 109); path tracer non-gallery parts
+  (overworld, parity, lights, effects, hand, crack, mobs, interop, dimensions); multiplayer with the server features
+  and the anticheat checking ops: all passed, no anticheat flags during normal play.
+- **Superseded, see "Gap-closing round" above:** earlier, narrower gallery result (quick mode off, so every block gets the full
+  settle time), 2 of the 13 new classic-mod blocks are flagged: **Force Field Engine** and **Conveyor Belt** show the
+  wrong texture in both tracers (a grey machine face instead of the blue field; an orange face instead of the
+  conveyor), though Beta's own renderer draws them right. Planter, Wireless Receiver/Transmitter/Clocker, Elevator,
+  Advanced Machines, Harvester, Fertilizer and Logic Gates are fine. (An earlier run said 7 were flagged: that was
+  quick mode's short waits, which also make plain vanilla blocks like wood and glass show "GL detail 0".
+  Do not trust the OpenGL column of a quick run.) A lookup through Apron's ModLoader texture table
+  (`ClientModLoaderEvents.TEXTURES`) was tried and didn't change these two, so it was reverted; cause not found.
+- The full block gallery for every older mod block was not completed: a full run takes over an hour on the
+  software renderer (about 1.5 s a frame), and quick mode (`modtest.quick`) only does one page and gives false
+  flags. The first 8 pages of the full run found nothing flagged; run `modtest.only=gallery` on a PC with a real GPU.
+
+## Gap-closing round (full gallery, weapons)
+
+- **WeaponMod weapons tested** (pack test `tekkit` part): 10 spear and knife items hurt a zombie, 6 javelin and
+  flail items spawn their entities when used, poison works. Dynamite (a held, primed fuse) and the musket, crossbow
+  and blowgun (reload/ammo mechanics) are not exercised.
+- **Full block gallery run to the end** (quick mode off, 9 pages, 193 blocks, about 35 minutes). **36 blocks are
+  flagged.** The flagged sheet shows real defects in the path tracer's textures, the same in OpenGL and Vulkan:
+  - IC2 blocks (Machine, Generator, Machine2, Copper/Tin/Uranium Ore, Mining Pipe, Rubber Wood, Industrial TNT, Nuke,
+    Electric, Luminator) come out **purple** (missing texture) in the tracer.
+  - Aether Zanite Block, Enchanted Gravitite, dungeon stones and the Aether chests have the wrong texture.
+  - BuildCraft Builder/Frame/Diamond pipe and the Logistics Pipes are slightly off (colour diff 0.10 to 0.19).
+  - Force Field Engine (wrong face), Reinforced Glass/Door and the Elevator are wrong.
+  Beta's own renderer draws all of these correctly.
+- **IC2 purple blocks: found and fixed.** Bisecting the mod set showed Mo' Creatures was the trigger (it makes the
+  game atlas grow from 2048x1024 to 2048x2048). Then the path tracer's block capture read the atlas's purple
+  "no texture" fill for IC2 blocks instead of their real sprite. The tracer now ignores a capture that lands on
+  one of those purple tiles and falls back to the block's own texture sheet. Rerun of the full gallery (193
+  blocks): flagged blocks went from 36 to 24; Machine, Generator, Machine2, the ores, Mining Pipe, Rubber Wood,
+  TNT, Nuke and the rest of IC2 are fine again (diff 0.002).
+- **Second fix: texture lookup per atlas pixel.** StationAPI's sprites aren't aligned to the 16 pixel grid, so the
+  tracer's lookup (one cell per 16 x 16 pixels) sometimes picked the neighbouring sprite: Aether's Zanite Block,
+  Gravitite, dungeon stones and chests, IC2's Reinforced Glass and Door, Chute, Force Field Engine, Conveyor Belt and
+  Elevator were wrong because of it. Now one cell per pixel. Full gallery rerun (`gallery-full3.txt`): **15 of 193
+  blocks flagged, down from 36.**
+- **Still flagged (15), small differences (0.10 to 0.19):** BuildCraft Builder, Frame, Diamond Transport Pipe and
+  Redstone Engine, and 11 Logistics Pipes/Chassis. The textures are right; the tracer draws them a little paler and
+  softer than Beta (thin dark outlines and bright edges on small cube models). Cosmetic; cause not found.
+- The first full gallery pass is saved as `reports/gallery-full.txt` (after the IC2 fix `gallery-full2.txt`, after the pixel lookup fix `gallery-full3.txt`) in the test folder (not in the repo).
+
+## Round: your screenshots, your world
+
+- **Grass tops drawn as a black-and-green grille (in Beta's own renderer too, so not the path tracer):** MineFactory
+  Reloaded animates its conveyor and harvester faces with a texture effect on a sprite number Apron hands out as a
+  negative one (-2, -3, ...). StationAPI paints that animation over terrain sprite 0, the grass block's top. Fixed by
+  MineFactory's own option `AnimateBlockFaces=false` (still pictures instead): shipped in
+  `config/mod_MineFactory.cfg` and set again by the first-launch downloader at every launch, so installs that already
+  have the file get it too. Conveyor and harvester faces are therefore not animated.
+- **Bonus chest in the world settings:** Create New World has a "Bonus chest: ..." button (Settings file, Off, Starter,
+  Diamond kit, Survival kit). The chest in your screenshot (golden apple, diamond tools, flint and steel) is in your
+  saved world itself, not made by this pack; the *Diamond kit* preset is the same idea for new worlds.
+- **Your world as a test:** `pack-test/worlds/` has it; the `userworld` part opens it with today's mods (all pass:
+  nothing missing, IC2 blocks intact). So the new mods can be added to an existing world.
+
+## Not done / not checked (be honest about these)
+
+- **Vulkan view of the new skins, and real GPU performance:** the test machine only has a software renderer.
+- **WeaponMod's weapons in play** (spear, musket...): 36 items register and poison works on a test zombie (20 to 9
+  health in 20 s), but nobody has swung a halberd or fired a musket yet; knockback is untested.
+- **Two-player cases** of the server features (`/tpa`, a stranger blocked from a faction's land, friendly fire).
+- **Rei's Minimap and Advanced Machines in play**, beyond loading without errors.
+- **`get-classic-mods.jar`** in `client/instance` was built from the new downloader but not run end to end from
+  an empty `mods` folder on a clean PC (it ran from a script and produced all files). Try a fresh Prism import.
+- The Vulkan shader `vkpath.spv` was recompiled; the old one was reproduced byte for byte with the same tool first.
+
+## Setup of the test machine (for whoever resumes)
+
+Xvfb `:99`, the client started with KnotClient, `-Dpacktest.only=<parts>` choosing the pack test's parts,
+`pack-test/drive-input.sh` pressing the keys. Run **one** test client at a time: two share the mods folder.
+For the server features test: put `essentials=true`, `factions=true`, `anticheat=true` in `server.properties`,
+`spawn-monsters=false` on a fresh world (mobs kill the test player), and run the tracer with
+`modtest.server=127.0.0.1:<port>` and `-Dbetapt.mpFeatures=true` (add `-Dbetapt.mpAnticheat=true` for the probe).

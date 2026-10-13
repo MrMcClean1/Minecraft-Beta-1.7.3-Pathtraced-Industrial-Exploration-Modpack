@@ -1,0 +1,7 @@
+{
+  "parent": "buildcraft:block/template/centered_torch",
+  "textures": {
+    "torch": "buildcraft:block/land_marker_active",
+    "particle": "buildcraft:block/land_marker_active"
+  }
+}
