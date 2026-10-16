@@ -85,12 +85,41 @@ Both pull requests are merged into `main`. **No GitHub release exists yet** (it 
   negative one (-2, -3, ...). StationAPI paints that animation over terrain sprite 0, the grass block's top. Fixed by
   MineFactory's own option `AnimateBlockFaces=false` (still pictures instead): shipped in
   `config/mod_MineFactory.cfg` and set again by the first-launch downloader at every launch, so installs that already
-  have the file get it too. Conveyor and harvester faces are therefore not animated.
+  have the file get it too. (Their animations are back since the issues round, see above.)
 - **Bonus chest in the world settings:** Create New World has a "Bonus chest: ..." button (Settings file, Off, Starter,
   Diamond kit, Survival kit). The chest in your screenshot (golden apple, diamond tools, flint and steel) is in your
   saved world itself, not made by this pack; the *Diamond kit* preset is the same idea for new worlds.
 - **Your world as a test:** `pack-test/worlds/` has it; the `userworld` part opens it with today's mods (all pass:
   nothing missing, IC2 blocks intact). So the new mods can be added to an existing world.
+
+## Round: the GitHub issues (#3 to #14)
+
+- **#9 shared keys:** besides R (Always More Items' recipe and EE's Release Charge), Rei's Minimap used M (also
+  IndustrialCraft's Laser Mode) and Z (also sorting). New defaults: Release Charge N, Laser Mode L (`options.txt`),
+  minimap zoom Y (`mods/rei_minimap/keyconfig.txt`). Pack test `options`: no two controls share a key (42 in use).
+- **#5 Block Helper chat lines:** its `fixernotify` setting doesn't stop the FontFixer message (pre12 and pre14 alike),
+  so EE Balance carries a marker class under FontFixer's name, and turns the "new version" check's message off at the
+  title screen (the pack pins its mods). Pack test `options`: no such lines in chat.
+- **#7 MineFactory animations:** back on. Apron gave animations the placeholder texture number, which landed on the
+  grass top; EE Balance now maps it to the real sprite (ApronAnimationSpriteMixin) and adds MineFactory's animations
+  on top of its still pictures (`AnimateBlockFaces=false` stays, it's what gives the faces a sprite). The conveyor's
+  own renderer used Beta's 16 x 16 grid for its texture position; while it draws, its texture coordinates are moved
+  to its sprite (ConveyorUv). Pack test `minefactory` (shots: moving belt, grass tops).
+- **#4 the extra chest:** it's the Twilight Forest's supply chest (mod_TwilightForest.GenerateSurface puts one near
+  every new world's spawn point). The pack's bonus items now go in it: one chest. Pack test `extras`.
+- **#3 oil:** BuildCraft's oil texture is near-black, so black is right. The light lines were the path tracer drawing
+  each oil block of a column lowered, with gaps: a modded liquid under the same liquid is now full height (OpenGL
+  shaders and the Vulkan mesher). Pack test `oil` (traced shot). Not checked on Vulkan (no GPU here).
+- **#6 "paler" blocks:** they were missing, not paler. BuildCraft keeps its render pass in a static; when the path
+  tracer captured the pipes after a see-through pass they drew nothing, so every BuildCraft and Logistics pipe was
+  absent from the traced view (the colour check only caught the ones unlike the platform). Captures now run in the
+  first pass: pipes trace as their centre piece. Their arms to neighbours still aren't traced.
+- **#12 WeaponMod:** crossbow, blowgun and musket fire, reload while held and fire again; dynamite is lit, thrown and
+  its fuse runs out (pack test `tekkit`). Their reload state belongs to the item, so two crossbows reload as one (the
+  mod's own design).
+- **#13 downloader:** fetched all 15 classic mods into an empty mods folder (Linux; not a clean Windows PC).
+- **Test machine note:** the test world's player can sink into the test platform while the software path tracer runs;
+  the `scene` and `oil` parts stand you back on it every couple of ticks.
 
 ## Not done / not checked (be honest about these)
 
