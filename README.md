@@ -74,7 +74,10 @@ Options, Video Settings, **Path Tracer...** has the path tracer's settings (pres
 Realistic). Block Helper uses F7 and F9, so in this pack F6 turns the path tracer on and off and F12 the denoiser;
 F4 steps through the presets. Block Helper's advanced-info key is left Alt (Ctrl is IndustrialCraft's suit key).
 Z sorts (Inventory Tweaks), J is Mo' Creatures' horse key (H is IndustrialCraft's hover mode) and Page Down the debug
-graph (Ctrl is the suit key). F3 shows BetterF3's debug screen. All of them can be changed in Options, Controls.
+graph (Ctrl is the suit key). F3 shows BetterF3's debug screen. R shows a recipe and U its uses (Always More Items,
+in inventory screens); Equivalent Exchange's Release Charge is N and IndustrialCraft's Laser Mode L, so no two controls
+share a key. Rei's Minimap: M menu, Y zoom, X large map, C waypoint. All of them can be changed in Options, Controls
+(Rei's Minimap in its own M menu). Installs from before this version keep their old keys until changed there.
 
 Options also has a **Block Helper...** button: the settings of the box at the top of the screen that names the block
 you look at (its size, position, what it shows).
@@ -107,7 +110,7 @@ EE Balance has two small extras, set in `.minecraft/config/eebalance.properties`
 
 | Setting | What it does |
 |---|---|
-| `bonusChest=true`, `bonusChestItems=270:1,271:1,269:1,17:12,50:16,297:8` | A chest of starting items appears beside a new world's spawn point. Items are `id:count` (Beta's own item numbers), separated by commas. On by default; server: `bonus-chest` and `bonus-chest-items`, off by default |
+| `bonusChest=true`, `bonusChestItems=270:1,271:1,269:1,17:12,50:16,297:8` | A chest of starting items appears beside a new world's spawn point. Items are `id:count` (Beta's own item numbers), separated by commas. On by default; server: `bonus-chest` and `bonus-chest-items`, off by default. The Twilight Forest puts its own supply chest near the spawn point of every new world (a golden apple, diamond tools, flint and steel, obsidian and red mushrooms); the pack's items go into that chest, so a new world has one chest |
 | Create New World, **Bonus chest:** button (top left) | Picks the chest for the world you are about to create: *Settings file* (what `eebalance.properties` says), *Off*, *Starter* (wooden tools, logs, torches, bread), *Diamond kit* (diamond tools, golden apple, flint and steel, obsidian, torches, bread) or *Survival kit* (stone tools, logs, torches, pork, crafting table, furnace, chest). Click to step through them |
 | `deathChest=true` | When you die, your items go in a chest (two side by side if there are many) where you died, instead of scattering. If there's no room for a chest they drop as usual. On by default; server: `death-chest`, off by default |
 
@@ -218,10 +221,9 @@ don't stop you joining a server; their items just don't exist there.
 
 ## Known limits
 
-- **Path tracer, small differences:** in a full check of all 193 blocks, 15 modded blocks still draw a little paler
-  or softer in the path tracer than in Beta's own renderer: BuildCraft's Builder, Frame, Diamond pipe and Redstone
-  Engine, and the Logistics Pipes and Chassis. Their textures are right. Everything else matches. F6 turns the path
-  tracer off to see them as Beta draws them. See `WORK-IN-PROGRESS.md`.
+- **Path tracer, pipes:** BuildCraft's pipes and the Logistics Pipes are traced as their centre piece only; the arms
+  that join a pipe to its neighbours aren't drawn in the path traced view yet (F6 shows them as Beta draws them).
+  BuildCraft's oil is black by design (its texture is); a column of it now traces as one column.
 - BuildCraft is the StationAPI port (BuildCraft for Minecraft 1.2.5's features), not the classic 2.1.1: worlds made
   with an older version of this pack lose their classic BuildCraft blocks.
 - BuildCraft engines and chutes are traced from the model boxes their renderer draws (with the engine's moving

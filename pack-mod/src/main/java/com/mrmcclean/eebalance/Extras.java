@@ -16,7 +16,8 @@ import java.util.WeakHashMap;
 /**
  * Two small extras, set in config/eebalance.properties (single player) or server.properties (server):
  *
- *   Bonus chest: a chest with a few starting items appears beside the spawn point of a new world.
+ *   Bonus chest: a chest with a few starting items appears beside the spawn point of a new world (or, when the
+ *     Twilight Forest has put its supply chest there, the items go in that one).
  *     bonusChest=true|false, bonusChestItems=id:count,id:count,... (single player; on by default)
  *     bonus-chest=true|false, bonus-chest-items=... (server; off by default)
  *   Death chest: when you die, your items go in a chest where you died (two side by side if need be) instead of
@@ -86,16 +87,45 @@ public final class Extras {
         if (t < 20 || t > 600 || done.containsKey(w)) return;
         done.put(w, true);
         try {
+            List<ItemStack> items = parse(chosen ? PRESET_ITEMS[newWorldPreset] : bonusItems);
+            ChestBlockEntity supply = supplyChest(w);
+            if (supply != null) { // the Twilight Forest's chest is there already: one chest for both
+                int free = 0;
+                for (ItemStack s : items) {
+                    while (free < supply.size() && supply.getStack(free) != null) free++;
+                    if (free >= supply.size()) break;
+                    supply.setStack(free++, s);
+                }
+                EEBalance.LOG.info("Bonus chest items added to the Twilight Forest's supply chest");
+                return;
+            }
             int x = w.getProperties().getSpawnX() + 2, z = w.getProperties().getSpawnZ() + 2;
             w.getChunkSource().getChunk(x >> 4, z >> 4);
             int y = w.getTopSolidBlockY(x, z);
             if (y < 2 || y > 120 || w.getBlockId(x, y, z) == 54 || w.getBlockId(x, y - 1, z) == 54) return;
             if (!w.setBlock(x, y, z, 54)) return;
-            if (w.getBlockEntity(x, y, z) instanceof ChestBlockEntity chest) fill(chest, 0, parse(chosen ? PRESET_ITEMS[newWorldPreset] : bonusItems));
+            if (w.getBlockEntity(x, y, z) instanceof ChestBlockEntity chest) fill(chest, 0, items);
             EEBalance.LOG.info("Bonus chest at {} {} {}", x, y, z);
         } catch (Throwable t2) {
             EEBalance.LOG.warn("Bonus chest failed: {}", t2.toString());
         }
+    }
+
+    /**
+     * Twilight Forest 1.4 puts a supply chest on the ground near a new world's spawn point (a golden apple, diamond
+     * tools, flint and steel, obsidian and red mushrooms: what its portal and the trip need). It's there before the
+     * world's first tick. Returns it when there is one, so the pack's items go in it instead of a second chest.
+     */
+    private static ChestBlockEntity supplyChest(World w) {
+        int sx = w.getProperties().getSpawnX(), sz = w.getProperties().getSpawnZ();
+        for (int x = sx - 9; x <= sx + 9; x++) for (int z = sz - 9; z <= sz + 9; z++) {
+            for (int y = 40; y <= 127; y++) // (not just the surface: something may have been built over it)
+                if (w.getBlockId(x, y, z) == 54 && w.getBlockEntity(x, y, z) instanceof ChestBlockEntity c) {
+                    for (int i = 0; i < c.size(); i++)
+                        if (c.getStack(i) != null && c.getStack(i).itemId == 322) return c; // its golden apple
+                }
+        }
+        return null;
     }
 
     static List<ItemStack> parse(String s) {

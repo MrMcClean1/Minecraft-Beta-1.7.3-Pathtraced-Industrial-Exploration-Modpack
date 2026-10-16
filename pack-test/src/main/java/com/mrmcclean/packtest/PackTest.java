@@ -164,6 +164,8 @@ public final class PackTest {
             add(mc -> section("Options menu"));
             add(NewMods::blockHelperButton);
             add(NewMods::createWorldButton);
+            add(NewMods::sharedKeys);
+            add(NewMods::quietChat);
         }
         if (System.getProperty("packtest.world") != null && part("userworld")) {
             add(mc -> section("A world made before these mods (run with -Dpacktest.world=<its folder in saves>)"));
@@ -171,6 +173,7 @@ public final class PackTest {
         }
         if (part("extras")) {
             add(mc -> section("Bonus chest and death chest (EE Balance)"));
+            add(mc -> waitTicks(Math.max(0, 60 - (int) mc.world.getTime()))); // the bonus chest comes in a new world's first second
             add(PackTest::bonusChest);
             add(PackTest::deathChest);
         }
@@ -178,6 +181,19 @@ public final class PackTest {
             add(mc -> section("Tekkit Classic mods (Advanced Machines, Wireless Redstone, WeaponMod, Rei's Minimap)"));
             add(PackTest::tekkit);
             add(PackTest::weapons);
+            add(PackTest::rangedWeapons);
+        }
+        if (part("minefactory")) {
+            add(mc -> section("MineFactory Reloaded's moving faces"));
+            add(NewMods::mineFactoryFaces);
+        }
+        if (part("oil")) {
+            add(mc -> section("BuildCraft's oil in water"));
+            add(NewMods::oil);
+        }
+        if (System.getProperty("packtest.scene") != null && part("scene")) {
+            add(mc -> section("Scene"));
+            add(NewMods::scene);
         }
         if (part("sorting")) {
             add(mc -> section("Sorting (Inventory Tweaks)"));
@@ -233,14 +249,30 @@ public final class PackTest {
 
     /** The new world's bonus chest, near its spawn point (the platform test world is new). */
     static void bonusChest(Minecraft mc) {
+        // the test platform (y 100) covers the spawn point by now, so look below it; dungeon chests hold neither
+        // the starter's wooden pickaxe (270) nor the Twilight Forest supply chest's golden apple (322)
         int sx = mc.world.getProperties().getSpawnX(), sz = mc.world.getProperties().getSpawnZ();
-        net.minecraft.block.entity.ChestBlockEntity found = null;
-        for (int x = sx - 6; x <= sx + 6 && found == null; x++) for (int z = sz - 6; z <= sz + 6 && found == null; z++)
-            for (int y = 1; y < 120; y++)
-                if (mc.world.getBlockId(x, y, z) == 54 && mc.world.getBlockEntity(x, y, z) instanceof net.minecraft.block.entity.ChestBlockEntity c) { found = c; break; }
+        java.util.List<String> chests = new java.util.ArrayList<>();
         int n = 0;
-        if (found != null) for (int i = 0; i < found.size(); i++) if (found.getStack(i) != null) n += found.getStack(i).count;
-        check(found != null && n > 20, "a bonus chest with starting items is beside the spawn point (" + n + " items)");
+        boolean starter = false, supply = false;
+        for (int x = sx - 9; x <= sx + 9; x++) for (int z = sz - 9; z <= sz + 9; z++)
+            for (int y = 1; y < PLAT_Y; y++)
+                if (mc.world.getBlockId(x, y, z) == 54 && mc.world.getBlockEntity(x, y, z) instanceof net.minecraft.block.entity.ChestBlockEntity c) {
+                    boolean s1 = false, s2 = false;
+                    int items = 0;
+                    for (int i = 0; i < c.size(); i++) {
+                        net.minecraft.item.ItemStack st = c.getStack(i);
+                        if (st == null) continue;
+                        items += st.count;
+                        if (st.itemId == 270) s1 = true;
+                        if (st.itemId == 322) s2 = true;
+                    }
+                    if (!s1 && !s2) continue;
+                    chests.add(x + " " + y + " " + z + " (" + items + " items" + (s1 ? ", starter" : "") + (s2 ? ", Twilight Forest supplies" : "") + ")");
+                    n = items; starter |= s1; supply |= s2;
+                }
+        check(starter && n > 20, "a bonus chest with starting items is beside the spawn point (" + chests + ")");
+        check(chests.size() == 1, "it's the only one: the Twilight Forest's supply chest and the pack's are one chest (" + chests.size() + ")");
     }
 
     /**
@@ -342,6 +374,84 @@ public final class PackTest {
         for (Object o : new java.util.ArrayList<>(mc.world.entities)) if (modOf(o).startsWith("WeaponMod")) ((net.minecraft.entity.Entity) o).markDead();
         mc.player.inventory.main[mc.player.inventory.selectedSlot] = null;
         check(thrown >= 6 && noThrow.isEmpty(), thrown + " thrown weapons (javelins, flails) make their entity" + (noThrow.isEmpty() ? "" : ": " + noThrow));
+    }
+
+    /** A WeaponMod item by its field in mod_WeaponMod ("crossbow", "bolt"...), or null. */
+    static net.minecraft.item.Item weaponModItem(String field) {
+        for (String cls : new String[] {"net.minecraft.mod_WeaponMod", "mod_WeaponMod"})
+            try { return (net.minecraft.item.Item) Class.forName(cls).getField(field).get(null); } catch (Throwable ignored) {}
+        return null;
+    }
+
+    static int weaponModEntities(Minecraft mc, String simpleName) {
+        int n = 0;
+        for (Object o : mc.world.entities) if (o.getClass().getSimpleName().equals(simpleName)) n++;
+        return n;
+    }
+
+    /**
+     * The ranged weapons: crossbow, blowgun and musket fire their ammo, reload while held (ticks) and fire again;
+     * dynamite is lit by the first use and thrown by the second, and its fuse runs out into an explosion.
+     */
+    static void rangedWeapons(Minecraft mc) {
+        stand(mc);
+        mc.player.yaw = 0; mc.player.pitch = -10; // fire away from the platform, slightly up
+        String[][] guns = {{"crossbow", "bolt", "EntityCrossbowBolt"}, {"blowgun", "dart", "EntityBlowgunDart"}, {"musket", "bullet", "EntityMusketBullet"}};
+        int slot = mc.player.inventory.selectedSlot;
+        for (String[] g : guns) {
+            net.minecraft.item.Item gun = weaponModItem(g[0]), ammo = weaponModItem(g[1]);
+            if (!check(gun != null && ammo != null, "WeaponMod's " + g[0] + " and its " + g[1] + " are registered")) continue;
+            java.util.Arrays.fill(mc.player.inventory.main, null);
+            net.minecraft.item.ItemStack st = new net.minecraft.item.ItemStack(gun);
+            mc.player.inventory.main[slot] = st;
+            mc.player.inventory.main[slot == 8 ? 0 : slot + 1] = new net.minecraft.item.ItemStack(ammo, 10, 0);
+            StringBuilder log = new StringBuilder();
+            int shots = 0;
+            try {
+                for (int round = 0; round < 2; round++) {
+                    int before = weaponModEntities(mc, g[2]);
+                    net.minecraft.item.ItemStack held = mc.player.inventory.main[slot];
+                    held.getItem().use(held, mc.world, mc.player);
+                    if (weaponModEntities(mc, g[2]) > before) shots++;
+                    // reload: the weapon counts up while it's in your inventory
+                    for (int t = 0; t < 80; t++) {
+                        net.minecraft.item.ItemStack h = mc.player.inventory.main[slot];
+                        if (h != null) h.getItem().inventoryTick(h, mc.world, mc.player, slot, true);
+                    }
+                }
+            } catch (Throwable t) { log.append(" threw ").append(t); LOG.error("ranged weapon", t); }
+            int left = 0;
+            for (net.minecraft.item.ItemStack s2 : mc.player.inventory.main) if (s2 != null && s2.itemId == ammo.id) left += s2.count;
+            check(shots == 2 && left == 8, "the " + g[0] + " fires, reloads and fires again (" + shots + " shots, " + left + " of 10 " + g[1] + "s left" + log + ")");
+            for (Object o : new java.util.ArrayList<>(mc.world.entities)) if (o.getClass().getSimpleName().equals(g[2])) ((net.minecraft.entity.Entity) o).markDead();
+        }
+        // dynamite: light it, throw it (it lands away from the test platform's middle and blows up there)
+        net.minecraft.item.Item dyn = weaponModItem("dynamite");
+        if (check(dyn != null, "WeaponMod's dynamite is registered")) {
+            java.util.Arrays.fill(mc.player.inventory.main, null);
+            mc.player.inventory.main[slot] = new net.minecraft.item.ItemStack(dyn, 3, 0);
+            mc.player.pitch = -35;
+            int before = weaponModEntities(mc, "EntityDynamite");
+            String err = "";
+            try {
+                net.minecraft.item.ItemStack d = mc.player.inventory.main[slot];
+                d.getItem().use(d, mc.world, mc.player); // lights the fuse
+                d.getItem().inventoryTick(d, mc.world, mc.player, slot, true);
+                d.getItem().use(d, mc.world, mc.player); // throws it
+            } catch (Throwable t) { err = " threw " + t; LOG.error("dynamite", t); }
+            int thrown = weaponModEntities(mc, "EntityDynamite") - before;
+            net.minecraft.item.ItemStack d = mc.player.inventory.main[slot];
+            check(thrown == 1 && (d == null || d.count == 2), "dynamite is lit, then thrown (" + thrown + " thrown, " + (d == null ? 0 : d.count) + " left" + err + ")");
+            if (thrown == 1) { // tick it here (where it lands may be outside the loaded area, where nothing ticks)
+                net.minecraft.entity.Entity e = null;
+                for (Object o : mc.world.entities) if (o.getClass().getSimpleName().equals("EntityDynamite")) e = (net.minecraft.entity.Entity) o;
+                int ticks = 0;
+                try { while (e != null && !e.dead && ticks < 200) { e.tick(); ticks++; } } catch (Throwable t) { LOG.error("dynamite tick", t); }
+                check(e != null && e.dead, "its fuse burns down and it goes off (" + (e != null && e.dead ? "after " + ticks + " ticks" : "still lit after " + ticks + " ticks") + ")");
+            }
+        }
+        java.util.Arrays.fill(mc.player.inventory.main, null);
+        mc.player.pitch = 0;
     }
 
     static void tekkit(Minecraft mc) {

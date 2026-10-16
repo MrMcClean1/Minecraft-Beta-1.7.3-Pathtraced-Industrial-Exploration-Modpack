@@ -14,5 +14,6 @@ public abstract class TitleScreenMixin {
     private void eebalance$apply(CallbackInfo ci) {
         EEBalance.applyOnce();
         EEBalance.nameUnnamed();
+        com.mrmcclean.eebalance.PackModFixes.quietBlockHelper();
     }
 }

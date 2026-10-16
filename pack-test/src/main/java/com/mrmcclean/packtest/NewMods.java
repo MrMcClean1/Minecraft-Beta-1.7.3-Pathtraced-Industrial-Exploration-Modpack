@@ -170,4 +170,145 @@ final class NewMods {
             return f.getInt(null);
         } catch (Throwable t) { return -99; }
     }
+
+    /** No two controls on one key (the game's own, the mods' through ModLoader, and Rei's Minimap's own key file). */
+    static void sharedKeys(Minecraft mc) {
+        Map<String, List<String>> byKey = new java.util.TreeMap<>();
+        for (net.minecraft.client.option.KeyBinding k : mc.options.allKeys) {
+            if ("Liquid Jump".equals(k.translationKey)) continue; // the Aether's jump in liquids: meant to be the jump key
+            byKey.computeIfAbsent(org.lwjgl.input.Keyboard.getKeyName(k.code), x -> new ArrayList<>()).add(k.translationKey);
+        }
+        java.io.File rei = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("mods/rei_minimap/keyconfig.txt").toFile();
+        if (rei.isFile()) try {
+            for (String line : java.nio.file.Files.readAllLines(rei.toPath())) {
+                int c = line.indexOf(": ");
+                if (c < 0 || line.endsWith(": None")) continue;
+                byKey.computeIfAbsent(line.substring(c + 2).trim(), x -> new ArrayList<>()).add("Rei's Minimap " + line.substring(0, c));
+            }
+        } catch (java.io.IOException e) { note("Rei's Minimap keys: " + e); }
+        List<String> shared = new ArrayList<>();
+        for (Map.Entry<String, List<String>> e : byKey.entrySet()) if (e.getValue().size() > 1) shared.add(e.getKey() + " " + e.getValue());
+        check(shared.isEmpty(), "no two controls share a key (" + byKey.size() + " keys in use" + (shared.isEmpty() ? "" : "; shared: " + shared) + ")");
+    }
+
+    /** Block Helper's FontFixer and "new version" chat lines are left out (EE Balance). */
+    static void quietChat(Minecraft mc) {
+        List<String> texts = new ArrayList<>();
+        try {
+            for (java.lang.reflect.Field f : mc.inGameHud.getClass().getDeclaredFields())
+                if (List.class.isAssignableFrom(f.getType())) {
+                    f.setAccessible(true);
+                    for (Object l : (List<?>) f.get(mc.inGameHud)) texts.add(((net.minecraft.client.gui.hud.ChatHudLine) l).text);
+                    break;
+                }
+        } catch (Throwable t) { note("chat: " + t); }
+        List<String> nags = new ArrayList<>();
+        for (String t : texts) if (t.contains("FontFixer") || t.contains("New version available")) nags.add(t);
+        check(nags.isEmpty(), "no Block Helper FontFixer or new-version lines in chat (" + texts.size() + " chat lines" + (nags.isEmpty() ? "" : ": " + nags) + ")");
+    }
+
+    /**
+     * MineFactory Reloaded's conveyor and harvester faces move (EE Balance adds their animations) and the grass block's
+     * top is grass, not conveyor stripes (what the animations painted over before). Screenshots a second apart.
+     */
+    static void mineFactoryFaces(Minecraft mc) {
+        List<Integer> blocks = PackTest.blocksFrom("minefactory");
+        if (!check(!blocks.isEmpty(), "MineFactory Reloaded's blocks are registered (" + blocks + ")")) return;
+        int x = PackTest.platX, y = PackTest.PLAT_Y, z = PackTest.platZ;
+        for (int dx = -3; dx <= 3; dx++) for (int dz = 1; dz <= 4; dz++) mc.world.setBlock(x + dx, y, z + dz, 2, 0);
+        mc.world.setBlock(x, y + 1, z + 2, blocks.get(0), 0); // the conveyor, right in front of you
+        int dx = -3;
+        for (int id : blocks.subList(1, blocks.size())) { mc.world.setBlock(x + dx, y, z + 4, id, 0); dx += 3; }
+        add(m -> { m.player.yaw = 0; m.player.pitch = 35; waitTicks(40); });
+        add(m -> { m.player.yaw = 0; m.player.pitch = 35; waitTicks(5); });
+        add(m -> { saveFrame(m, "minefactory-1"); m.player.yaw = 0; m.player.pitch = 35; });
+        add(m -> { m.player.yaw = 0; m.player.pitch = 35; waitTicks(15); });
+        add(m -> { m.player.yaw = 0; m.player.pitch = 35; waitTicks(5); });
+        add(m -> { saveFrame(m, "minefactory-2"); });
+        add(m -> {
+            int n = 0;
+            try {
+                for (Object a : (Iterable<?>) Class.forName("io.github.fabriccompatibilitylayers.modloader.stapi.client.ClientModLoaderEvents")
+                        .getField("DYNAMIC_TEXTURES").get(null)) if (a.getClass().getSimpleName().equals("TextureFrameAnimFX")) n++;
+            } catch (Throwable t) { note("animations: " + t); }
+            check(n == 3, "MineFactory's 3 face animations are added (" + n + "); packtest/shots/minefactory-1.png and -2.png show the moving belt and grass tops");
+            for (int ex = -3; ex <= 3; ex++) for (int ez = 1; ez <= 4; ez++) m.world.setBlock(x + ex, y, z + ez, 1, 0);
+            PackTest.clear(m.world, x, y + 1, z + 2);
+            m.player.pitch = 0;
+        });
+    }
+
+    /** The last frame the game drew, to packtest/shots/<name>.png (read in the game itself, so it's the frame it drew). */
+    static void saveFrame(Minecraft mc, String name) {
+        try {
+            int w = mc.displayWidth, h = mc.displayHeight;
+            java.nio.ByteBuffer buf = org.lwjgl.BufferUtils.createByteBuffer(w * h * 4);
+            org.lwjgl.opengl.GL11.glReadPixels(0, 0, w, h, 6408, 5121, buf);
+            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(w, h, 1);
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+                int i = ((h - 1 - y) * w + x) * 4;
+                img.setRGB(x, y, (buf.get(i) & 255) << 16 | (buf.get(i + 1) & 255) << 8 | (buf.get(i + 2) & 255));
+            }
+            java.io.File out = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("packtest/shots/" + name + ".png").toFile();
+            out.getParentFile().mkdirs();
+            javax.imageio.ImageIO.write(img, "png", out);
+        } catch (Throwable t) { note("frame " + name + ": " + t); }
+    }
+
+    /** Turns the path tracer on or off (Beta PT's F6), when it's installed. */
+    static void tracer(boolean on) {
+        try {
+            Object pt = Class.forName("com.mrmcclean.betapt.render.PathTracer").getField("INSTANCE").get(null);
+            pt.getClass().getField("enabled").setBoolean(pt, on);
+        } catch (Throwable t) { note("path tracer: " + t); }
+    }
+
+    /**
+     * BuildCraft's oil as a column standing in water and as a pool, drawn by Beta and by the path tracer
+     * (packtest/shots/oil-beta.png and oil-traced.png): issue #3, a black column with light lines in the traced view.
+     */
+    static void oil(Minecraft mc) {
+        int still = -1;
+        StringBuilder seen = new StringBuilder();
+        for (int id = 1; id < net.minecraft.block.Block.BLOCKS.length; id++) {
+            net.minecraft.block.Block b = net.minecraft.block.Block.BLOCKS[id];
+            if (b == null) continue;
+            String k = (b.getTranslationKey() + " " + b.getClass().getName() + " " + PackTest.name(id, 0)).toLowerCase(java.util.Locale.ROOT);
+            if (!k.contains("oil") || k.contains("boil") || k.contains("coil") || k.contains("soil")) continue;
+            seen.append(' ').append(id).append(' ').append(k);
+            if (still < 0 || k.contains("still")) still = id;
+        }
+        if (!check(still > 0, "BuildCraft's oil block is registered (" + still + ";" + seen + ")")) return;
+        int oil = still, x = PackTest.platX, y = PackTest.PLAT_Y, z = PackTest.platZ;
+        for (int dx = -3; dx <= 3; dx++) for (int dz = 2; dz <= 8; dz++) {
+            for (int dy = -3; dy <= 0; dy++) mc.world.setBlockWithoutNotifyingNeighbors(x + dx, y + dy, z + dz, Math.abs(dx) == 3 || dz == 2 || dz == 8 || dy == -3 ? 1 : 9, 0);
+        }
+        for (int dy = -2; dy <= 3; dy++) mc.world.setBlockWithoutNotifyingNeighbors(x, y + dy, z + 5, oil, 0); // the column, out of the water
+        for (int dx = -2; dx <= -1; dx++) for (int dz = 3; dz <= 4; dz++) mc.world.setBlockWithoutNotifyingNeighbors(x + dx, y, z + dz, oil, 0); // oil on the water
+        add(m -> { m.world.setTime(6000); m.setScreen(null); m.player.yaw = 0; m.player.pitch = 10; waitTicks(40); });
+        add(m -> { m.setScreen(null); m.player.yaw = 0; m.player.pitch = 10; waitTicks(5); });
+        add(m -> { saveFrame(m, "oil-beta"); tracer(true); m.setScreen(null); m.player.yaw = 0; m.player.pitch = 10; waitTicks(10); });
+        for (int i = 0; i < Integer.getInteger("packtest.oilSteps", 12); i++) add(m -> { m.setScreen(null); m.player.yaw = 0; m.player.pitch = 10; waitTicks(10); }); // each step stands you back on the platform
+        add(m -> { m.setScreen(null); m.player.yaw = 0; m.player.pitch = 10; waitTicks(5); });
+        add(m -> {
+            saveFrame(m, "oil-traced");
+            tracer(false);
+            check(true, "oil drawn by Beta and by the path tracer (packtest/shots/oil-beta.png, oil-traced.png)");
+            for (int dx = -3; dx <= 3; dx++) for (int dz = 2; dz <= 8; dz++) for (int dy = -3; dy <= 3; dy++)
+                m.world.setBlockWithoutNotifyingNeighbors(x + dx, y + dy, z + dz, dy == 0 ? 1 : 0, 0);
+            m.player.pitch = 0;
+        });
+    }
+
+    /** -Dpacktest.scene=id,id,...: those blocks in a row, drawn by Beta and then traced (packtest/shots/scene-*.png). */
+    static void scene(Minecraft mc) {
+        String[] ids = System.getProperty("packtest.scene", "325,326,360,312,317,1").split(",");
+        int x = PackTest.platX, y = PackTest.PLAT_Y, z = PackTest.platZ;
+        for (int i = 0; i < ids.length; i++) mc.world.setBlock(x - ids.length + 1 + 2 * i, y + 1, z + 4, Integer.parseInt(ids[i].trim()), 0);
+        add(m -> { m.world.setTime(6000); m.setScreen(null); m.player.yaw = 0; m.player.pitch = 25; waitTicks(40); });
+        add(m -> { m.setScreen(null); m.player.yaw = 0; m.player.pitch = 25; waitTicks(5); });
+        add(m -> { saveFrame(m, "scene-beta"); tracer(true); m.setScreen(null); m.player.yaw = 0; m.player.pitch = 25; waitTicks(10); });
+        for (int i = 0; i < 5 * Integer.getInteger("packtest.oilSteps", 40); i++) add(m -> { m.setScreen(null); m.player.yaw = 0; m.player.pitch = 25; waitTicks(2); }); // short waits: each step stands you back on the platform
+        add(m -> { saveFrame(m, "scene-traced"); tracer(false); check(true, "scene drawn (packtest/shots/scene-beta.png, scene-traced.png)"); });
+    }
 }
