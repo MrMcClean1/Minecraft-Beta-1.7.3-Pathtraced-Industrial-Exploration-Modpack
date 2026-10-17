@@ -264,7 +264,10 @@ final class Round4 {
                         }
                         final int miss = missing; final String oreText = ores.toString();
                         boolean ground2 = c[0][3] > 20000 || type.equals("Skylands");
-                        if (ground2) check(miss == 0, type + ": every kind of ore is made (" + oreText + ")");
+                                // Alpha, Infdev and Indev predate lapis (Beta 1.2): those generators make every other kind
+                        boolean old = type.startsWith("Alpha") || type.contains("Infdev") || type.startsWith("Indev");
+                        int missOk = old && oreText.contains("lapis 0,") ? miss - 1 : miss;
+                        if (ground2) check(missOk == 0, type + ": every kind of ore is made" + (old ? " (lapis came in Beta 1.2)" : "") + " (" + oreText + ")");
                         else note(type + ": ores " + oreText);
                     }
                     if (kk == 0) {
@@ -394,6 +397,9 @@ final class Round4 {
     }
 
     /** The path tracer's Quality levels (Very Low .. Very High, Custom) and Auto, which picks one by the frame rate. */
+    private static boolean qualityWasOn;
+    private static float[] qualityWas;
+
     static void quality(Minecraft mc) {
         add(m -> {
             try {
@@ -409,6 +415,9 @@ final class Round4 {
                 pt.getClass().getField("bounces").setInt(pt, 3);
                 boolean custom = q.getMethod("of", pt.getClass()).invoke(null, pt) == null;
                 check(ok && custom, "Quality: each level sets and reads back (" + sb + "a setting changed by hand is Custom: " + custom + ")");
+                qualityWasOn = pt.getClass().getField("enabled").getBoolean(pt);
+                qualityWas = new float[]{pt.getClass().getField("renderScale").getFloat(pt), pt.getClass().getField("traceDistance").getInt(pt)};
+                pt.getClass().getField("enabled").setBoolean(pt, true); // Auto needs the path tracer on (an earlier part may have left Beta's renderer on)
                 q.getMethod("startAuto", pt.getClass()).invoke(null, pt);
             } catch (Throwable t) { PackTest.fail("Quality: " + t); }
             waitTicks(20);
@@ -432,6 +441,11 @@ final class Round4 {
                 boolean running = (Boolean) q.getMethod("autoRunning").invoke(null);
                 String res = (String) q.getMethod("lastResult").invoke(null);
                 check(!running && !res.isEmpty() && !res.equals("testing"), "Quality Auto picked a level by the frame rate (" + res + ")");
+                // as it was before (the parts after this one run with Beta's renderer when the tracer was off)
+                Object pt = Class.forName("com.mrmcclean.betapt.render.PathTracer").getField("INSTANCE").get(null);
+                if (running) q.getMethod("cancelAuto").invoke(null);
+                pt.getClass().getField("enabled").setBoolean(pt, qualityWasOn);
+                if (qualityWas != null) { pt.getClass().getField("renderScale").setFloat(pt, qualityWas[0]); pt.getClass().getField("traceDistance").setInt(pt, (int) qualityWas[1]); }
             } catch (Throwable t) { PackTest.fail("Quality Auto: " + t); }
         });
     }
