@@ -16,6 +16,6 @@ public abstract class BwoSkylandsMixin {
     @Inject(method = "method_1803", at = @At("TAIL"), remap = false, require = 0)
     private void eebalance$ores(net.minecraft.world.chunk.ChunkSource source, int x, int z, CallbackInfo ci) {
         World w = WorldGenAmounts.worldOf(this);
-        if ("Skylands".equals(FlatAndSkylands.type(w))) FlatAndSkylands.betaOres(w, x, z);
+        if ("Skylands".equals(FlatAndSkylands.type(w))) { FlatAndSkylands.betaOres(w, x, z); FlatAndSkylands.rubberTrees(w, x, z); }
     }
 }

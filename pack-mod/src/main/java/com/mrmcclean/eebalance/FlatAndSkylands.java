@@ -17,7 +17,9 @@ import java.util.WeakHashMap;
  * Here: Beta's ores are made in both (through Beta's ore feature, so world amounts apply), the mods' decoration runs
  * in Flat (StationAPI's event, as other worlds get it), and in Skylands any ore vein is moved to the height of the island's stone where it's being made (Flat's stone
  * runs from the bottom to y 60, like Beta's, so veins stay put there).
- * Superflat (no stone) stays as it is.
+ * Flat also gets Beta's trees, flowers, grass, mushrooms and pumpkins (it had no wood at all), and both get more of
+ * IC2's rubber trees, which IC2 makes in few forest chunks (2% of a forest's), so there's resin to be had.
+ * Superflat stays as Better World Options makes it (it decorates that one itself, mods included).
  */
 public final class FlatAndSkylands {
     private FlatAndSkylands() {}
@@ -100,6 +102,7 @@ public final class FlatAndSkylands {
         chunk.terrainPopulated = true;
         try {
             betaOres(world, cx, cz);
+            plantsFlat(world, cx, cz);
             Random r = new Random(world.getSeed());
             long a = r.nextLong() / 2L * 2L + 1L, b = r.nextLong() / 2L * 2L + 1L;
             r.setSeed(cx * a + cz * b ^ world.getSeed());
@@ -107,9 +110,77 @@ public final class FlatAndSkylands {
                     net.modificationstation.stationapi.api.event.world.gen.WorldGenEvent.ChunkDecoration.builder()
                             .world(world).worldSource(generator).biome(world.method_1781().getBiome(cx * 16 + 16, cz * 16 + 16))
                             .x(cx * 16).z(cz * 16).random(r).build());
+            rubberTrees(world, cx, cz);
         } catch (Throwable t) {
             EEBalance.LOG.warn("Flat world decoration at chunk {} {}: {}", cx, cz, t.toString());
         }
         chunk.markDirty();
+    }
+
+    private static Random chunkRandom(World world, int cx, int cz, long salt) {
+        Random r = new Random(world.getSeed() ^ salt);
+        long a = r.nextLong() / 2L * 2L + 1L, b = r.nextLong() / 2L * 2L + 1L;
+        r.setSeed(cx * a + cz * b ^ world.getSeed() ^ salt);
+        return r;
+    }
+
+    /** Beta's surface decoration for a Flat chunk, as Beta's own generator does it for its biome (no lakes or caves). */
+    public static void plantsFlat(World world, int cx, int cz) {
+        Random r = chunkRandom(world, cx, cz, 0x7EEE5L);
+        int x0 = cx * 16, z0 = cz * 16;
+        net.minecraft.world.biome.Biome bi = world.method_1781().getBiome(x0 + 16, z0 + 16);
+        int extra = (int) ((r.nextDouble() * 4.0 + 4.0) / 3.0);
+        int trees = r.nextInt(10) == 0 ? 1 : 0;
+        if (bi == net.minecraft.world.biome.Biome.FOREST || bi == net.minecraft.world.biome.Biome.RAINFOREST || bi == net.minecraft.world.biome.Biome.TAIGA) trees += extra + 5;
+        if (bi == net.minecraft.world.biome.Biome.SEASONAL_FOREST) trees += extra + 2;
+        if (bi == net.minecraft.world.biome.Biome.DESERT || bi == net.minecraft.world.biome.Biome.TUNDRA) trees -= 20;
+        // Plains: Beta grows none there, and a Flat world is all plains: a tree every few chunks, so there's wood
+        if (bi == net.minecraft.world.biome.Biome.PLAINS) trees = r.nextInt(3) == 0 ? 1 : 0;
+        for (int i = 0; i < trees; i++) {
+            int x = x0 + r.nextInt(16) + 8, z = z0 + r.nextInt(16) + 8;
+            net.minecraft.world.gen.feature.Feature f = bi.getRandomTreeFeature(r);
+            f.prepare(1.0, 1.0, 1.0);
+            f.generate(world, r, x, world.getTopY(x, z), z);
+        }
+        int flowers = bi == net.minecraft.world.biome.Biome.FOREST || bi == net.minecraft.world.biome.Biome.TAIGA ? 2 : bi == net.minecraft.world.biome.Biome.SEASONAL_FOREST ? 4 : bi == net.minecraft.world.biome.Biome.PLAINS ? 3 : 0;
+        for (int i = 0; i < flowers; i++) new net.minecraft.world.gen.feature.PlantPatchFeature(Block.DANDELION.id).generate(world, r, x0 + r.nextInt(16) + 8, r.nextInt(128), z0 + r.nextInt(16) + 8);
+        int grass = bi == net.minecraft.world.biome.Biome.RAINFOREST || bi == net.minecraft.world.biome.Biome.PLAINS ? 10 : bi == net.minecraft.world.biome.Biome.FOREST || bi == net.minecraft.world.biome.Biome.SEASONAL_FOREST ? 2 : bi == net.minecraft.world.biome.Biome.TAIGA ? 1 : 0;
+        for (int i = 0; i < grass; i++) new net.minecraft.world.gen.feature.GrassPatchFeature(Block.GRASS.id, bi == net.minecraft.world.biome.Biome.RAINFOREST && r.nextInt(3) != 0 ? 2 : 1).generate(world, r, x0 + r.nextInt(16) + 8, r.nextInt(128), z0 + r.nextInt(16) + 8);
+        if (r.nextInt(2) == 0) new net.minecraft.world.gen.feature.PlantPatchFeature(Block.ROSE.id).generate(world, r, x0 + r.nextInt(16) + 8, r.nextInt(128), z0 + r.nextInt(16) + 8);
+        if (r.nextInt(4) == 0) new net.minecraft.world.gen.feature.PlantPatchFeature(Block.BROWN_MUSHROOM.id).generate(world, r, x0 + r.nextInt(16) + 8, r.nextInt(128), z0 + r.nextInt(16) + 8);
+        if (r.nextInt(8) == 0) new net.minecraft.world.gen.feature.PlantPatchFeature(Block.RED_MUSHROOM.id).generate(world, r, x0 + r.nextInt(16) + 8, r.nextInt(128), z0 + r.nextInt(16) + 8);
+        if (r.nextInt(32) == 0) new net.minecraft.world.gen.feature.PumpkinPatchFeature().generate(world, r, x0 + r.nextInt(16) + 8, r.nextInt(128), z0 + r.nextInt(16) + 8);
+    }
+
+    private static Object rubberTree;
+    private static boolean rubberLooked;
+
+    /**
+     * IC2's rubber trees, more of them (Flat and Skylands): by biome, a swamp's chunk most often, a forest's often, open
+     * land now and then, never desert or snow. Grown with IC2's own tree (through WorldGenHook, which stops over open sky).
+     */
+    public static void rubberTrees(World world, int cx, int cz) {
+        if (!rubberLooked) {
+            rubberLooked = true;
+            for (String n : new String[]{"ic2.WorldGenRubTree", "net.minecraft.WorldGenRubTree"})
+                try { rubberTree = Class.forName(n).getConstructor().newInstance(); break; } catch (Throwable ignored) {}
+        }
+        if (rubberTree == null) return;
+        Random r = chunkRandom(world, cx, cz, 0x2B8E2L);
+        int x0 = cx * 16, z0 = cz * 16;
+        net.minecraft.world.biome.Biome bi = world.method_1781().getBiome(x0 + 16, z0 + 16);
+        int chance = bi == net.minecraft.world.biome.Biome.SWAMPLAND ? 50 : bi == net.minecraft.world.biome.Biome.RAINFOREST ? 30
+                : bi == net.minecraft.world.biome.Biome.FOREST || bi == net.minecraft.world.biome.Biome.SEASONAL_FOREST || bi == net.minecraft.world.biome.Biome.TAIGA ? 15
+                : bi == net.minecraft.world.biome.Biome.DESERT || bi == net.minecraft.world.biome.Biome.ICE_DESERT || bi == net.minecraft.world.biome.Biome.TUNDRA ? 0 : 5;
+        if ("Skylands".equals(type(world))) chance *= 2; // islands: less ground per chunk to grow on
+        if (r.nextInt(100) >= chance) return;
+        // start on grass (Skylands: most columns are open sky, and IC2's tree gives up after a few misses)
+        for (int k = 0; k < 24; k++) {
+            int x = x0 + 8 + r.nextInt(16), z = z0 + 8 + r.nextInt(16), top = 127;
+            while (top > 0 && world.getBlockId(x, top, z) == 0) top--;
+            if (world.getBlockId(x, top, z) != Block.GRASS_BLOCK.id) continue;
+            WorldGenHook.generate(rubberTree, world, r, x, 4 + r.nextInt(5), z);
+            return;
+        }
     }
 }
