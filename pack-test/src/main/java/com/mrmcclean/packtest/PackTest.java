@@ -47,6 +47,8 @@ public final class PackTest {
             state = State.LOADING;
             mc.setScreen(null);
             mc.interactionManager = new SingleplayerInteractionManager(mc);
+            if (System.getProperty("packtest.world") == null) // the test's own world: a new one each run (the bonus chest
+                Round4.deleteWorld("PackTest");                   // and the other new-world checks need one)
             mc.startGame(WORLD, WORLD, 20261011L);
             mc.setScreen(null);
             return;
@@ -195,6 +197,8 @@ public final class PackTest {
             add(mc -> section("Bonus chest and death chest (EE Balance)"));
             add(mc -> waitTicks(Math.max(0, 60 - (int) mc.world.getTime()))); // the bonus chest comes in a new world's first second
             add(PackTest::bonusChest);
+            add(PackTest::tfChestAgain);
+            add(PackTest::tfChestAgainCheck);
             add(PackTest::deathChest);
         }
         if (part("tekkit")) {
@@ -325,6 +329,28 @@ public final class PackTest {
                 }
         check(starter && n > 20, "a bonus chest with starting items is beside the spawn point (" + chests + ")");
         check(chests.size() == 1, "it's the only one: the Twilight Forest's supply chest and the pack's are one chest (" + chests.size() + ")");
+    }
+
+    private static final int[] tfAgain = new int[3];
+
+    /**
+     * The Twilight Forest makes its supply chest again when another chunk by the spawn point is decorated later: a
+     * chest filled the way it fills one is emptied again (and taken away) within a few seconds.
+     */
+    static void tfChestAgain(Minecraft mc) {
+        int cx = mc.world.getProperties().getSpawnX() + 5, cz = mc.world.getProperties().getSpawnZ() + 5, cy = mc.world.getTopSolidBlockY(cx, cz);
+        tfAgain[0] = cx; tfAgain[1] = cy; tfAgain[2] = cz;
+        mc.world.setBlock(cx, cy, cz, 54);
+        if (mc.world.getBlockEntity(cx, cy, cz) instanceof net.minecraft.block.entity.ChestBlockEntity c) {
+            c.setStack(0, new net.minecraft.item.ItemStack(322, 1, 0)); c.setStack(5, new net.minecraft.item.ItemStack(49, 14, 0)); c.setStack(7, new net.minecraft.item.ItemStack(50, 64, 0));
+            c.setStack(1, new net.minecraft.item.ItemStack(278, 1, 0));
+        }
+        waitTicks(450);
+    }
+
+    static void tfChestAgainCheck(Minecraft mc) {
+        boolean there = mc.world.getBlockId(tfAgain[0], tfAgain[1], tfAgain[2]) == 54;
+        check(!there, "the Twilight Forest's supply chest made a second time is taken out again (" + (there ? "still there" : "gone") + ")");
     }
 
     /**

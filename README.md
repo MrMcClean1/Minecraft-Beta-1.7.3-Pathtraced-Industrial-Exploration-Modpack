@@ -27,10 +27,6 @@ Every mod is the work of its authors; see [CREDITS.md](CREDITS.md).
 
 You need a Minecraft account and [Prism Launcher](https://prismlauncher.org/) (or MultiMC).
 
-> **No release is published yet, so the link in step 1 below won't work until one is.** Until then use
-> [INSTALL-LOCAL.md](INSTALL-LOCAL.md): double-click `tools\get-betapt.bat` to download the repos, then
-> `tools\install-betapt.bat` to make the zip, and import that zip in Prism Launcher or MultiMC.
-
 1. In Prism Launcher click **Add Instance**, then **Import**, and paste this link:
    ```
    https://github.com/MrMcClean1/Minecraft-Beta-1.7.3-Pathtraced-Industrial-Exploration-Modpack/releases/latest/download/BetaPT-Modpack.zip
@@ -73,7 +69,8 @@ double-click, and `tools\install-betapt.bat` makes the zip to import in Prism La
 Options, Video Settings, **Path Tracer...** has the path tracer's settings (presets Off, Beta, Faithful and
 Realistic). Block Helper uses F7 and F9, so in this pack F6 turns the path tracer on and off and F12 the denoiser;
 F4 steps through the presets. Block Helper's advanced-info key is left Alt (Ctrl is IndustrialCraft's suit key).
-Z sorts (Inventory Tweaks), J is Mo' Creatures' horse key (H is IndustrialCraft's hover mode) and Page Down the debug
+Z sorts (Inventory Tweaks; Space + click moves every stack of that kind, Ctrl + click one item, and shift-click is
+Beta's own: into or out of the chest, furnace or crafting table), J is Mo' Creatures' horse key (H is IndustrialCraft's hover mode) and Page Down the debug
 graph (Ctrl is the suit key). F3 shows BetterF3's debug screen. R shows a recipe and U its uses (Always More Items,
 in inventory screens); Equivalent Exchange's Release Charge is N and IndustrialCraft's Laser Mode L, so no two controls
 share a key. Rei's Minimap: M menu, Y zoom, X large map, C waypoint. All of them can be changed in Options, Controls
@@ -141,6 +138,22 @@ flowers and clouds stay as the mods make them). Dungeon loot scales the chests o
 amounts in `saves/<world>/data/eebalance-worldgen.dat`, so chunks made later match; at 100% a seed makes the same
 world as before. Worlds without the file get `worldgenOres`, `worldgenBlocks`, `worldgenStructures`, `worldgenLoot`
 and `worldgenMobs` from `eebalance.properties` (1 = normal), a server `worldgen-ores` and so on.
+
+## World types (Better World Options)
+
+Create New World, **More World Options**: every Better World Options type works with the pack's mods and world
+amounts (Default, Amplified, Alpha, Infdev, Indev, MCPE, Early Infdev, Skylands, Flat...).
+
+- **Flat** (the Superflat switch off): Better World Options makes it bare, so the pack decorates it the way Beta
+  decorates a world: Beta's and IndustrialCraft's ores, ponds with sand and clay on their shores, lava lakes and
+  springs, dungeons (about as many as a Default world), trees, flowers, grass, mushrooms, pumpkins, sugar cane and
+  cactus, IC2's rubber trees, and the other mods' world generation. It's all Plains, so trees are sparse.
+- **Superflat** (Flat with the Superflat switch on): left as Better World Options makes it (it decorates it itself,
+  mods included, with no caves).
+- **Skylands**: the islands get Beta's ores and more of IndustrialCraft's (its small veins are tried where the
+  islands' stone is), and more rubber trees, so there's resin.
+
+Only chunks made after an update get these; ground you've already explored stays as it was.
 
 ## End game
 

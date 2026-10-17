@@ -393,6 +393,8 @@ final class Round4 {
         } catch (Throwable ignored) {}
     }
 
+    static void deleteWorld(String name) { deleteTree(new java.io.File(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().toFile(), "saves/" + name)); }
+
     private static void deleteTree(java.io.File f) {
         java.io.File[] in = f.listFiles();
         if (in != null) for (java.io.File c : in) deleteTree(c);
