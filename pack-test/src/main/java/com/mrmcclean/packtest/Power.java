@@ -58,7 +58,7 @@ final class Power {
 
     private static void chain(Minecraft mc, String how, Block batBox, Block euToMj, Block mjToEu, String[] pipes) {
         int[] p = PackTest.spot(mc);
-        int x0 = p[0], y = p[1], z = p[2] + 2, n = 4 + pipes.length;
+        int x0 = p[0], y = p[1], z = p[2] - 4, n = 4 + pipes.length; // (beside you, away from where the parts after this one build)
         int[] start = new int[2];
         int ticks = 100;
         add(m -> {

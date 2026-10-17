@@ -10,6 +10,7 @@ import net.minecraft.item.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import static com.mrmcclean.packtest.PackTest.add;
 import static com.mrmcclean.packtest.PackTest.check;
@@ -263,6 +264,48 @@ final class NewMods {
         } catch (Throwable t) { note("path tracer: " + t); }
     }
 
+    private static Boolean hardwareRtWas;
+
+    /** The path tracer's Vulkan (hardware ray tracing) or OpenGL tracer; null puts back the player's setting. */
+    static void tracerView(Boolean vulkan) {
+        try {
+            Object pt = Class.forName("com.mrmcclean.betapt.render.PathTracer").getField("INSTANCE").get(null);
+            java.lang.reflect.Field hw = pt.getClass().getField("hardwareRt"), view = pt.getClass().getField("view");
+            if (hardwareRtWas == null) hardwareRtWas = hw.getBoolean(pt);
+            hw.setBoolean(pt, vulkan == null ? hardwareRtWas : vulkan);
+            Class<?> v = Class.forName("com.mrmcclean.betapt.render.PathTracer$View");
+            view.set(pt, Enum.valueOf((Class) v, Boolean.TRUE.equals(vulkan) ? "VULKAN" : "PATH"));
+            if (vulkan == null) hardwareRtWas = null;
+        } catch (Throwable t) { note("path tracer view: " + t); }
+    }
+
+    /** Whether the frame just drawn came from the Vulkan tracer. */
+    static boolean vulkanActive() {
+        try {
+            Object pt = Class.forName("com.mrmcclean.betapt.render.PathTracer").getField("INSTANCE").get(null);
+            return pt.getClass().getField("vkActive").getBoolean(pt);
+        } catch (Throwable t) { return false; }
+    }
+
+    /**
+     * Traced shots of what's in front of you: Vulkan (when this PC has it) then OpenGL, each after steps x ticks to
+     * settle, saved as packtest/shots/<name>-vulkan.png and <name>-opengl.png. hold runs before every step (keeps you
+     * looking at the scene).
+     */
+    static void tracedShots(String name, int steps, Consumer<Minecraft> hold, Consumer<Minecraft> after) {
+        for (int pass = 0; pass < 2; pass++) {
+            boolean vk = pass == 0;
+            add(m -> { tracerView(vk); tracer(true); hold.accept(m); waitTicks(4); });
+            for (int i = 0; i < steps; i++) add(m -> { hold.accept(m); waitTicks(2); });
+            add(m -> {
+                boolean active = vulkanActive();
+                if (vk && !active) { note(name + ": no Vulkan tracer on this PC (OpenGL shot only)"); return; }
+                saveFrame(m, name + (active ? "-vulkan" : "-opengl"));
+            });
+        }
+        add(m -> { tracer(false); tracerView(null); after.accept(m); });
+    }
+
     /**
      * BuildCraft's oil as a column standing in water and as a pool, drawn by Beta and by the path tracer
      * (packtest/shots/oil-beta.png and oil-traced.png): issue #3, a black column with light lines in the traced view.
@@ -285,30 +328,51 @@ final class NewMods {
         }
         for (int dy = -2; dy <= 3; dy++) mc.world.setBlockWithoutNotifyingNeighbors(x, y + dy, z + 5, oil, 0); // the column, out of the water
         for (int dx = -2; dx <= -1; dx++) for (int dz = 3; dz <= 4; dz++) mc.world.setBlockWithoutNotifyingNeighbors(x + dx, y, z + dz, oil, 0); // oil on the water
-        add(m -> { m.world.setTime(6000); m.setScreen(null); m.player.yaw = 0; m.player.pitch = 10; waitTicks(40); });
-        add(m -> { m.setScreen(null); m.player.yaw = 0; m.player.pitch = 10; waitTicks(5); });
-        add(m -> { saveFrame(m, "oil-beta"); tracer(true); m.setScreen(null); m.player.yaw = 0; m.player.pitch = 10; waitTicks(10); });
-        for (int i = 0; i < Integer.getInteger("packtest.oilSteps", 12); i++) add(m -> { m.setScreen(null); m.player.yaw = 0; m.player.pitch = 10; waitTicks(10); }); // each step stands you back on the platform
-        add(m -> { m.setScreen(null); m.player.yaw = 0; m.player.pitch = 10; waitTicks(5); });
-        add(m -> {
-            saveFrame(m, "oil-traced");
-            tracer(false);
-            check(true, "oil drawn by Beta and by the path tracer (packtest/shots/oil-beta.png, oil-traced.png)");
+        Consumer<Minecraft> look = m -> { m.setScreen(null); m.player.yaw = 0; m.player.pitch = 10; };
+        add(m -> { m.world.setTime(6000); look.accept(m); waitTicks(40); });
+        add(m -> { look.accept(m); waitTicks(5); });
+        add(m -> saveFrame(m, "oil-beta"));
+        tracedShots("oil", 5 * Integer.getInteger("packtest.oilSteps", 12), look, m -> {
+            check(true, "oil drawn by Beta and by the path tracer (packtest/shots/oil-beta.png, oil-vulkan.png, oil-opengl.png)");
             for (int dx = -3; dx <= 3; dx++) for (int dz = 2; dz <= 8; dz++) for (int dy = -3; dy <= 3; dy++)
                 m.world.setBlockWithoutNotifyingNeighbors(x + dx, y + dy, z + dz, dy == 0 ? 1 : 0, 0);
             m.player.pitch = 0;
         });
     }
 
+    /** The blocks of this update's fixes, found by name (numbers differ between installs). */
+    static String defaultScene() {
+        String[][] wants = {{"golden", "transport"}, {"diamond", "transport"}, {"chassis"}, {"redstone_engine"}, {"frame"}};
+        List<String> out = new ArrayList<>();
+        for (String[] w : wants)
+            for (int id = 256; id < net.minecraft.block.Block.BLOCKS.length; id++) {
+                net.minecraft.block.Block b = net.minecraft.block.Block.BLOCKS[id];
+                if (b == null) continue;
+                String k = (b.getTranslationKey() + " " + PackTest.name(id, 0)).toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
+                boolean all = true;
+                for (String t : w) all &= k.contains(t);
+                if (all) { out.add(String.valueOf(id)); break; }
+            }
+        List<Integer> mf = PackTest.blocksFrom("minefactory");
+        if (!mf.isEmpty()) out.add(String.valueOf(mf.get(0))); // the conveyor
+        if (out.isEmpty()) out.add("1");
+        return String.join(",", out);
+    }
+
     /** -Dpacktest.scene=id,id,...: those blocks in a row, drawn by Beta and then traced (packtest/shots/scene-*.png). */
     static void scene(Minecraft mc) {
-        String[] ids = System.getProperty("packtest.scene", "325,326,360,312,317,1").split(",");
+        String[] ids = System.getProperty("packtest.scene", defaultScene()).split(",");
         int x = PackTest.platX, y = PackTest.PLAT_Y, z = PackTest.platZ;
-        for (int i = 0; i < ids.length; i++) mc.world.setBlock(x - ids.length + 1 + 2 * i, y + 1, z + 4, Integer.parseInt(ids[i].trim()), 0);
-        add(m -> { m.world.setTime(6000); m.setScreen(null); m.player.yaw = 0; m.player.pitch = 25; waitTicks(40); });
-        add(m -> { m.setScreen(null); m.player.yaw = 0; m.player.pitch = 25; waitTicks(5); });
-        add(m -> { saveFrame(m, "scene-beta"); tracer(true); m.setScreen(null); m.player.yaw = 0; m.player.pitch = 25; waitTicks(10); });
-        for (int i = 0; i < 5 * Integer.getInteger("packtest.oilSteps", 40); i++) add(m -> { m.setScreen(null); m.player.yaw = 0; m.player.pitch = 25; waitTicks(2); }); // short waits: each step stands you back on the platform
-        add(m -> { saveFrame(m, "scene-traced"); tracer(false); check(true, "scene drawn (packtest/shots/scene-beta.png, scene-traced.png)"); });
+        Consumer<Minecraft> look = m -> { m.setScreen(null); m.player.yaw = 0; m.player.pitch = 30; };
+        add(m -> { // placed now, not when this part was planned: the parts before it clean up their own space first
+            for (int i = 0; i < ids.length; i++) m.world.setBlock(x - ids.length + 1 + 2 * i, y + 1, z + 4, Integer.parseInt(ids[i].trim()), 0);
+            m.world.setTime(6000); look.accept(m); waitTicks(40);
+        });
+        add(m -> { look.accept(m); waitTicks(5); });
+        add(m -> saveFrame(m, "scene-beta"));
+        tracedShots("scene", 5 * Integer.getInteger("packtest.oilSteps", 12), look, m -> {
+            check(true, "blocks " + String.join(",", ids) + " drawn by Beta and traced (packtest/shots/scene-beta.png, scene-vulkan.png, scene-opengl.png)");
+            for (int i = 0; i < ids.length; i++) PackTest.clear(m.world, x - ids.length + 1 + 2 * i, y + 1, z + 4);
+        });
     }
 }

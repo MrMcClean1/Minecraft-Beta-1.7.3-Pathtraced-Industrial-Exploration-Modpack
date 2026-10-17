@@ -41,6 +41,7 @@ public final class PackTest {
 
     public static void onTick(Minecraft mc) {
         if (System.getProperty("packtest.off") != null) return; // -Dpacktest.off: leave the game alone (another test runs)
+        if (state == State.WAIT_TITLE && System.getProperty("packtest.once") != null && done()) return; // -Dpacktest.once: only until a report is written (delete packtest/report.txt to run it again)
         if (state == State.WAIT_TITLE && mc.world == null && mc.currentScreen instanceof TitleScreen) {
             LOG.info("Opening world {}", WORLD);
             state = State.LOADING;
@@ -87,6 +88,12 @@ public final class PackTest {
     }
 
     public static boolean running() { return state == State.RUNNING; }
+
+    private static Boolean reportThere;
+    private static boolean done() {
+        if (reportThere == null) reportThere = java.nio.file.Files.exists(FabricLoader.getInstance().getGameDir().resolve("packtest/report.txt"));
+        return reportThere;
+    }
 
     /** Runs the next step after n ticks. */
     static void waitTicks(int n) { wait = n; }
@@ -160,12 +167,15 @@ public final class PackTest {
             add(mc -> section("BetterF3 and Apple Slices"));
             add(NewMods::hud);
         }
+        if (part("keys")) {
+            add(mc -> section("Keys and chat"));
+            add(NewMods::sharedKeys);
+            add(NewMods::quietChat);
+        }
         if (part("options")) {
             add(mc -> section("Options menu"));
             add(NewMods::blockHelperButton);
             add(NewMods::createWorldButton);
-            add(NewMods::sharedKeys);
-            add(NewMods::quietChat);
         }
         if (System.getProperty("packtest.world") != null && part("userworld")) {
             add(mc -> section("A world made before these mods (run with -Dpacktest.world=<its folder in saves>)"));
@@ -191,7 +201,7 @@ public final class PackTest {
             add(mc -> section("BuildCraft's oil in water"));
             add(NewMods::oil);
         }
-        if (System.getProperty("packtest.scene") != null && part("scene")) {
+        if (part("scene")) {
             add(mc -> section("Scene"));
             add(NewMods::scene);
         }
@@ -219,6 +229,16 @@ public final class PackTest {
         } catch (Exception e) {
             LOG.error("Couldn't write the report", e);
         }
+        // -Dpacktest.thenTracerTest: the path tracer's full test (block gallery in Beta, OpenGL and Vulkan) runs at the
+        // next launch's title screen, once (Beta PT's own "Test at title screen" setting)
+        if (System.getProperty("packtest.thenTracerTest") != null)
+            try {
+                Class<?> cfg = Class.forName("com.mrmcclean.betapt.config.BetaPTConfig");
+                @SuppressWarnings({"unchecked", "rawtypes"})
+                Object full = Enum.valueOf((Class) Class.forName("com.mrmcclean.betapt.config.BetaPTConfig$TestMode"), "FULL");
+                for (java.lang.reflect.Method m : cfg.getMethods()) if (m.getName().equals("setTestMode")) m.invoke(null, full);
+                LOG.info("Next launch: the path tracer's full test");
+            } catch (Throwable t) { LOG.warn("Couldn't set up the path tracer's test: {}", t.toString()); }
         if (!"false".equals(System.getProperty("packtest.quit"))) mc.scheduleStop();
     }
 
