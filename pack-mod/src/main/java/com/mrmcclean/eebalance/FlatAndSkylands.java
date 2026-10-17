@@ -143,7 +143,7 @@ public final class FlatAndSkylands {
         }
         // a dungeon now and then: Beta's needs a cave to open onto, and Flat's ground is solid, so a short tunnel is dug
         // through where it goes (filled in again if the dungeon doesn't fit)
-        if (r.nextInt(8) == 0) { // about Beta's rate: one in every 8 chunks or so
+        if (r.nextInt(25) == 0) { // Beta's rate: about one dungeon in 25 to 35 chunks (counted in Default and Superflat worlds)
             int x = x0 + r.nextInt(16) + 8, y = 10 + r.nextInt(40), z = z0 + r.nextInt(16) + 8;
             java.util.List<int[]> dug = new java.util.ArrayList<>();
             for (int dx = -7; dx <= 7; dx++) for (int dy = 0; dy <= 1; dy++)
@@ -194,9 +194,18 @@ public final class FlatAndSkylands {
             int[] w = surface.get(r.nextInt(surface.size()));
             new net.minecraft.world.gen.feature.SugarCanePatchFeature().generate(world, r, w[0], w[1] + 1, w[2]);
         }
-        if (!sand.isEmpty() && r.nextInt(3) == 0) {
-            int[] w = sand.get(r.nextInt(sand.size()));
-            new net.minecraft.world.gen.feature.CactusPatchFeature().generate(world, r, w[0], w[1] + 1, w[2]);
+        // cactus: on shore sand with open air on all four sides (as Beta's cactus needs), 1 to 3 high, a few per pond
+        if (!sand.isEmpty() && r.nextInt(2) == 0) {
+            int placed = 0;
+            for (int i = 0; i < 20 && placed < 1 + r.nextInt(3); i++) {
+                int[] w = sand.get(r.nextInt(sand.size()));
+                int x = w[0], y = w[1] + 1, z = w[2];
+                if (world.getBlockId(x, y - 1, z) != Block.SAND.id || world.getBlockId(x, y, z) != 0) continue;
+                if (world.getBlockId(x + 1, y, z) != 0 || world.getBlockId(x - 1, y, z) != 0 || world.getBlockId(x, y, z + 1) != 0 || world.getBlockId(x, y, z - 1) != 0) continue;
+                int h = 1 + r.nextInt(r.nextInt(3) + 1);
+                for (int k = 0; k < h && world.getBlockId(x, y + k, z) == 0; k++) world.setBlockWithoutNotifyingNeighbors(x, y + k, z, Block.CACTUS.id);
+                placed++;
+            }
         }
         for (int i = 0; i < 6; i++) {
             int[] w = water.get(r.nextInt(water.size()));
