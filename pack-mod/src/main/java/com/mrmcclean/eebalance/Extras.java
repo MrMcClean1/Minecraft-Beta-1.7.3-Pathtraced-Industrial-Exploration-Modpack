@@ -102,6 +102,7 @@ public final class Extras {
                     fill(supply, 0, items);
                     EEBalance.LOG.info("Bonus chest items put in the Twilight Forest's supply chest (instead of its own)");
                 }
+                tfRefills(w); // it may have made two (the spawn point on a chunk's edge): the other one goes now
                 return;
             }
             if (off) return;
