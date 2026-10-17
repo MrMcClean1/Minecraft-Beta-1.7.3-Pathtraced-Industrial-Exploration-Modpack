@@ -234,6 +234,94 @@ final class Round3 {
         for (int i = 0; i < p.inventory.main.length; i++) if (p.inventory.main[i] != null && p.inventory.main[i].itemId == Block.COBBLESTONE.id) p.inventory.main[i] = null;
     }
 
+    // ------------------------------------------------------------------ shift-click in Beta's own chest, furnace and crafting table
+
+    /**
+     * Shift-click in Beta's chest, furnace and crafting table, by a real shift and click (xdotool) on the open screen, as
+     * a player does it: the other mods that read the mouse and keyboard (Inventory Tweaks, AMI) are in the way too.
+     */
+    static void shiftClickVanilla(Minecraft mc) {
+        String[] kinds = {"chest", "furnace", "crafting table"};
+        int[] blocks = {Block.CHEST.id, Block.FURNACE.id, Block.CRAFTING_TABLE.id};
+        int[] heights = {168, 166, 166};
+        for (int k = 0; k < 3; k++) {
+            final int kk = k;
+            final int[] where = new int[3];
+            add(m -> {
+                PlayerEntity p = m.player;
+                int x = (int) Math.floor(p.x) + 2, y = (int) Math.floor(p.boundingBox.minY), z = (int) Math.floor(p.z);
+                where[0] = x; where[1] = y; where[2] = z;
+                m.world.setBlock(x, y, z, blocks[kk]);
+                for (int i = 0; i < p.inventory.main.length; i++) p.inventory.main[i] = null;
+                p.inventory.main[4] = new ItemStack(net.minecraft.item.Item.STICK, 20);
+                if (kk == 0) p.openChestScreen((ChestBlockEntity) m.world.getBlockEntity(x, y, z));
+                else if (kk == 1) p.openFurnaceScreen((net.minecraft.block.entity.FurnaceBlockEntity) m.world.getBlockEntity(x, y, z));
+                else p.openCraftingScreen(x, y, z);
+                waitTicks(10);
+            });
+            add(m -> {
+                if (!(m.currentScreen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen hs)) { PackTest.fail(kinds[kk] + ": its screen didn't open (" + m.currentScreen + ")"); return; }
+                ScreenHandler h = m.player.currentScreenHandler;
+                Slot hot = null;
+                for (Object o : h.slots) { Slot s = (Slot) o; if (s.getStack() != null && s.getStack() == m.player.inventory.main[4]) hot = s; }
+                if (hot == null) { PackTest.fail(kinds[kk] + ": no hotbar slot 4 on the screen"); return; }
+                Input.shiftClickSlot(m, hot, heights[kk]);
+                for (int i = 0; i < 60 && Input.pending(); i++) waitTicks(2);
+                waitTicks(10);
+            });
+            add(m -> {
+                ScreenHandler h = m.player.currentScreenHandler;
+                int inHotbar = m.player.inventory.main[4] == null ? 0 : m.player.inventory.main[4].count;
+                int elsewhere = 0;
+                for (Object o : h.slots) { Slot s = (Slot) o; if (s.hasStack() && s.getStack().itemId == net.minecraft.item.Item.STICK.id) elsewhere += s.getStack().count; }
+                if (kk == 0 && m.world.getBlockEntity(where[0], where[1], where[2]) instanceof ChestBlockEntity ch && h == m.player.playerScreenHandler) // the screen closed: look in the chest
+                    for (int q = 0; q < ch.size(); q++) if (ch.getStack(q) != null) elsewhere += ch.getStack(q).count;
+                elsewhere -= inHotbar;
+                NewMods.saveFrame(m, "shiftclick-" + kinds[kk].replace(' ', '-'));
+                check(inHotbar == 0 && elsewhere == 20, "Shift-click in Beta's " + kinds[kk] + ": the 20 items in your hotbar moved (" + inHotbar + " left in the slot, " + elsewhere + " moved)");
+                m.setScreen(null);
+                for (int i = 0; i < m.player.inventory.main.length; i++) m.player.inventory.main[i] = null;
+                m.world.setBlock(where[0], where[1], where[2], 0);
+                waitTicks(5);
+            });
+        }
+    }
+
+    /**
+     * Inventory Tweaks' move-all (space + click, as the pack sets it) on a crafting table's output with no room left in
+     * your hotbar: it used to stop with "Failed to trigger shortcut: Index -1 out of bounds for length 9" in chat.
+     */
+    static void invTweaksNoRoom(Minecraft mc) {
+        final int[] where = new int[3];
+        add(m -> {
+            PlayerEntity p = m.player;
+            int x = (int) Math.floor(p.x) + 2, y = (int) Math.floor(p.boundingBox.minY), z = (int) Math.floor(p.z);
+            where[0] = x; where[1] = y; where[2] = z;
+            m.world.setBlock(x, y, z, Block.CRAFTING_TABLE.id);
+            for (int i = 0; i < p.inventory.main.length; i++) p.inventory.main[i] = new ItemStack(Block.DIRT, 64);
+            p.openCraftingScreen(x, y, z);
+            waitTicks(10);
+            ScreenHandler h = m.player.currentScreenHandler;
+            ((Slot) h.slots.get(1)).setStack(new ItemStack(Block.LOG, 3));
+            h.onSlotUpdate(null);
+            waitTicks(5);
+        });
+        add(m -> {
+            ScreenHandler h = m.player.currentScreenHandler;
+            Input.keyClickSlot(m, "space", (Slot) h.slots.get(0), 166);
+            for (int i = 0; i < 60 && Input.pending(); i++) waitTicks(2);
+            waitTicks(20);
+        });
+        add(m -> {
+            String state = Sorting.state(m);
+            check(!state.contains("Failed to trigger"), "Inventory Tweaks, space + click on a crafting table's output with your inventory full: no error in chat ("
+                    + (state.contains("Failed to trigger") ? state.substring(state.indexOf("Failed to trigger")) : "none") + ")");
+            m.setScreen(null);
+            for (int i = 0; i < m.player.inventory.main.length; i++) m.player.inventory.main[i] = null;
+            m.world.setBlock(where[0], where[1], where[2], 0);
+        });
+    }
+
     // ------------------------------------------------------------------ world amounts
 
     static void worldAmounts(Minecraft mc) {

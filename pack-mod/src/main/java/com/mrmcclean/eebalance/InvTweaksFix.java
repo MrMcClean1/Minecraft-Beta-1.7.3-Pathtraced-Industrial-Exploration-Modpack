@@ -26,6 +26,11 @@ import java.util.Map;
 public final class InvTweaksFix {
     private InvTweaksFix() {}
 
+    /** Inventory Tweaks' slot lookup: null for an index that isn't there (a shortcut that found no room asks for -1). */
+    public static Object slotAt(List<?> slots, int index) {
+        return slots != null && index >= 0 && index < slots.size() ? slots.get(index) : null;
+    }
+
     private static Inventory inv(Slot s) { return ((SlotAccessor) s).eebalance$inventory(); }
     private static int index(Slot s) { return ((SlotAccessor) s).eebalance$index(); }
 

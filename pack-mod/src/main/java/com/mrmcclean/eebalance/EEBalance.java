@@ -55,6 +55,36 @@ public final class EEBalance implements ModInitializer {
         WorldGenAmounts.load(server);
         com.mrmcclean.eebalance.endgame.EndGame.load(server);
         if (!server) save(); // the file gets the extras' lines too
+        if (!server) invTweaksShift();
+    }
+
+    /**
+     * Inventory Tweaks 1.31 takes shift-click for itself ("move all items of this kind"), and at a high frame rate it
+     * acts before Beta sees the click and throws the click away: shift-click then never moved anything into a chest,
+     * furnace or crafting table (Inventory Tweaks sends hotbar items to your other rows, never into the chest). So the
+     * pack gives its move-all to the space bar (space + click) and leaves shift-click to Beta, as without the mod.
+     * A key someone picked themselves (not shift) is kept.
+     */
+    private static void invTweaksShift() {
+        Path f = FabricLoader.getInstance().getConfigDir().resolve("InvTweaks.cfg");
+        try {
+            java.util.List<String> lines = Files.exists(f) ? new java.util.ArrayList<>(Files.readAllLines(f)) : new java.util.ArrayList<>();
+            boolean found = false, changed = false;
+            for (int i = 0; i < lines.size(); i++) {
+                String l = lines.get(i);
+                if (!l.trim().startsWith("shortcutKeyAllItems")) continue;
+                found = true;
+                if (l.toUpperCase(java.util.Locale.ROOT).contains("SHIFT")) { lines.set(i, "shortcutKeyAllItems=SPACE"); changed = true; }
+            }
+            if (!found) { lines.add("shortcutKeyAllItems=SPACE"); changed = true; }
+            if (changed) {
+                Files.createDirectories(f.getParent());
+                Files.write(f, lines);
+                LOG.info("Inventory Tweaks: move-all is space + click, shift-click is Beta's again ({})", f);
+            }
+        } catch (Exception e) {
+            LOG.warn("Inventory Tweaks settings: {}", e.toString());
+        }
     }
 
     private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("eebalance.properties"); }
