@@ -249,7 +249,13 @@ final class Round3 {
             final int[] where = new int[3];
             add(m -> {
                 PlayerEntity p = m.player;
-                // on the test platform, so the screen stays open (a chest on a slope or in a wall closes it)
+                // on a floor of our own up at the test platform's height, so the screen stays open (a chest on a slope,
+                // in a wall, or out of reach because you fell closes it)
+                for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
+                    m.world.setBlock(PackTest.platX + dx, PackTest.PLAT_Y, PackTest.platZ + dz, Block.STONE.id);
+                    for (int dy = 1; dy <= 3; dy++) if (!(dx == 2 && dy == 1)) m.world.setBlock(PackTest.platX + dx, PackTest.PLAT_Y + dy, PackTest.platZ + dz, 0);
+                }
+                p.velocityX = p.velocityY = p.velocityZ = 0;
                 p.setPositionAndAngles(PackTest.platX + 0.5, PackTest.PLAT_Y + 1 + 1.62, PackTest.platZ + 0.5, -90f, 30f);
                 int x = PackTest.platX + 2, y = PackTest.PLAT_Y + 1, z = PackTest.platZ - 2 + kk * 2; // each its own spot
                 where[0] = x; where[1] = y; where[2] = z;
@@ -297,6 +303,11 @@ final class Round3 {
         final int[] where = new int[3];
         add(m -> {
             PlayerEntity p = m.player;
+            for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
+                m.world.setBlock(PackTest.platX + dx, PackTest.PLAT_Y, PackTest.platZ + dz, Block.STONE.id);
+                for (int dy = 1; dy <= 3; dy++) m.world.setBlock(PackTest.platX + dx, PackTest.PLAT_Y + dy, PackTest.platZ + dz, 0);
+            }
+            p.velocityX = p.velocityY = p.velocityZ = 0;
             p.setPositionAndAngles(PackTest.platX + 0.5, PackTest.PLAT_Y + 1 + 1.62, PackTest.platZ + 0.5, -90f, 30f);
             int x = PackTest.platX + 2, y = PackTest.PLAT_Y + 1, z = PackTest.platZ;
             where[0] = x; where[1] = y; where[2] = z;
