@@ -110,6 +110,31 @@ public final class WorldGenAmounts {
         } catch (Throwable t) { return null; }
     }
 
+    public interface Gen { boolean run(java.util.Random random, int x, int y, int z); }
+
+    /**
+     * Makes a feature 0, 1 or more times for amount m (each call makes it 0 to 2 times, and more above 200%). The
+     * first is the game's own, with the game's random numbers; extras go elsewhere: in the same chunk (far = 0: ores,
+     * patches), close by (far = -1: Beta's dungeons and lakes), or about `far` blocks away (a mod's big structures).
+     */
+    public static boolean repeat(World world, java.util.Random random, int x, int y, int z, int cat, float m, int far, Gen gen) {
+        java.util.Random own = new java.util.Random(world.getSeed() ^ (x * 341873128712L + z * 132897987541L + y * 42317861L + cat * 7919L));
+        int n = (int) m;
+        if (own.nextFloat() < m - n) n++;
+        boolean any = false;
+        for (int i = 0; i < n; i++) {
+            if (i == 0) { any |= gen.run(random, x, y, z); own.setSeed(own.nextLong() ^ random.nextLong()); continue; }
+            int nx, nz, ny = Math.max(1, Math.min(120, y + own.nextInt(9) - 4));
+            if (far > 0) {
+                double a = own.nextDouble() * Math.PI * 2;
+                nx = x + (int) (Math.cos(a) * far); nz = z + (int) (Math.sin(a) * far); ny = y;
+            } else if (far < 0) { nx = x + own.nextInt(9) - 4; nz = z + own.nextInt(9) - 4; }
+            else { nx = (x & ~15) + own.nextInt(16); nz = (z & ~15) + own.nextInt(16); }
+            any |= gen.run(own, nx, ny, nz);
+        }
+        return any;
+    }
+
     /** Ore blocks: Beta's, and modded blocks named as ores. */
     public static boolean isOre(int id) {
         if (id == Block.COAL_ORE.id || id == Block.IRON_ORE.id || id == Block.GOLD_ORE.id || id == Block.DIAMOND_ORE.id

@@ -257,6 +257,37 @@ final class Round3 {
                 mc.world.setBlockWithoutNotifyingNeighbors(bx + x, y, bz + z, 0, 0);
             }
         }
+        // the mods' own generators (sent through EE Balance's hook): the Aether's ores, the Twilight Forest's structures
+        int[] aether = modFeature(mc, a, "com.matthewperiut.aether.gen.feature.AetherGenMinable", "ambrosium", "holystone", bx, by, bz, 0);
+        if (aether != null) check(aether[0] > 0 && aether[1] > aether[0] * 2 && aether[2] == 0,
+                "World amounts, the Aether's ores (ambrosium): " + aether[0] + " at 100%, " + aether[1] + " at 300%, " + aether[2] + " at none");
+        for (String tf : new String[]{"TFGenStoneCircle", "TFGenWell", "TFGenMonolith"}) {
+            int[] c = modFeature(mc, a, "net.minecraft." + tf, null, null, bx, by, bz, WorldGenAmounts_STRUCTURES);
+            if (c != null) check(c[0] > 0 && c[2] == 0, "World amounts, the Twilight Forest's " + tf.substring(5) + ": " + c[0] + " blocks at 100%, "
+                    + c[1] + " at 300%, " + c[2] + " at none");
+        }
+        // Beta's dungeons: how many are made, and what's in their chests
+        int[][] dg = new int[3][2];
+        float[] dms = {1f, 2f, 0f};
+        for (int k = 0; k < 3; k++) {
+            a[WorldGenAmounts_STRUCTURES] = 1f; a[3] = dms[k]; // loot only
+            for (int i = 0; i < 6; i++) {
+                int cx = bx + 4 + (i % 3) * 10, cz = bz + 4 + (i / 3) * 12, cy = by;
+                // solid stone with a tunnel through it: where Beta's dungeon generator says yes (2 openings in its walls)
+                for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) for (int y = -2; y <= 6; y++)
+                    mc.world.setBlockWithoutNotifyingNeighbors(cx + x, cy + y, cz + z, z == 0 && (y == 0 || y == 1) ? 0 : 1, 0); // solid, one tunnel through
+                for (long seed = 1; seed < 40; seed++)
+                    if (new net.minecraft.world.gen.feature.DungeonFeature().generate(mc.world, new java.util.Random(seed * 31 + i), cx, cy, cz)) { dg[k][0]++; break; }
+                for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) for (int y = -2; y <= 6; y++) {
+                    if (mc.world.getBlockEntity(cx + x, cy + y, cz + z) instanceof ChestBlockEntity ch) {
+                        for (int q = 0; q < ch.size(); q++) if (ch.getStack(q) != null) { dg[k][1]++; ch.setStack(q, null); }
+                    }
+                    mc.world.setBlockWithoutNotifyingNeighbors(cx + x, cy + y, cz + z, 0, 0);
+                }
+            }
+        }
+        check(dg[0][0] > 0 && dg[0][1] > 0 && dg[1][1] > dg[0][1] && dg[2][1] == 0,
+                "World amounts, dungeon loot: " + dg[0][0] + " dungeons, " + dg[0][1] + " stacks in their chests at 100%, " + dg[1][1] + " at 200%, " + dg[2][1] + " at none");
         System.arraycopy(was, 0, a, 0, a.length);
         check(counts[0] > 0 && counts[1] > counts[0] * 2 && counts[2] == 0,
                 "World amounts, ores: 30 diamond veins made " + counts[0] + " ore at 100%, " + counts[1] + " at 300%, " + counts[2] + " at none");
@@ -325,6 +356,51 @@ final class Round3 {
         f.delete();
     }
 
+    private static final int WorldGenAmounts_STRUCTURES = 2;
+
+    /**
+     * A mod's feature made 30 times (ores) or 6 times (structures) at 100%, 300% and none, counting what it placed:
+     * the ore's blocks in a box of its stone, or every block a structure put on a bare stone floor. Null if the mod
+     * or block isn't there.
+     */
+    private static int[] modFeature(Minecraft mc, float[] a, String cls, String oreKey, String stoneKey, int bx, int by, int bz, int cat) {
+        Class<?> c;
+        try { c = Class.forName(cls); } catch (Throwable t) { note(cls + " isn't there: " + t); return null; }
+        int ore = oreKey == null ? -1 : blockNamed(oreKey, true), stone = stoneKey == null ? 1 : blockNamed(stoneKey, false);
+        if (oreKey != null && (ore <= 0 || stone <= 0)) { note("no " + oreKey + " ore or " + stoneKey + " found"); return null; }
+        float[] ms = {1f, 3f, 0f};
+        int[] out = new int[3];
+        for (int k = 0; k < 3; k++) {
+            a[cat] = ms[k];
+            for (int x = -4; x < 36; x++) for (int z = -4; z < 36; z++) for (int y = by - 8; y < by + 16; y++)
+                mc.world.setBlockWithoutNotifyingNeighbors(bx + x, y, bz + z, ore > 0 ? stone : (y < by ? 1 : 0), 0);
+            try {
+                for (int i = 0; i < (ore > 0 ? 30 : 6); i++) {
+                    net.minecraft.world.gen.feature.Feature f = (net.minecraft.world.gen.feature.Feature) (ore > 0
+                            ? c.getConstructor(int.class, int.class).newInstance(ore, 16) : c.getConstructor().newInstance());
+                    f.generate(mc.world, new java.util.Random(99 + i * 7919L), ore > 0 ? bx : bx + 8 + (i % 3) * 8, ore > 0 ? by + 3 : by, ore > 0 ? bz : bz + 8 + (i / 3) * 12);
+                }
+            } catch (Throwable t) { note(cls + ": " + t); a[cat] = 1f; return null; }
+            for (int x = -4; x < 36; x++) for (int z = -4; z < 36; z++) for (int y = by - 8; y < by + 16; y++) {
+                int id = mc.world.getBlockId(bx + x, y, bz + z);
+                if (ore > 0 ? id == ore : (y >= by && id != 0)) out[k]++;
+                mc.world.setBlockWithoutNotifyingNeighbors(bx + x, y, bz + z, 0, 0);
+            }
+        }
+        a[cat] = 1f;
+        return out;
+    }
+
+    private static int blockNamed(String key, boolean ore) {
+        for (int id = 1; id < Block.BLOCKS.length; id++) {
+            Block b = Block.BLOCKS[id];
+            if (b == null) continue;
+            String n = (b.getTranslationKey() + " " + b.getClass().getSimpleName()).toLowerCase();
+            if (n.contains(key) && n.contains("ore") == ore) return id;
+        }
+        return -1;
+    }
+
     // ------------------------------------------------------------------ mob volume
 
     static void mobVolume(Minecraft mc) {
@@ -388,6 +464,9 @@ final class Round3 {
         note("modded mobs: " + names);
         Consumer<Minecraft> hold = m -> {
             m.setScreen(null); m.player.yaw = 0; m.player.pitch = 20; m.player.health = 20;
+            for (Object o : new ArrayList<>(m.world.entities)) // arrows, fireballs, dropped bits: not the mobs' pictures
+                if (o instanceof Entity e && e != m.player && !(e instanceof LivingEntity)) e.markDead();
+            m.player.fireTicks = 0;
             for (int i = 0; i < spawned.size(); i++) {
                 Entity e = spawned.get(i); double[] p = where.get(i);
                 e.setPositionAndAngles(p[0], p[1], p[2], 180, 0); e.velocityX = e.velocityY = e.velocityZ = 0;

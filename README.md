@@ -135,7 +135,9 @@ sent to the server and kept there for you (`/timber always` or `/timber sneak` d
 
 Create New World > **World amounts...** sets, for the world you're about to make: **Ores**, **Other blocks** (dirt,
 gravel and clay in the ground), **Structures** (dungeons, lakes), **Dungeon loot** and **Mobs** (how many may be
-around at once), each None, 25% to 300%. Ores include the mods' (IC2's copper, tin and uranium). The world keeps its
+around at once), each None, 25% to 300%. It reaches the mods' world generation too: IC2's copper, tin and uranium, the
+Aether's ores and dungeons, the Twilight Forest's hollow hills, wells, huts, stone circles and monoliths (trees,
+flowers and clouds stay as the mods make them). Dungeon loot scales the chests of Beta's dungeons. The world keeps its
 amounts in `saves/<world>/data/eebalance-worldgen.dat`, so chunks made later match; at 100% a seed makes the same
 world as before. Worlds without the file get `worldgenOres`, `worldgenBlocks`, `worldgenStructures`, `worldgenLoot`
 and `worldgenMobs` from `eebalance.properties` (1 = normal), a server `worldgen-ores` and so on.

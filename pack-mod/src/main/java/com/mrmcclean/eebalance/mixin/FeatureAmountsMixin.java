@@ -34,27 +34,12 @@ public abstract class FeatureAmountsMixin extends Feature {
         else cat = WorldGenAmounts.STRUCTURES;
         float m = WorldGenAmounts.of(world)[cat];
         if (m == 1f) return;
-        Random own = new Random(world.getSeed() ^ (x * 341873128712L + z * 132897987541L + y * 42317861L + cat * 7919L));
-        int n = (int) m;
-        if (own.nextFloat() < m - n) n++;
-        boolean structure = cat == WorldGenAmounts.STRUCTURES, any = false;
         eebalance$inside.set(true);
         try {
-            for (int i = 0; i < n; i++) {
-                if (i == 0) {
-                    any |= this.generate(world, random, x, y, z);
-                    own.setSeed(own.nextLong() ^ random.nextLong()); // extras differ from call to call, as the game's do
-                    continue;
-                }
-                // an ore or patch: anywhere in the chunk, at a height near the game's; a dungeon or lake: close by
-                int nx = structure ? x + own.nextInt(9) - 4 : (x & ~15) + own.nextInt(16);
-                int nz = structure ? z + own.nextInt(9) - 4 : (z & ~15) + own.nextInt(16);
-                int ny = Math.max(1, Math.min(120, y + own.nextInt(9) - 4));
-                any |= this.generate(world, own, nx, ny, nz);
-            }
+            cir.setReturnValue(WorldGenAmounts.repeat(world, random, x, y, z, cat, m, cat == WorldGenAmounts.STRUCTURES ? -1 : 0,
+                    (r, px, py, pz) -> this.generate(world, r, px, py, pz)));
         } finally {
             eebalance$inside.set(false);
         }
-        cir.setReturnValue(any);
     }
 }

@@ -79,12 +79,19 @@ public final class PackTest {
         Consumer<Minecraft> s = steps.poll();
         if (s == null) { finish(mc); return; }
         stand(mc); // each step starts with you on the test platform (a step may move you on purpose)
+        current = mc;
+        inserted = new ArrayList<>();
         try {
             s.accept(mc);
         } catch (Throwable t) {
             fail("step threw " + t);
             LOG.error("Step failed", t);
         }
+        // steps a step adds run right after it, before the next part (they used to run after every later part, which
+        // put one part's mobs and blocks into the next part's pictures)
+        List<Consumer<Minecraft>> more = inserted;
+        inserted = null;
+        for (int i = more.size() - 1; i >= 0; i--) steps.addFirst(more.get(i));
     }
 
     public static boolean running() { return state == State.RUNNING; }
@@ -98,7 +105,10 @@ public final class PackTest {
     /** Runs the next step after n ticks. */
     static void waitTicks(int n) { wait = n; }
 
-    static void add(Consumer<Minecraft> step) { steps.add(step); }
+    private static List<Consumer<Minecraft>> inserted;
+    private static Minecraft current;
+
+    static void add(Consumer<Minecraft> step) { if (inserted != null) inserted.add(step); else steps.add(step); }
 
     /** The test platform: stone at y 100 in open sky, 25 x 25 around where you spawned; you stand in its middle. */
     static int platX, platZ;
@@ -509,7 +519,20 @@ public final class PackTest {
         z.markDead();
     }
 
-    static void section(String name) { report.append('\n').append(name).append('\n'); }
+    /** A part starts: its heading in the report, and a clean platform (no mobs, arrows or items left by the parts before, no holes). */
+    static void section(String name) {
+        report.append('\n').append(name).append('\n');
+        Minecraft mc = current;
+        if (mc == null || mc.world == null || platX == 0 && platZ == 0) return;
+        for (Object o : new ArrayList<>(mc.world.entities))
+            if (o instanceof net.minecraft.entity.Entity e && e != mc.player && Math.abs(e.x - platX) < 64 && Math.abs(e.z - platZ) < 64) e.markDead();
+        for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) {
+            if (mc.world.getBlockId(platX + x, PLAT_Y, platZ + z) != 1) mc.world.setBlock(platX + x, PLAT_Y, platZ + z, 1);
+            for (int y = 1; y <= 5; y++) if (mc.world.getBlockId(platX + x, PLAT_Y + y, platZ + z) == 51) mc.world.setBlock(platX + x, PLAT_Y + y, platZ + z, 0); // fire
+        }
+        mc.player.fireTicks = 0;
+        mc.world.setTime(mc.world.getTime() - mc.world.getTime() % 24000 + 6000); // midday for every part's pictures
+    }
 
     static boolean check(boolean ok, String what) {
         if (ok) { passed++; report.append("  PASS ").append(what).append('\n'); }
