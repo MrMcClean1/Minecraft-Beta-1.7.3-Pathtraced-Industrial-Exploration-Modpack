@@ -35,8 +35,8 @@ function Update-Issue([int]$n, [string]$body, [bool]$close, [string]$title = "")
     $info = gh issue view $n -R $Pack --json state,comments | ConvertFrom-Json
     if ($title) { gh issue edit $n -R $Pack --title $title | Out-Null }
     if (-not ($info.comments | Where-Object { $_.body -like "*$Marker*" })) {
-        $file = New-TemporaryFile
-        Set-Content -Path $file -Value "$body`n`n$Marker" -Encoding UTF8
+        $file = [System.IO.Path]::GetTempFileName()
+        [System.IO.File]::WriteAllText($file, "$body`n`n$Marker", (New-Object System.Text.UTF8Encoding $false))
         gh issue comment $n -R $Pack --body-file $file | Out-Null
         Remove-Item $file
     }
