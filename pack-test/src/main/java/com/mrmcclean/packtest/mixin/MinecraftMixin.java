@@ -13,4 +13,10 @@ public class MinecraftMixin {
     private void packtest$tick(CallbackInfo ci) {
         PackTest.onTick((Minecraft) (Object) this);
     }
+
+    /** Who closes the game, and why it crashed (Beta closes after a crash without a word in the log). */
+    @Inject(method = "scheduleStop", at = @At("HEAD"))
+    private void packtest$whoStops(CallbackInfo ci) {
+        PackTest.LOG.info("The game was asked to close", new Throwable("here"));
+    }
 }

@@ -8,7 +8,9 @@
     "MinecraftMixin",
     "NoPauseMixin",
     "DamageLogMixin",
-    "ItemSaveLogMixin"
+    "ItemSaveLogMixin",
+    "ProgressErrorLogMixin",
+    "CrashReportLogMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -209,9 +209,11 @@ public final class Essentials {
             Pending t = it.next();
             ServerPlayerEntity p = t.p();
             if (p.health <= 0 || p.networkHandler == null || p.networkHandler.disconnected) { Chat.LOG.info("[EE Balance] teleport dropped: health=" + p.health + " handler=" + p.networkHandler + " disconnected=" + (p.networkHandler != null && p.networkHandler.disconnected)); it.remove(); continue; }
-            if (Math.abs(p.x - t.x()) + Math.abs(p.y - t.y()) + Math.abs(p.z - t.z()) > 0.6 || p.health < t.health()) {
+            // walking away cancels it; falling or bobbing in water doesn't (a player who just joined is often still landing)
+            double moved = Math.abs(p.x - t.x()) + Math.abs(p.z - t.z());
+            if (moved > 0.6 || p.health < t.health()) {
                 it.remove();
-                Chat.LOG.info("[EE Balance] teleport cancelled for " + p.name + ": moved " + (Math.abs(p.x - t.x()) + Math.abs(p.y - t.y()) + Math.abs(p.z - t.z())) + ", health " + p.health + " vs " + t.health());
+                Chat.LOG.info("[EE Balance] teleport cancelled for " + p.name + ": moved " + moved + ", health " + p.health + " vs " + t.health());
                 err(p, "Teleport cancelled: you moved or were hurt");
                 continue;
             }

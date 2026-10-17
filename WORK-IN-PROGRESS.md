@@ -121,16 +121,35 @@ Both pull requests are merged into `main`. **No GitHub release exists yet** (it 
 - **Test machine note:** the test world's player can sink into the test platform while the software path tracer runs;
   the `scene` and `oil` parts stand you back on it every couple of ticks.
 
+- **#11 two players (found a crash):** two players on the pack's server closed each other's game the moment they
+  met. The server sends what each player wears including the Aether's accessory slots (5 and up); StationAPI's
+  equipment packet handed those to an equipStack that knows only 0 to 4 (ArrayIndexOutOfBoundsException, then Beta
+  closed without a crash screen). EE Balance now puts accessory slots in the accessory inventory
+  (OtherPlayerEquipmentMixin). Also, a delayed teleport (/tpaccept, /home...) no longer cancels while you're only
+  falling or bobbing in water: just walking away does. The path tracer's multiplayer test has a two-player mode
+  (`-Dbetapt.mpTwo` on an op, `-Dbetapt.mpSecond` on the other client, also an op): /tpahere, a stranger can't break
+  blocks on faction land, a member can, no friendly fire, a stranger can hurt you. All pass.
+
+## Checking this update on a real GPU (Vulkan)
+
+MultiMC has an instance **Beta PT Vulkan Check**: a fresh install of this version plus the pack test.
+1. Launch it. The pack test runs by itself (about two minutes) and closes the game. Its report is
+   `.minecraft/packtest/report.txt`, the pictures `.minecraft/packtest/shots/` (`scene-vulkan.png` and
+   `scene-opengl.png`: pipes, chassis, engine, frame, conveyor; `oil-vulkan.png`; `minefactory-1/2.png`).
+2. Launch it again: the path tracer's full test runs by itself this time (block gallery in Beta, OpenGL and Vulkan,
+   lights, mobs, skins, dimensions; the pack test set it up, and it switches itself off afterwards). Its report is
+   in `.minecraft/betapt/modtest/<date>/`. To run the pack test again, delete `.minecraft/packtest/report.txt`.
+
 ## Not done / not checked (be honest about these)
 
-- **Vulkan view of the new skins, and real GPU performance:** the test machine only has a software renderer.
-- **WeaponMod's weapons in play** (spear, musket...): 36 items register and poison works on a test zombie (20 to 9
-  health in 20 s), but nobody has swung a halberd or fired a musket yet; knockback is untested.
-- **Two-player cases** of the server features (`/tpa`, a stranger blocked from a faction's land, friendly fire).
+- **Vulkan and real GPU speed:** this round's tracer fixes (pipes, oil columns) are checked in OpenGL only here; run
+  the Vulkan check above. NVIDIA and Intel cards still untried.
+- **Pipe arms** aren't traced (pipes show their centre piece).
 - **Rei's Minimap and Advanced Machines in play**, beyond loading without errors.
-- **`get-classic-mods.jar`** in `client/instance` was built from the new downloader but not run end to end from
-  an empty `mods` folder on a clean PC (it ran from a script and produced all files). Try a fresh Prism import.
-- The Vulkan shader `vkpath.spv` was recompiled; the old one was reproduced byte for byte with the same tool first.
+- **`get-classic-mods.jar`** fetched all 15 mods into an empty `mods` folder here (Linux); a fresh Prism import on a
+  clean Windows PC is still worth a try.
+- The pack test's kinesis-pipe power check depends on test order (it shared space with the Logistics Pipes part);
+  moved beside the player, passes in both orders tried.
 
 ## Setup of the test machine (for whoever resumes)
 
