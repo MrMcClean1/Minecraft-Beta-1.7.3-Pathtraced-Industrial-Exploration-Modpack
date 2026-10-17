@@ -206,7 +206,7 @@ final class Round4 {
                         for (int id = 1; id < Block.BLOCKS.length; id++) if (Block.BLOCKS[id] != null && ("tile." + ic2Keys[i]).equals(Block.BLOCKS[id].getTranslationKey())) { ic2[i] = id; break; }
                     }
                     int px = (int) Math.floor(m.player.x) >> 4, pz = (int) Math.floor(m.player.z) >> 4;
-                    int R = type.equals("Skylands") ? 5 : type.equals("Flat") ? 6 : 2; // islands are far apart, rubber trees few: look wider
+                    int R = type.equals("Skylands") ? 5 : type.equals("Flat") || type.equals("Default") ? 6 : 2; // islands are far apart, rubber trees few: look wider
                     for (int cx = px - R - 1; cx <= px + R + 1; cx++) for (int cz = pz - R - 1; cz <= pz + R + 1; cz++) m.world.getBlockId(cx * 16, 64, cz * 16);
                     for (int cx = px - R; cx <= px + R; cx++) for (int cz = pz - R; cz <= pz + R; cz++)
                         for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = 1; y < 128; y++) {
@@ -232,6 +232,8 @@ final class Round4 {
                         note("Flat: " + natural + " rubber wood grew by itself around spawn, " + planted + " after IC2's rubber tree generator ran at spawn");
                     }
                     if (kk == 0) leaves[0] = ids.getOrDefault(18, 0);
+                    if (kk == 0) note(type + ": dungeons " + ids.getOrDefault(52, 0) + " in " + (2 * R + 1) * (2 * R + 1) + " chunks (one per "
+                            + (ids.getOrDefault(52, 0) == 0 ? "-" : String.format("%.1f", (2 * R + 1) * (2 * R + 1) / (double) ids.getOrDefault(52, 0))) + " chunks), cactus " + ids.getOrDefault(81, 0));
                     if (kk == 0 && type.equals("Flat")) { // what Beta's decoration gives a world: ponds, sand, clay, lava, dungeons, cane
                         int[][] need = {{9, 8}, {11, 10}, {12, 12}, {82, 82}, {83, 83}, {52, 52}};
                         String[] nm = {"water", "lava", "sand", "clay", "sugar cane", "dungeon spawners"};
