@@ -142,7 +142,20 @@ amounts in `saves/<world>/data/eebalance-worldgen.dat`, so chunks made later mat
 world as before. Worlds without the file get `worldgenOres`, `worldgenBlocks`, `worldgenStructures`, `worldgenLoot`
 and `worldgenMobs` from `eebalance.properties` (1 = normal), a server `worldgen-ores` and so on.
 
-## Storage, stacking and sorting
+## End game
+
+Options > Pack Options > **End game...** (single player: in effect at once; a server: `server.properties`, then an
+op types `/endgame reload`). Each is on its own:
+
+| Option (single player / server) | What it does | Default |
+|---|---|---|
+| **Boss trophies** (`bossTrophies` / `boss-trophies`) | The Aether's bosses drop a trophy: bronze (the Slider), silver (the Valkyrie Queen), gold (the Sun Spirit). The quarry and Dark Matter need a bronze one, the nuclear reactor, reactor chamber and mass fabricator a silver one, the quantum suit and Dark Matter armour a gold one, in your inventory while you craft (one is used up) | Off |
+| **Goals** (`goals`) | A checklist of big steps across the mods (a macerator, a quarry, an MFE, a reactor, UU-Matter, quantum armour, Dark Matter, Zanite, each Aether boss). On a server everyone is told when someone reaches one (`goals-announce`); `/goals` and `/goals top` list them | On |
+| **Goal rewards** (`goalRewards` / `goal-rewards`) | Each goal also gives a few items (diamonds, circuits, UU-Matter...) | Off |
+| **Twilight treasure** (`twilightTreasure` / `twilight-treasure`) | Hollow hills' chests get more and better loot by the hill's size (up to diamond blocks and Dark Matter) | On |
+| **This world's amounts...** | The world amounts of the world you're in, for chunks made from now on; Preset: normal, plenty, scarce or hardcore (half the ores and loot, more mobs) | |
+| Faction wars (server: `faction-wars`) | `/f war <faction>`: you and that faction can build and break in each other's land; `/f peace <faction>` ends your side | Off |
+
 
 - **Iron Chests:** iron, gold and diamond chests (54, 81 and 108 slots), and upgrades that turn a chest into the next
   one without emptying it (and an obsidian upgrade that makes a chest blast-proof).

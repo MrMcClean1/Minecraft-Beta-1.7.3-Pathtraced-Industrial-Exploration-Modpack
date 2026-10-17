@@ -30,6 +30,7 @@ import java.util.Locale;
 @Mixin(ServerPlayNetworkHandler.class)
 public abstract class ServerFeaturesMixin {
     @Shadow private ServerPlayerEntity player;
+    @Shadow private net.minecraft.server.MinecraftServer server;
     @Shadow public abstract void sendPacket(net.minecraft.network.packet.Packet packet);
 
     @Inject(method = "onPlayerMove", at = @At("HEAD"))
@@ -94,6 +95,7 @@ public abstract class ServerFeaturesMixin {
         try {
             if ((cmd.equals("f") || cmd.equals("faction") || cmd.equals("factions")) && Factions.enabled) { ci.cancel(); Factions.command(player, a); }
             else if (cmd.equals("anticheat") || cmd.equals("ac")) { ci.cancel(); AntiCheat.command(player, a); }
+            else if (com.mrmcclean.eebalance.server.EndGameCommands.handles(cmd)) { ci.cancel(); com.mrmcclean.eebalance.server.EndGameCommands.command(server, player, cmd, a); }
             else if (cmd.equals("timber")) { ci.cancel(); com.mrmcclean.eebalance.server.TimberCommand.command(player, a); }
             else if (Essentials.handles(cmd)) { ci.cancel(); Essentials.command(player, cmd, a); }
         } catch (Throwable t) {

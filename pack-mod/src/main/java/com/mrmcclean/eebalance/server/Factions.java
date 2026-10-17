@@ -38,7 +38,7 @@ public final class Factions {
 
     static final class Faction {
         String name, leader;
-        final Set<String> officers = new LinkedHashSet<>(), members = new LinkedHashSet<>(), invites = new HashSet<>(), allies = new HashSet<>();
+        final Set<String> officers = new LinkedHashSet<>(), members = new LinkedHashSet<>(), invites = new HashSet<>(), allies = new HashSet<>(), wars = new HashSet<>();
         Teleports.Spot home;
         String key() { return name.toLowerCase(Locale.ROOT); }
         String rank(String player) { return player.equals(leader) ? "leader" : officers.contains(player) ? "officer" : "member"; }
@@ -88,8 +88,13 @@ public final class Factions {
         if (op && bypass.contains(id(p))) return true;
         if (o.equals(SAFEZONE)) return use; // doors and buttons at spawn work for everyone; building is for ops on /f bypass
         Faction f = factions.get(o);
-        return f == null || f.members.contains(id(p));
+        if (f == null || f.members.contains(id(p))) return true;
+        // End game, faction wars: a faction at war with yours is fair game (either side declaring is enough)
+        Faction mine = factionOf(id(p));
+        return com.mrmcclean.eebalance.endgame.EndGame.factionWars && mine != null && atWar(mine, f);
     }
+
+    private static boolean atWar(Faction a, Faction b) { return a != b && (a.wars.contains(b.key()) || b.wars.contains(a.key())); }
 
     /** Whether a player may hurt another (both players). */
     public static boolean mayHurt(ServerPlayerEntity attacker, ServerPlayerEntity victim) {
@@ -122,6 +127,7 @@ public final class Factions {
         Faction mine = factionOf(id(p)), f = factions.get(key);
         if (mine == null || f == null) return "";
         if (mine == f) return " (yours)";
+        if (com.mrmcclean.eebalance.endgame.EndGame.factionWars && atWar(mine, f)) return " \u00a7c(at war: you can build and break here)";
         return mine.allies.contains(f.key()) && f.allies.contains(mine.key()) ? " (ally)" : "";
     }
 
@@ -245,6 +251,22 @@ public final class Factions {
                     tell(other, "§e" + mine.name + " ended the alliance");
                 }
             }
+            case "war", "peace" -> {
+                if (!com.mrmcclean.eebalance.endgame.EndGame.factionWars) { err(p, "Faction wars are off on this server (faction-wars in server.properties)"); return; }
+                if (!manager(p, mine)) return;
+                Faction other = arg == null ? null : factions.get(arg.toLowerCase(Locale.ROOT));
+                if (other == null || other == mine) { err(p, "/f " + sub + " <faction>"); return; }
+                if (sub.equals("war")) {
+                    mine.wars.add(other.key()); mine.allies.remove(other.key()); other.allies.remove(mine.key());
+                    ok(p, mine.name + " is at war with " + other.name + ": each can build and break in the other's land");
+                    tell(other, "\u00a7c" + mine.name + " declared war on you: they can build and break in your land, and you in theirs (/f peace " + mine.name + " ends your side)");
+                } else {
+                    mine.wars.remove(other.key());
+                    boolean still = other.wars.contains(mine.key());
+                    ok(p, still ? "You offered peace; " + other.name + " is still at war with you (they /f peace " + mine.name + ")" : mine.name + " and " + other.name + " are at peace");
+                    tell(other, "\u00a7e" + mine.name + (still ? " offers peace: /f peace " + mine.name : " made peace with you"));
+                }
+            }
             case "sethome" -> {
                 if (!homes) { err(p, "Faction homes are off on this server"); return; }
                 if (!manager(p, mine)) return;
@@ -281,7 +303,7 @@ public final class Factions {
             case "map" -> map(p, mine);
             default -> {
                 Chat.send(p, "§6Factions: §f/f create, invite, uninvite, join, leave, kick, disband, info, list, who, map");
-                Chat.send(p, " leaders/officers: /f claim, unclaim, unclaimall, ally, neutral, sethome; leader: promote, demote, leader");
+                Chat.send(p, " leaders/officers: /f claim, unclaim, unclaimall, ally, neutral, war, peace, sethome; leader: promote, demote, leader");
                 Chat.send(p, " /f home" + (op ? "; ops: /f safezone (toggle this chunk), /f bypass, /f disband <faction>" : ""));
             }
         }
@@ -349,6 +371,7 @@ public final class Factions {
                     if (!f[6].isEmpty()) x.home = Teleports.Spot.load(f[6]);
                     factions.put(x.key(), x);
                 } else if (f[0].equals("C") && f.length >= 3) claims.put(f[1], f[2]);
+                else if (f[0].equals("W") && f.length >= 3 && factions.containsKey(f[1])) factions.get(f[1]).wars.add(f[2]);
             }
         } catch (Exception e) {
             Chat.LOG.warning("[EE Balance] " + file + " couldn't be read: " + e);
@@ -363,6 +386,7 @@ public final class Factions {
             b.append("F\t").append(f.name).append('\t').append(f.leader).append('\t').append(String.join(",", f.officers)).append('\t')
                     .append(String.join(",", f.members)).append('\t').append(String.join(",", f.allies)).append('\t')
                     .append(f.home == null ? "" : f.home.save()).append('\t').append(String.join(",", f.invites)).append('\n');
+        for (Faction f : factions.values()) for (String w : f.wars) b.append("W\t").append(f.key()).append('\t').append(w).append('\n');
         for (Map.Entry<String, String> c : claims.entrySet()) b.append("C\t").append(c.getKey()).append('\t').append(c.getValue()).append('\n');
         try {
             Files.createDirectories(file.getParent());

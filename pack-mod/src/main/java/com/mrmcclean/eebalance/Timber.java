@@ -38,6 +38,9 @@ public final class Timber {
     static final int MAX_LOGS = 320;
     private static boolean server;
 
+    /** /endgame reload on a server: read the settings again. */
+    public static void reload(boolean isServer) { load(isServer); }
+
     static void load(boolean isServer) {
         server = isServer;
         Properties p = new Properties();

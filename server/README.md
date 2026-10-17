@@ -50,6 +50,13 @@ Also from EE Balance, written to `server.properties` on the first start:
 | `shift-click-chests=true` | Shift-click into modded chests and backpacks |
 | `worldgen-ores`, `worldgen-blocks`, `worldgen-structures`, `worldgen-loot`, `worldgen-mobs` | World amounts (1 = normal, 0 = none, 2 = twice as many) for a world that doesn't have its own yet (`<world>/data/eebalance-worldgen.dat`) |
 
+## End game
+
+`boss-trophies`, `goals`, `goals-announce`, `goal-rewards`, `twilight-treasure` and `faction-wars` (see the main
+README, End game). Change them while the server runs and type `/endgame reload` (ops). `/endgame status` shows them;
+`/goals`, `/goals top`; `/worldamounts` (and, ops, `/worldamounts ores 0.5` or `/worldamounts preset hardcore`: this
+world's amounts for chunks made from now on). Goals are kept in `<world>/data/eebalance-goals.dat`.
+
 ## Optional features: anticheat, factions, essentials
 
 EE Balance adds three features, **off by default**. The first start writes their settings to `server.properties`

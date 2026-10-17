@@ -53,6 +53,7 @@ public final class EEBalance implements ModInitializer {
         Extras.load(server, FabricLoader.getInstance().getGameDir());
         Timber.load(server);
         WorldGenAmounts.load(server);
+        com.mrmcclean.eebalance.endgame.EndGame.load(server);
         if (!server) save(); // the file gets the extras' lines too
     }
 
@@ -80,7 +81,8 @@ public final class EEBalance implements ModInitializer {
                     + "heldLight=" + HeldLight.enabled + "\n"
                     + Extras.configLines()
                     + Timber.configLines()
-                    + WorldGenAmounts.configLines());
+                    + WorldGenAmounts.configLines()
+                    + com.mrmcclean.eebalance.endgame.EndGame.configLines());
         } catch (Exception e) {
             LOG.warn("Couldn't save {}: {}", file(), e.toString());
         }

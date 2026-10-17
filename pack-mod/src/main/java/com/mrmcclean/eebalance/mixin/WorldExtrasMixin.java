@@ -13,5 +13,6 @@ public class WorldExtrasMixin {
     @Inject(method = "tick()V", at = @At("TAIL"))
     private void eebalance$bonusChest(CallbackInfo ci) {
         Extras.worldTick((World) (Object) this);
+        com.mrmcclean.eebalance.endgame.Goals.tick((World) (Object) this);
     }
 }

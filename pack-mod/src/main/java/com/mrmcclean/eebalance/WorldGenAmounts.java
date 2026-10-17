@@ -97,6 +97,9 @@ public final class WorldGenAmounts {
         }
     }
 
+    /** What identifies a world's save (its dimensions share it). */
+    public static Object storageKey(World world) { Object k = storageOf(world); return k == null ? world : k; }
+
     private static Object storageOf(World world) {
         try { return ((com.mrmcclean.eebalance.mixin.WorldStorageAccessor) world).eebalance$storage(); } catch (Throwable t) { return null; }
     }
@@ -108,6 +111,22 @@ public final class WorldGenAmounts {
             if (f != null && f.getParentFile() != null) f.getParentFile().mkdirs();
             return f;
         } catch (Throwable t) { return null; }
+    }
+
+    /** The world a generator without a world of its own in reach is making (Better World Options' Indev). */
+    public static final ThreadLocal<World> generating = new ThreadLocal<>();
+
+    /** Amount m of category cat for the world being made (generating), 1 when none is known. */
+    public static float current(int cat) { World w = generating.get(); return w == null ? 1f : of(w)[cat]; }
+
+    /** A generator object's world (Better World Options' generators keep it in a field named world). */
+    public static World worldOf(Object generator) {
+        for (Class<?> c = generator.getClass(); c != null; c = c.getSuperclass())
+            for (java.lang.reflect.Field f : c.getDeclaredFields())
+                if (World.class.isAssignableFrom(f.getType()) && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                    try { f.setAccessible(true); return (World) f.get(generator); } catch (Throwable t) { return null; }
+                }
+        return null;
     }
 
     public interface Gen { boolean run(java.util.Random random, int x, int y, int z); }
@@ -133,6 +152,37 @@ public final class WorldGenAmounts {
             any |= gen.run(own, nx, ny, nz);
         }
         return any;
+    }
+
+    /** Ready-made amounts: normal, plenty (more of everything), scarce (less), hardcore (scarce ores and loot, more mobs). */
+    public static final String[] PRESETS = {"normal", "plenty", "scarce", "hardcore"};
+    private static final float[][] PRESET_VALUES = {{1f, 1f, 1f, 1f, 1f}, {2f, 1.5f, 1.5f, 1.5f, 1f}, {0.5f, 0.75f, 0.75f, 0.5f, 1f}, {0.5f, 1f, 1f, 0.5f, 1.5f}};
+
+    public static float[] preset(String name) {
+        for (int i = 0; i < PRESETS.length; i++) if (PRESETS[i].equalsIgnoreCase(name)) return PRESET_VALUES[i].clone();
+        return null;
+    }
+
+    /** Which preset these amounts are, or -1. */
+    public static int presetOf(float[] a) {
+        for (int i = 0; i < PRESETS.length; i++) if (java.util.Arrays.equals(PRESET_VALUES[i], a)) return i;
+        return -1;
+    }
+
+    public static int index(String name) {
+        for (int i = 0; i < KEYS.length; i++) if (KEYS[i].equalsIgnoreCase(name)) return i;
+        return -1;
+    }
+
+    /** Writes a world's (changed) amounts to its file: chunks made from now on follow them. */
+    public static void save(World world) {
+        float[] a = of(world);
+        File f = file(world);
+        if (f == null) return;
+        try (FileWriter w = new FileWriter(f)) {
+            w.write("# World generation amounts for this world (EE Balance): 1 = normal, 0 = none, 2 = twice as many\n");
+            for (int i = 0; i < 5; i++) w.write(KEYS[i].toLowerCase(Locale.ROOT) + "=" + a[i] + "\n");
+        } catch (Exception e) { EEBalance.LOG.warn("World amounts: couldn't save {}: {}", f, e.toString()); }
     }
 
     /** Ore blocks: Beta's, and modded blocks named as ores. */

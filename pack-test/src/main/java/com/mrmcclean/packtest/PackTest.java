@@ -224,7 +224,19 @@ public final class PackTest {
         if (part("timber")) { add(mc -> section("Timber (EE Balance)")); add(Round3::timber); }
         if (part("quickmove")) { add(mc -> section("Shift-click into modded chests (EE Balance)")); add(Round3::quickMove); }
         if (part("worldamounts")) { add(mc -> section("World amounts (EE Balance)")); add(Round3::worldAmounts); }
+        if (part("itemlist")) add(mc -> { // every block and item with its number and name: packtest/items.txt
+            StringBuilder b = new StringBuilder();
+            for (int id = 1; id < Item.ITEMS.length; id++) if (Item.ITEMS[id] != null)
+                for (int meta = 0; meta < (Item.ITEMS[id].hasSubtypes() ? 16 : 1); meta++) {
+                    String key; try { key = new ItemStack(id, 1, meta).getTranslationKey(); } catch (Throwable t) { key = "?"; }
+                    b.append(id).append(':').append(meta).append('\t').append(key).append('\t').append(name(id, meta)).append('\t').append(Item.ITEMS[id].getClass().getName()).append('\n');
+                }
+            try { Files.writeString(FabricLoader.getInstance().getGameDir().resolve("packtest/items.txt"), b); } catch (Exception e) { fail("items.txt: " + e); }
+        });
         if (part("worldgenmods")) { add(mc -> section("World amounts reach every mod's world generation")); add(Round3::worldGenMods); }
+        if (part("worldtypes")) { add(mc -> section("Every world type (Better World Options)")); add(Round4::worldTypes); }
+        if (part("screens")) { add(mc -> section("Screens")); add(Round4::screens); }
+        if (part("endgame")) { add(mc -> section("End game options (EE Balance)")); add(Round4::endGame); }
         if (part("mobvolume")) { add(mc -> section("Mob volume (EE Balance)")); add(Round3::mobVolume); }
         if (part("mobs")) { add(mc -> section("Every modded mob, traced")); add(Round3::mobs); }
         for (Consumer<Minecraft> extra : Extra.STEPS) add(extra);

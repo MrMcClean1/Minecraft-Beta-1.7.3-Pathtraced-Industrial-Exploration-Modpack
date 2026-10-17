@@ -172,6 +172,25 @@ Both pull requests are merged into `main`. **No GitHub release exists yet** (it 
 Not checked: Vulkan pictures of this round (run Beta PT Vulkan Check again), the Aether's dungeon chests' loot, a
 real Aether or Twilight Forest world made at none, Timber on a real server with two players.
 
+## Round: end game options
+
+- **End game** (README, End game): boss trophies (three StationAPI items with their own pictures; an Aether boss
+  drops its tier when it dies; crafting checks the trophy through the crafting screen's player and the result slot
+  uses it up; multiplayer: the server decides), goals with optional rewards (off by default), announcements and
+  /goals top on a server, Twilight treasure (hollow hills' chests by size), world amount presets and this world's
+  amounts in single player (/worldamounts on a server), faction wars (/f war, /f peace). Single player toggles take
+  effect at once; a server re-reads them with /endgame reload. Pack test `endgame` (all pass) and `screens`.
+  Server, two clients: /endgame reload, /goals, /goals top, /worldamounts, /timber, and faction wars (a faction at
+  war breaks a block in your land; after peace it can't) pass. The two-player test's "a stranger can hurt you" check
+  failed in both runs here (not looked into: it isn't part of this round).
+- **Every Better World Options world type** (Default, Amplified, Skylands, Flat, Alpha 1.2.0 and 1.1.2_01, Infdev 611,
+  420 and 415, Early Infdev, Indev 223, MCPE): pack test `worldtypes` makes each at normal amounts and at none. All
+  open; the mods' world generation runs in all of them (it comes through StationAPI's populate event, not the
+  generator): IC2's ores are there in every type with stone, and at none no ore from Beta or IC2. Flat and Skylands
+  have no ores of their own. Indev's own ore and lake code is scaled too (mixins into Better World Options).
+- **Found and fixed: Skylands hung while generating.** IC2's rubber tree generator looks down a column for the ground
+  with no bottom; over the void it never stopped. WorldGenHook makes IC2's rubber trees itself, safely.
+
 ## Checking this update on a real GPU (Vulkan)
 
 MultiMC has an instance **Beta PT Vulkan Check**: a fresh install of this version plus the pack test.
