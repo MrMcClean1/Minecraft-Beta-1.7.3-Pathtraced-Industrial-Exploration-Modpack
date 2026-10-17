@@ -85,6 +85,10 @@ public abstract class ServerFeaturesMixin {
     @Inject(method = "handleInteractEntity", at = @At("HEAD"))
     private void eebalance$hit(PlayerInteractEntityC2SPacket packet, CallbackInfo ci) {
         if (packet.isLeftClick == 1 && player.world instanceof net.minecraft.world.ServerWorld w) AntiCheat.onAttack(player, w.getEntity(packet.entityId));
+        if (Boolean.getBoolean("eebalance.debugHits") && player.world instanceof net.minecraft.world.ServerWorld w2) {
+            net.minecraft.entity.Entity t = w2.getEntity(packet.entityId);
+            com.mrmcclean.eebalance.server.Chat.LOG.info("[debug] " + player.name + " hits " + packet.entityId + " " + t + (t == null ? "" : " see " + player.canSee(t) + " dist2 " + player.getSquaredDistance(t)));
+        }
     }
 
     @Inject(method = "handleCommand", at = @At("HEAD"), cancellable = true)
