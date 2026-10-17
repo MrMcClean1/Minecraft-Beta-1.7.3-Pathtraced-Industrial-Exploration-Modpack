@@ -82,6 +82,7 @@ public final class Extras {
     public static void worldTick(World w) {
         if (w.isRemote || w.dimension == null || w.dimension.id != 0) return;
         long t = w.getTime();
+        if (t > 600 && t % 200 == 0) tfRefills(w);
         if (t < 20 || t > 600 || done.containsKey(w)) return;
         done.put(w, true);
         boolean chosen = newWorldPreset > 0;
@@ -113,6 +114,30 @@ public final class Extras {
             EEBalance.LOG.info("Bonus chest at {} {} {}", x, y, z);
         } catch (Throwable t2) {
             EEBalance.LOG.warn("Bonus chest failed: {}", t2.toString());
+        }
+    }
+
+    /**
+     * The Twilight Forest makes its supply chest again whenever another chunk touching the spawn point is decorated
+     * (its check takes a chunk's edge as inside it, so up to four chunks qualify): later on, it filled a chest by spawn
+     * with its golden apple, diamond tools and the rest a second time, over the bonus chest's items or in a new chest.
+     * Its exact eight stacks (slot 0 a golden apple, slot 5 fourteen, slot 7 sixty-four) are taken out again; a chest
+     * left empty by that, which it put there, goes too.
+     */
+    private static void tfRefills(World w) {
+        int sx = w.getProperties().getSpawnX(), sz = w.getProperties().getSpawnZ();
+        for (int x = sx - 9; x <= sx + 9; x++) for (int z = sz - 9; z <= sz + 9; z++) {
+            if (!w.isRegionLoaded(x, 64, z, x, 64, z)) continue;
+            for (int y = 40; y <= 127; y++) {
+                if (w.getBlockId(x, y, z) != 54 || !(w.getBlockEntity(x, y, z) instanceof ChestBlockEntity c) || c.size() < 8) continue;
+                ItemStack a = c.getStack(0), f = c.getStack(5), h = c.getStack(7);
+                if (a == null || a.itemId != 322 || f == null || f.count != 14 || h == null || h.count != 64) continue;
+                for (int i = 0; i < 8; i++) c.setStack(i, null);
+                boolean empty = true;
+                for (int i = 0; i < c.size(); i++) if (c.getStack(i) != null) { empty = false; break; }
+                if (empty) w.setBlock(x, y, z, 0);
+                EEBalance.LOG.info("The Twilight Forest made its supply chest again at {} {} {}: its items taken out{}", x, y, z, empty ? ", chest removed" : "");
+            }
         }
     }
 

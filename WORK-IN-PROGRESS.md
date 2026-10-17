@@ -5,8 +5,8 @@ Everything below is the state at the end of this round of work. Both repos are o
 
 ## Status
 
-Both pull requests are merged into `main`. **No GitHub release exists yet** (it needs `BetaPT-Modpack.zip` attached, made by
-`tools\install-betapt.bat`; see INSTALL-LOCAL.md). The README's import link starts working once a release with that file is published.
+Version **1.0.0** is ready to publish: `betapt/scripts/modpack/release.py` builds the release files from this repo
+(its client instance and server), `publish-github.bat` uploads them once both repos and their `v1.0.0` tags are pushed.
 
 ## Done and tested
 
@@ -182,7 +182,15 @@ real Aether or Twilight Forest world made at none, Timber on a real server with 
   effect at once; a server re-reads them with /endgame reload. Pack test `endgame` (all pass) and `screens`.
   Server, two clients: /endgame reload, /goals, /goals top, /worldamounts, /timber, and faction wars (a faction at
   war breaks a block in your land; after peace it can't) pass. The two-player test's "a stranger can hurt you" check
-  failed in both runs here (not looked into: it isn't part of this round).
+  used to fail: the hit landed (health 20 to 18 on the server), but the test server runs with spawn-monsters=false,
+  which is Peaceful, and Peaceful heals a heart a second, so it was gone before the test looked. It now watches for
+  the drop as the hit lands, and passes.
+- **Found and fixed in this round:** purple bits when breaking IC2's ores (Forge drew them with the mod's own sheet
+  bound but atlas coordinates); shift-click in Beta's chest, furnace and crafting table (Inventory Tweaks took the
+  click: its move-all is now Space + click) and its "Index -1" chat error; flowing water's steps left gaps in the
+  Vulkan tracer (light seams, a dark wall from under water); the Twilight Forest made its supply chest again when
+  another chunk by spawn was decorated later (it's emptied again). Flat gets Beta's decoration, Skylands more of
+  IC2's ores and rubber trees (README: World types).
 - **Every Better World Options world type** (Default, Amplified, Skylands, Flat, Alpha 1.2.0 and 1.1.2_01, Infdev 611,
   420 and 415, Early Infdev, Indev 223, MCPE): pack test `worldtypes` makes each at normal amounts and at none. All
   open; the mods' world generation runs in all of them (it comes through StationAPI's populate event, not the
