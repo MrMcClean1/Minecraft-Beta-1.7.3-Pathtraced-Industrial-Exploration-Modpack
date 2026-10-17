@@ -51,6 +51,8 @@ public final class EEBalance implements ModInitializer {
         boolean server = FabricLoader.getInstance().getEnvironmentType() == net.fabricmc.api.EnvType.SERVER;
         HeldLight.load(server, FabricLoader.getInstance().getGameDir());
         Extras.load(server, FabricLoader.getInstance().getGameDir());
+        Timber.load(server);
+        WorldGenAmounts.load(server);
         if (!server) save(); // the file gets the extras' lines too
     }
 
@@ -64,7 +66,7 @@ public final class EEBalance implements ModInitializer {
         } catch (Exception e) {
             level = Level.NORMAL;
         }
-        save();
+        // (saved once everything has read the file: saving here wrote the other settings' defaults over yours)
     }
 
     private static void save() {
@@ -76,13 +78,18 @@ public final class EEBalance implements ModInitializer {
                     + "difficulty=" + level.name().toLowerCase(java.util.Locale.ROOT) + "\n"
                     + "# held torches light the area around you for mob spawning, melting and growth (true or false)\n"
                     + "heldLight=" + HeldLight.enabled + "\n"
-                    + Extras.configLines());
+                    + Extras.configLines()
+                    + Timber.configLines()
+                    + WorldGenAmounts.configLines());
         } catch (Exception e) {
             LOG.warn("Couldn't save {}: {}", file(), e.toString());
         }
     }
 
     public static Level level() { return level; }
+
+    /** Saves config/eebalance.properties with the current settings (the Options screen's toggles). */
+    public static void saveSettings() { save(); }
 
     public static String buttonText() {
         String n = level.name();

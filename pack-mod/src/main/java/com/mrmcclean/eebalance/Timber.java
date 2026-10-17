@@ -1,0 +1,234 @@
+package com.mrmcclean.eebalance;
+
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Properties;
+import java.util.Set;
+
+/**
+ * Timber: chop the bottom of a tree and the whole trunk comes down (its logs drop as items; the leaves then decay
+ * as usual). Single player reads config/eebalance.properties (and the Options screen's "Timber & Chests..."),
+ * a server its server.properties: then it's the server's rule for everyone on it.
+ *
+ * Also here: shift-clicking items between your inventory and a modded chest or backpack (QuickMoveMixin), which
+ * Beta only does for its own chest.
+ */
+public final class Timber {
+    private Timber() {}
+
+    public enum Mode { ALWAYS, SNEAKING }
+
+    public static boolean enabled = true, vanilla = true, modded = true, needsAxe = true, shiftClickChests = true;
+    public static Mode mode = Mode.ALWAYS;
+    /** Single player and client only: how loud mobs are (0 to 1), from the same Options screen (MobVolumeMixin). */
+    public static float mobVolume = 1f;
+    /** The most logs one tree may have: past this it's a build, or a giant, and is left alone. */
+    static final int MAX_LOGS = 320;
+    private static boolean server;
+
+    static void load(boolean isServer) {
+        server = isServer;
+        Properties p = new Properties();
+        Path f = server ? Path.of("server.properties") : FabricLoader.getInstance().getConfigDir().resolve("eebalance.properties");
+        try {
+            if (Files.exists(f)) try (var r = Files.newBufferedReader(f)) { p.load(r); }
+        } catch (Exception e) {
+            EEBalance.LOG.warn("Timber: couldn't read {}: {}", f, e.toString());
+        }
+        enabled = bool(p, key("timber"), true);
+        mode = "sneaking".equalsIgnoreCase(p.getProperty(key("timberMode"), "always").trim()) ? Mode.SNEAKING : Mode.ALWAYS;
+        vanilla = bool(p, key("timberVanillaTrees"), true);
+        modded = bool(p, key("timberModdedTrees"), false); // modded trees: switched on in the settings
+        needsAxe = bool(p, key("timberNeedsAxe"), true);
+        shiftClickChests = bool(p, key("shiftClickChests"), true);
+        try { mobVolume = Math.max(0f, Math.min(1f, Float.parseFloat(p.getProperty("mobVolume", "1").trim()))); } catch (NumberFormatException e) { mobVolume = 1f; }
+        if (server && Files.exists(f) && p.getProperty(key("timber")) == null) {
+            try {
+                Files.writeString(f, "\n# Timber (EE Balance): chop a tree's bottom log and the whole tree falls. timber-mode: the default for players\n"
+                        + "# who haven't picked their own with /timber always or /timber sneak (the pack's Options button does it for them):\n"
+                        + "# always, or sneaking. Vanilla and modded trees on their own; timber-needs-axe: only with an axe or chainsaw.\n"
+                        + "timber=true\ntimber-mode=always\ntimber-vanilla-trees=true\ntimber-modded-trees=false\ntimber-needs-axe=true\n"
+                        + "# shift-click moves items between your inventory and modded chests and backpacks too (true or false)\n"
+                        + "shift-click-chests=true\n", java.nio.file.StandardOpenOption.APPEND);
+            } catch (Exception ignored) {}
+        }
+        EEBalance.LOG.info("Timber: {} ({}, vanilla trees {}, modded trees {}, needs an axe {}); shift-click into modded chests {}",
+                enabled ? "on" : "off", mode.name().toLowerCase(Locale.ROOT), vanilla, modded, needsAxe, shiftClickChests);
+    }
+
+    /** server.properties spells keys with dashes (timber-mode), eebalance.properties as written (timberMode). */
+    private static String key(String k) { return server ? k.replaceAll("([A-Z])", "-$1").toLowerCase(Locale.ROOT) : k; }
+    private static boolean bool(Properties p, String k, boolean def) { String v = p.getProperty(k); return v == null ? def : v.trim().equalsIgnoreCase("true"); }
+
+    /** The lines for config/eebalance.properties (single player). */
+    static String configLines() {
+        return "# Timber: chop a tree's bottom log and the whole tree falls (true or false). timberMode: always, or sneaking (only\n"
+                + "# while you sneak). Vanilla and modded trees can be switched on their own; timberNeedsAxe: only with an axe or chainsaw.\n"
+                + "timber=" + enabled + "\ntimberMode=" + mode.name().toLowerCase(Locale.ROOT) + "\ntimberVanillaTrees=" + vanilla
+                + "\ntimberModdedTrees=" + modded + "\ntimberNeedsAxe=" + needsAxe + "\n"
+                + "# shift-click moves items between your inventory and modded chests and backpacks too (Beta does its own chest)\n"
+                + "shiftClickChests=" + shiftClickChests + "\n"
+                + "# how loud mobs are, 0 (silent) to 1 (as loud as Beta makes them); also in Options > Pack Options\n"
+                + "mobVolume=" + mobVolume + "\n";
+    }
+
+    /** Options screen: saves the file with the new values. */
+    public static void changed() { EEBalance.saveSettings(); }
+
+    // ------------------------------------------------------------------ which blocks are logs
+
+    private static final String[] NOT_LOGS = {"plank", "stair", "slab", "step", "door", "fence", "sign", "chest", "table", "bench",
+            "pipe", "crate", "box", "barrel", "frame", "ladder", "button", "plate", "lever", "torch", "bookshelf", "jukebox", "note",
+            "planks", "board", "beam", "machine", "engine", "tank", "workbench", "furnace"};
+
+    /** A tree's trunk: Beta's log, or a modded block of wood whose name says log or wood (IC2's rubber wood, the Twilight Forest's logs). */
+    public static boolean isLog(int id) {
+        if (id == Block.LOG.id) return true;
+        if (id == Block.PLANKS.id) return false; // Beta calls its planks "wood"
+        Block b = id > 0 && id < Block.BLOCKS.length ? Block.BLOCKS[id] : null;
+        if (b == null || b.material != Material.WOOD) return false;
+        String name = b.getTranslationKey();
+        if (name == null) return false;
+        name = name.toLowerCase(Locale.ROOT);
+        if (!(name.contains("log") || name.contains("wood") || name.contains("trunk"))) return false;
+        for (String n : NOT_LOGS) if (name.contains(n)) return false;
+        return true;
+    }
+
+    private static boolean isLeaves(int id) {
+        Block b = id > 0 && id < Block.BLOCKS.length ? Block.BLOCKS[id] : null;
+        return b != null && b.material == Material.LEAVES;
+    }
+
+    /** An axe, or anything else that cuts wood faster than a hand (chainsaws, Dark Matter axes, the Twilight Forest's). */
+    private static boolean axe(ItemStack hand) {
+        if (hand == null || hand.getItem() == null) return false;
+        try { return hand.getMiningSpeedMultiplier(Block.LOG) > 1.5f; } catch (Throwable t) { return false; }
+    }
+
+    // ------------------------------------------------------------------ felling
+
+    /**
+     * Called after a player broke a block (single player or the server; never a multiplayer client, whose world
+     * isn't the real one). id, meta: what was there.
+     */
+    public static void afterBreak(World world, PlayerEntity player, int x, int y, int z, int id, int meta) {
+        if (!enabled || world == null || player == null || world.isRemote) return;
+        if (!isLog(id)) return;
+        boolean isVanilla = id == Block.LOG.id;
+        if (isVanilla ? !vanilla : !modded) return;
+        if (modeFor(player) == Mode.SNEAKING && !player.isSneaking()) return;
+        if (needsAxe && !axe(player.getHand())) return;
+
+        // the trunk: logs of the same kind touching the broken one (corners too: branches), never below it
+        List<int[]> logs = new ArrayList<>();
+        Set<Long> seen = new HashSet<>();
+        ArrayDeque<int[]> todo = new ArrayDeque<>();
+        todo.add(new int[]{x, y, z});
+        seen.add(pack(x, y, z));
+        int leaves = 0;
+        while (!todo.isEmpty()) {
+            int[] c = todo.poll();
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = 0; dy <= 1; dy++)
+                    for (int dz = -1; dz <= 1; dz++) {
+                        int nx = c[0] + dx, ny = c[1] + dy, nz = c[2] + dz;
+                        if (ny < y || ny > 127 || !seen.add(pack(nx, ny, nz))) continue;
+                        int n = world.getBlockId(nx, ny, nz);
+                        if (n == id) {
+                            if (logs.size() >= MAX_LOGS) return; // too big to be a tree
+                            logs.add(new int[]{nx, ny, nz});
+                            todo.add(new int[]{nx, ny, nz});
+                        } else if (isLeaves(n)) leaves++;
+                    }
+        }
+        // a tree has leaves on it; a log wall or a pile of logs doesn't
+        if (logs.isEmpty() || leaves < 4) return;
+
+        Block block = Block.BLOCKS[id];
+        int done = 0;
+        for (int[] l : logs) {
+            ItemStack hand = player.getHand();
+            if (needsAxe && !axe(hand)) break; // the axe broke on the way up
+            int m = world.getBlockMeta(l[0], l[1], l[2]);
+            if (world.getBlockId(l[0], l[1], l[2]) != id) continue;
+            if (done < 12) world.worldEvent(2001, l[0], l[1], l[2], id + m * 256); // breaking sound and bits, for the first few
+            world.setBlock(l[0], l[1], l[2], 0);
+            block.afterBreak(world, player, l[0], l[1], l[2], m); // its drops, as if broken by hand (rubber wood's resin too)
+            if (hand != null && axe(hand)) {
+                hand.damage(1, player);
+                if (hand.count <= 0) player.clearStackInHand();
+            }
+            done++;
+        }
+        dropLeaves(world, logs);
+    }
+
+    /**
+     * The leaves the tree leaves behind fall at once instead of decaying over the next minutes: every leaf block near
+     * the felled logs with no log of any tree within 4 blocks (Beta's own decay rule, so a neighbouring tree keeps its
+     * leaves) breaks with its normal drops: saplings, apples, a modded tree's own saplings.
+     */
+    private static void dropLeaves(World world, List<int[]> logs) {
+        Set<Long> checked = new HashSet<>();
+        for (int[] l : logs)
+            for (int dx = -4; dx <= 4; dx++) for (int dy = -3; dy <= 4; dy++) for (int dz = -4; dz <= 4; dz++) {
+                int x = l[0] + dx, y = l[1] + dy, z = l[2] + dz;
+                if (y < 1 || y > 127 || !checked.add(pack(x, y, z))) continue;
+                int id = world.getBlockId(x, y, z);
+                if (!isLeaves(id) || logNear(world, x, y, z)) continue;
+                int m = world.getBlockMeta(x, y, z);
+                world.setBlock(x, y, z, 0);
+                Block.BLOCKS[id].dropStacks(world, x, y, z, m);
+            }
+    }
+
+    private static boolean logNear(World world, int x, int y, int z) {
+        for (int dx = -4; dx <= 4; dx++) for (int dy = -4; dy <= 4; dy++) for (int dz = -4; dz <= 4; dz++) {
+            int id = world.getBlockId(x + dx, y + dy, z + dz);
+            if (id == Block.LOG.id || (id != 0 && isLog(id))) return true;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ each player's own mode (servers)
+
+    private static final Path PLAYERS = Path.of("timber-players.properties");
+    private static Properties players;
+
+    public static Mode modeFor(PlayerEntity player) {
+        if (!server || player == null || player.name == null) return mode;
+        String v = players().getProperty(player.name.toLowerCase(Locale.ROOT));
+        return v == null ? mode : "sneaking".equals(v) ? Mode.SNEAKING : Mode.ALWAYS;
+    }
+
+    private static synchronized Properties players() {
+        if (players == null) {
+            players = new Properties();
+            try { if (Files.exists(PLAYERS)) try (var r = Files.newBufferedReader(PLAYERS)) { players.load(r); } } catch (Exception ignored) {}
+        }
+        return players;
+    }
+
+    /** A player's own mode on this server (/timber always or /timber sneak, server/TimberCommand), saved. */
+    public static void setPlayerMode(String name, Mode m) {
+        synchronized (Timber.class) {
+            players().setProperty(name.toLowerCase(Locale.ROOT), m == Mode.SNEAKING ? "sneaking" : "always");
+            try (var w = Files.newBufferedWriter(PLAYERS)) { players.store(w, "Timber mode per player (EE Balance)"); } catch (Exception ignored) {}
+        }
+    }
+
+    private static long pack(int x, int y, int z) { return ((long) x & 0x3FFFFFF) << 38 | ((long) z & 0x3FFFFFF) << 12 | (y & 0xFFF); }
+}

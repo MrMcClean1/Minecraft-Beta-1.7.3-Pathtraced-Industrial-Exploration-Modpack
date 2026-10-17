@@ -94,6 +94,7 @@ public abstract class ServerFeaturesMixin {
         try {
             if ((cmd.equals("f") || cmd.equals("faction") || cmd.equals("factions")) && Factions.enabled) { ci.cancel(); Factions.command(player, a); }
             else if (cmd.equals("anticheat") || cmd.equals("ac")) { ci.cancel(); AntiCheat.command(player, a); }
+            else if (cmd.equals("timber")) { ci.cancel(); com.mrmcclean.eebalance.server.TimberCommand.command(player, a); }
             else if (Essentials.handles(cmd)) { ci.cancel(); Essentials.command(player, cmd, a); }
         } catch (Throwable t) {
             com.mrmcclean.eebalance.server.Chat.send(player, "§c" + a[0] + " failed: " + t);
