@@ -232,6 +232,18 @@ final class Round4 {
                         note("Flat: " + natural + " rubber wood grew by itself around spawn, " + planted + " after IC2's rubber tree generator ran at spawn");
                     }
                     if (kk == 0) leaves[0] = ids.getOrDefault(18, 0);
+                    if (kk == 0 && type.equals("Flat")) { // what Beta's decoration gives a world: ponds, sand, clay, lava, dungeons, cane
+                        int[][] need = {{9, 8}, {11, 10}, {12, 12}, {82, 82}, {83, 83}, {52, 52}};
+                        String[] nm = {"water", "lava", "sand", "clay", "sugar cane", "dungeon spawners"};
+                        StringBuilder sb = new StringBuilder(); int miss = 0;
+                        for (int i = 0; i < need.length; i++) {
+                            int n = ids.getOrDefault(need[i][0], 0) + (need[i][1] != need[i][0] ? ids.getOrDefault(need[i][1], 0) : 0);
+                            sb.append(nm[i]).append(' ').append(n).append(i < need.length - 1 ? ", " : "");
+                            if (n == 0) miss++;
+                        }
+                        sb.append(", cactus ").append(ids.getOrDefault(81, 0)).append(", pumpkins ").append(ids.getOrDefault(86, 0)).append(", obsidian ").append(ids.getOrDefault(49, 0));
+                        check(miss == 0, "Flat: Beta's ponds, lava, sand, clay, sugar cane and dungeons are there (" + sb + ")");
+                    }
                     if (kk == 0) {
                         java.util.Map<String, Integer> bio = new java.util.TreeMap<>();
                         for (int cx = px - R; cx <= px + R; cx++) for (int cz = pz - R; cz <= pz + R; cz++)

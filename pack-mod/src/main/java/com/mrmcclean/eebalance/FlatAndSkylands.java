@@ -17,7 +17,9 @@ import java.util.WeakHashMap;
  * Here: Beta's ores are made in both (through Beta's ore feature, so world amounts apply), the mods' decoration runs
  * in Flat (StationAPI's event, as other worlds get it), and in Skylands any ore vein is moved to the height of the island's stone where it's being made (Flat's stone
  * runs from the bottom to y 60, like Beta's, so veins stay put there).
- * Flat also gets Beta's trees, flowers, grass, mushrooms and pumpkins (it had no wood at all), and both get more of
+ * Flat also gets what Beta's decoration gives a world, since it had none of it: ponds with sand and clay around
+ * them, lava lakes and lava and water springs (obsidian, buckets of lava), dungeons, trees (no wood at all before),
+ * flowers, grass, mushrooms, pumpkins, sugar cane and cactus. Both get more of
  * IC2's rubber trees, which IC2 makes in few forest chunks (2% of a forest's), so there's resin to be had.
  * Superflat stays as Better World Options makes it (it decorates that one itself, mods included).
  */
@@ -101,7 +103,10 @@ public final class FlatAndSkylands {
         if (chunk == null || chunk.terrainPopulated || !"Flat".equals(type(world))) return;
         chunk.terrainPopulated = true;
         try {
+            net.minecraft.block.SandBlock.fallInstantly = true;
+            lakesFlat(world, cx, cz);
             betaOres(world, cx, cz);
+            shoresFlat(world, cx, cz);
             plantsFlat(world, cx, cz);
             Random r = new Random(world.getSeed());
             long a = r.nextLong() / 2L * 2L + 1L, b = r.nextLong() / 2L * 2L + 1L;
@@ -113,6 +118,8 @@ public final class FlatAndSkylands {
             rubberTrees(world, cx, cz);
         } catch (Throwable t) {
             EEBalance.LOG.warn("Flat world decoration at chunk {} {}: {}", cx, cz, t.toString());
+        } finally {
+            net.minecraft.block.SandBlock.fallInstantly = false;
         }
         chunk.markDirty();
     }
@@ -122,6 +129,83 @@ public final class FlatAndSkylands {
         long a = r.nextLong() / 2L * 2L + 1L, b = r.nextLong() / 2L * 2L + 1L;
         r.setSeed(cx * a + cz * b ^ world.getSeed() ^ salt);
         return r;
+    }
+
+    /** Beta's ponds, lava lakes and dungeons, as often as Beta makes them (world amounts apply: they're Beta's features). */
+    public static void lakesFlat(World world, int cx, int cz) {
+        Random r = chunkRandom(world, cx, cz, 0x1A4EL);
+        int x0 = cx * 16, z0 = cz * 16;
+        if (r.nextInt(4) == 0)
+            new net.minecraft.world.gen.feature.LakeFeature(Block.WATER.id).generate(world, r, x0 + r.nextInt(16) + 8, r.nextInt(128), z0 + r.nextInt(16) + 8);
+        if (r.nextInt(8) == 0) {
+            int x = x0 + r.nextInt(16) + 8, y = r.nextInt(r.nextInt(120) + 8), z = z0 + r.nextInt(16) + 8;
+            if (y < 64 || r.nextInt(10) == 0) new net.minecraft.world.gen.feature.LakeFeature(Block.LAVA.id).generate(world, r, x, y, z);
+        }
+        // a dungeon now and then: Beta's needs a cave to open onto, and Flat's ground is solid, so a short tunnel is dug
+        // through where it goes (filled in again if the dungeon doesn't fit)
+        if (r.nextInt(8) == 0) { // about Beta's rate: one in every 8 chunks or so
+            int x = x0 + r.nextInt(16) + 8, y = 10 + r.nextInt(40), z = z0 + r.nextInt(16) + 8;
+            java.util.List<int[]> dug = new java.util.ArrayList<>();
+            for (int dx = -7; dx <= 7; dx++) for (int dy = 0; dy <= 1; dy++)
+                if (world.getBlockId(x + dx, y + dy, z) == Block.STONE.id) { world.setBlockWithoutNotifyingNeighbors(x + dx, y + dy, z, 0); dug.add(new int[]{x + dx, y + dy, z}); }
+            if (!new net.minecraft.world.gen.feature.DungeonFeature().generate(world, r, x, y, z))
+                for (int[] d : dug) if (world.getBlockId(d[0], d[1], d[2]) == 0) world.setBlockWithoutNotifyingNeighbors(d[0], d[1], d[2], Block.STONE.id);
+        }
+    }
+
+    /**
+     * Sand on a pond's shore and part of its bed, then Beta's clay in the water (Flat's ground is all grass and dirt:
+     * no sand for glass otherwise, and Beta's clay only grows where water meets sand).
+     */
+    public static void shoresFlat(World world, int cx, int cz) {
+        Random r = chunkRandom(world, cx, cz, 0x5A4DL);
+        int x0 = cx * 16 + 8, z0 = cz * 16 + 8;
+        java.util.List<int[]> water = new java.util.ArrayList<>(), surface = new java.util.ArrayList<>(), sand = new java.util.ArrayList<>();
+        for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) {
+            int top = 127;
+            while (top > 1 && world.getBlockId(x, top, z) == 0) top--;
+            int id = world.getBlockId(x, top, z);
+            if (id == Block.WATER.id || id == Block.FLOWING_WATER.id) {
+                int bed = top - 1;
+                while (bed > 1 && (world.getBlockId(x, bed, z) == Block.WATER.id || world.getBlockId(x, bed, z) == Block.FLOWING_WATER.id)) bed--;
+                water.add(new int[]{x, bed + 1, z}); // the deepest water: clay grows in the sand around it
+                surface.add(new int[]{x, top, z});
+                int b = world.getBlockId(x, bed, z);
+                if ((b == Block.DIRT.id || b == Block.GRASS_BLOCK.id) && r.nextInt(3) != 0) world.setBlockWithoutNotifyingNeighbors(x, bed, z, Block.SAND.id);
+            } else if (id == Block.GRASS_BLOCK.id || id == Block.DIRT.id) {
+                boolean shore = false;
+                for (int dx = -2; dx <= 2 && !shore; dx++) for (int dz = -2; dz <= 2 && !shore; dz++)
+                    for (int dy = 0; dy <= 1 && !shore; dy++) {
+                        int n = world.getBlockId(x + dx, top + dy, z + dz);
+                        shore = n == Block.WATER.id || n == Block.FLOWING_WATER.id;
+                    }
+                if (shore) {
+                    sand.add(new int[]{x, top, z});
+                    world.setBlockWithoutNotifyingNeighbors(x, top, z, Block.SAND.id);
+                    if (world.getBlockId(x, top - 1, z) == Block.DIRT.id) world.setBlockWithoutNotifyingNeighbors(x, top - 1, z, Block.SAND.id);
+                    if (world.getBlockId(x, top + 1, z) == Block.GRASS.id) world.setBlockWithoutNotifyingNeighbors(x, top + 1, z, 0);
+                }
+            }
+        }
+        if (water.isEmpty()) return;
+        // sugar cane and cactus where they can grow: beside the water, and on the shore's sand (Beta's own patches
+        // pick heights at random, which on this flat ground almost never land on the shore)
+        for (int i = 0; i < 10; i++) {
+            int[] w = surface.get(r.nextInt(surface.size()));
+            new net.minecraft.world.gen.feature.SugarCanePatchFeature().generate(world, r, w[0], w[1] + 1, w[2]);
+        }
+        if (!sand.isEmpty() && r.nextInt(3) == 0) {
+            int[] w = sand.get(r.nextInt(sand.size()));
+            new net.minecraft.world.gen.feature.CactusPatchFeature().generate(world, r, w[0], w[1] + 1, w[2]);
+        }
+        for (int i = 0; i < 6; i++) {
+            int[] w = water.get(r.nextInt(water.size()));
+            // a patch of clay in the bed's sand, as Beta's clay feature makes one (it centres its patch 8 blocks off)
+            int rad = 1 + r.nextInt(2);
+            for (int dx = -rad; dx <= rad; dx++) for (int dz = -rad; dz <= rad; dz++) for (int dy = -2; dy <= 0; dy++)
+                if (dx * dx + dz * dz <= rad * rad + 1 && world.getBlockId(w[0] + dx, w[1] - 1 + dy, w[2] + dz) == Block.SAND.id)
+                    world.setBlockWithoutNotifyingNeighbors(w[0] + dx, w[1] - 1 + dy, w[2] + dz, Block.CLAY.id);
+        }
     }
 
     /** Beta's surface decoration for a Flat chunk, as Beta's own generator does it for its biome (no lakes or caves). */
@@ -150,6 +234,11 @@ public final class FlatAndSkylands {
         if (r.nextInt(4) == 0) new net.minecraft.world.gen.feature.PlantPatchFeature(Block.BROWN_MUSHROOM.id).generate(world, r, x0 + r.nextInt(16) + 8, r.nextInt(128), z0 + r.nextInt(16) + 8);
         if (r.nextInt(8) == 0) new net.minecraft.world.gen.feature.PlantPatchFeature(Block.RED_MUSHROOM.id).generate(world, r, x0 + r.nextInt(16) + 8, r.nextInt(128), z0 + r.nextInt(16) + 8);
         if (r.nextInt(32) == 0) new net.minecraft.world.gen.feature.PumpkinPatchFeature().generate(world, r, x0 + r.nextInt(16) + 8, r.nextInt(128), z0 + r.nextInt(16) + 8);
+        // sugar cane beside water, cactus on sand (the ponds' shores), and the springs in the caves
+        for (int i = 0; i < 10; i++) new net.minecraft.world.gen.feature.SugarCanePatchFeature().generate(world, r, x0 + r.nextInt(16) + 8, r.nextInt(128), z0 + r.nextInt(16) + 8);
+        if (r.nextInt(4) == 0) new net.minecraft.world.gen.feature.CactusPatchFeature().generate(world, r, x0 + r.nextInt(16) + 8, r.nextInt(128), z0 + r.nextInt(16) + 8);
+        for (int i = 0; i < 50; i++) new net.minecraft.world.gen.feature.SpringFeature(Block.FLOWING_WATER.id).generate(world, r, x0 + r.nextInt(16) + 8, r.nextInt(r.nextInt(120) + 8), z0 + r.nextInt(16) + 8);
+        for (int i = 0; i < 20; i++) new net.minecraft.world.gen.feature.SpringFeature(Block.FLOWING_LAVA.id).generate(world, r, x0 + r.nextInt(16) + 8, r.nextInt(r.nextInt(r.nextInt(112) + 8) + 8), z0 + r.nextInt(16) + 8);
     }
 
     private static Object rubberTree;
