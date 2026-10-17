@@ -15,5 +15,12 @@ public abstract class TitleScreenMixin {
         EEBalance.applyOnce();
         EEBalance.nameUnnamed();
         com.mrmcclean.eebalance.PackModFixes.quietBlockHelper();
+        // the end game's messages in single player: your chat
+        java.util.function.Consumer<String> chat = m -> {
+            Object g = net.fabricmc.loader.api.FabricLoader.getInstance().getGameInstance();
+            if (g instanceof net.minecraft.client.Minecraft mc && mc.inGameHud != null) mc.inGameHud.addChatMessage(m);
+        };
+        com.mrmcclean.eebalance.endgame.EndGame.tell = (p, m) -> chat.accept(m);
+        com.mrmcclean.eebalance.endgame.EndGame.announce = m -> {}; // single player: you were already told
     }
 }

@@ -10,7 +10,7 @@ import net.minecraft.client.gui.widget.ButtonWidget;
  */
 public class PackOptionsScreen extends Screen {
     private final Screen parent;
-    private static final int TIMBER = 0, MODE = 1, VANILLA = 2, MODDED = 3, AXE = 4, SHIFT = 5, VOLUME = 6, DONE = 200;
+    private static final int TIMBER = 0, MODE = 1, VANILLA = 2, MODDED = 3, AXE = 4, SHIFT = 5, VOLUME = 6, ENDGAME = 7, DONE = 200;
 
     public PackOptionsScreen(Screen parent) { this.parent = parent; }
 
@@ -19,9 +19,9 @@ public class PackOptionsScreen extends Screen {
     public void init() {
         this.buttons.clear();
         boolean remote = this.minecraft.world != null && this.minecraft.world.isRemote;
-        for (int i = 0; i <= VOLUME; i++) {
+        for (int i = 0; i <= ENDGAME; i++) {
             ButtonWidget b = new ButtonWidget(i, this.width / 2 - 155 + i % 2 * 160, this.height / 6 + 24 * (i >> 1), 150, 20, text(i));
-            if (remote && i != VOLUME && i != MODE) { b.active = false; } // the server decides these; your Timber mode and mob volume are yours
+            if (remote && i != VOLUME && i != MODE && i != ENDGAME) { b.active = false; } // the server decides these; your Timber mode and mob volume are yours
             this.buttons.add(b);
         }
         this.buttons.add(new ButtonWidget(DONE, this.width / 2 - 100, this.height / 6 + 168, "Done"));
@@ -37,6 +37,7 @@ public class PackOptionsScreen extends Screen {
             case MODDED -> "Modded trees: " + onOff(Timber.modded);
             case AXE -> "Needs an axe: " + (Timber.needsAxe ? "Yes" : "No");
             case SHIFT -> "Shift-click chests: " + onOff(Timber.shiftClickChests);
+            case ENDGAME -> "End game...";
             default -> "Mob volume: " + (Timber.mobVolume <= 0f ? "Off" : Math.round(Timber.mobVolume * 100) + "%");
         };
     }
@@ -45,6 +46,7 @@ public class PackOptionsScreen extends Screen {
     protected void buttonClicked(ButtonWidget button) {
         if (!button.active) return;
         if (button.id == DONE) { this.minecraft.setScreen(parent); return; }
+        if (button.id == ENDGAME) { this.minecraft.setScreen(new EndGameScreen(this)); return; }
         switch (button.id) {
             case TIMBER -> Timber.enabled = !Timber.enabled;
             case MODE -> Timber.mode = Timber.mode == Timber.Mode.ALWAYS ? Timber.Mode.SNEAKING : Timber.Mode.ALWAYS;
@@ -67,8 +69,8 @@ public class PackOptionsScreen extends Screen {
         this.renderBackground();
         this.drawCenteredTextWithShadow(this.textRenderer, "Pack Options", this.width / 2, 20, 0xFFFFFF);
         boolean remote = this.minecraft.world != null && this.minecraft.world.isRemote;
-        String note = remote ? "On a server, it decides Timber and shift-click; your Timber mode is sent to it."
-                : "Chop a tree's bottom log and the whole tree falls. Leaves decay on their own.";
+        String note = remote ? "On a server, the server decides most of these."
+                : "Timber: chop the bottom log, the whole tree falls.";
         this.drawCenteredTextWithShadow(this.textRenderer, note, this.width / 2, this.height / 6 + 104, 0xA0A0A0);
         super.render(mouseX, mouseY, delta);
     }

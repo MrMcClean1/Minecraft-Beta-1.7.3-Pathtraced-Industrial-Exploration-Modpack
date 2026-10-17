@@ -9,7 +9,8 @@
   "environment": "*",
   "entrypoints": {
     "main": ["com.mrmcclean.eebalance.EEBalance"],
-    "stationapi:event_bus": ["com.mrmcclean.eebalance.power.PowerListener"],
+    "stationapi:event_bus": ["com.mrmcclean.eebalance.power.PowerListener", "com.mrmcclean.eebalance.endgame.EndGameItems"],
+    "stationapi:event_bus_client": ["com.mrmcclean.eebalance.endgame.EndGameTextures"],
     "alwaysmoreitems:plugin": ["com.mrmcclean.eebalance.ami.PackPlugin"],
     "spasm:transformer": ["com.mrmcclean.eebalance.FeatureCallTransformer"]
   },
