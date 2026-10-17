@@ -33,10 +33,16 @@ public abstract class FeatureAmountsMixin extends Feature {
         else if (self instanceof ClayOreFeature) cat = WorldGenAmounts.BLOCKS;
         else cat = WorldGenAmounts.STRUCTURES;
         float m = WorldGenAmounts.of(world)[cat];
-        if (m == 1f) return;
+        // Flat and Skylands: an ore vein goes where the stone is (FlatAndSkylands), or nowhere over open sky
+        if (cat != WorldGenAmounts.STRUCTURES && com.mrmcclean.eebalance.FlatAndSkylands.active(world)) {
+            int ny = com.mrmcclean.eebalance.FlatAndSkylands.remapY(world, x, y, z);
+            if (ny < 0) { cir.setReturnValue(false); return; }
+            y = ny;
+        } else if (m == 1f) return;
+        final int fy = y;
         eebalance$inside.set(true);
         try {
-            cir.setReturnValue(WorldGenAmounts.repeat(world, random, x, y, z, cat, m, cat == WorldGenAmounts.STRUCTURES ? -1 : 0,
+            cir.setReturnValue(WorldGenAmounts.repeat(world, random, x, fy, z, cat, m, cat == WorldGenAmounts.STRUCTURES ? -1 : 0,
                     (r, px, py, pz) -> this.generate(world, r, px, py, pz)));
         } finally {
             eebalance$inside.set(false);

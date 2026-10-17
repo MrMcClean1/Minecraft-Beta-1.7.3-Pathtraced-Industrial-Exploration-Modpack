@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ServerPlayerRulesMixin {
     @Inject(method = "damage", at = @At("HEAD"), cancellable = true)
     private void eebalance$pvp(Entity source, int amount, CallbackInfoReturnable<Boolean> cir) {
+        if (Boolean.getBoolean("eebalance.debugHits")) com.mrmcclean.eebalance.server.Chat.LOG.info("[debug] damage " + amount + " to " + ((ServerPlayerEntity) (Object) this).name + " by " + source);
         if (!Factions.enabled) return;
         Entity by = source instanceof ArrowEntity arrow ? arrow.owner : source;
         if (by instanceof ServerPlayerEntity attacker && !Factions.mayHurt(attacker, (ServerPlayerEntity) (Object) this)) cir.setReturnValue(false);

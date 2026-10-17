@@ -180,6 +180,7 @@ final class Round4 {
         for (String type : types) {
             final int[][] c = new int[2][4]; // per amount: Beta's ores, IC2's ores, rubber wood, blocks under y 64
             final boolean[] opened = new boolean[2];
+            final java.util.Map<Integer, Integer> ids = new java.util.HashMap<>();
             for (int k = 0; k < 2; k++) {
                 final int kk = k;
                 String world = "PackTestType" + type.replaceAll("[^A-Za-z0-9]", "") + k;
@@ -201,8 +202,9 @@ final class Round4 {
                         for (int id = 1; id < Block.BLOCKS.length; id++) if (Block.BLOCKS[id] != null && ("tile." + ic2Keys[i]).equals(Block.BLOCKS[id].getTranslationKey())) { ic2[i] = id; break; }
                     }
                     int px = (int) Math.floor(m.player.x) >> 4, pz = (int) Math.floor(m.player.z) >> 4;
-                    for (int cx = px - 3; cx <= px + 3; cx++) for (int cz = pz - 3; cz <= pz + 3; cz++) m.world.getBlockId(cx * 16, 64, cz * 16);
-                    for (int cx = px - 2; cx <= px + 2; cx++) for (int cz = pz - 2; cz <= pz + 2; cz++)
+                    int R = type.equals("Skylands") ? 5 : 2; // islands are far apart: look wider
+                    for (int cx = px - R - 1; cx <= px + R + 1; cx++) for (int cz = pz - R - 1; cz <= pz + R + 1; cz++) m.world.getBlockId(cx * 16, 64, cz * 16);
+                    for (int cx = px - R; cx <= px + R; cx++) for (int cz = pz - R; cz <= pz + R; cz++)
                         for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = 1; y < 128; y++) {
                             int id = m.world.getBlockId(cx * 16 + x, y, cz * 16 + z);
                             if (id == 0) continue;
@@ -210,14 +212,22 @@ final class Round4 {
                             else if (id == ic2[0] || id == ic2[1]) c[kk][1]++;
                             else if (id == ic2[2]) c[kk][2]++;
                             if (y < 64) c[kk][3]++;
+                            if (kk == 0) ids.merge(id, 1, Integer::sum);
                         }
+                    if (kk == 0) {
+                        StringBuilder col = new StringBuilder();
+                        ids.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(12).forEach(e -> col.append(e.getKey()).append('x').append(e.getValue()).append(' '));
+                        int lo = 999, hi = -1;
+                        for (int y = 0; y < 128; y++) if (m.world.getBlockId((int) Math.floor(m.player.x), y, (int) Math.floor(m.player.z)) == 1) { lo = Math.min(lo, y); hi = Math.max(hi, y); }
+                        note(type + ": commonest blocks " + col + "; stone at spawn from y " + lo + " to " + hi);
+                    }
                 });
             }
             add(m -> {
                 note(type + ": normal amounts: " + c[0][0] + " of Beta's ores, " + c[0][1] + " IC2 ores, " + c[0][2] + " rubber wood; none: "
                         + c[1][0] + " / " + c[1][1] + " / " + c[1][2] + " (" + c[0][3] + " blocks under y 64)");
                 check(opened[0] && opened[1], type + ": opens");
-                boolean ground = c[0][3] > 20000 && !type.equals("Flat"); // Flat (layers, no decoration) and Skylands (islands above y 64): no ores to expect
+                boolean ground = c[0][3] > 20000 || type.equals("Skylands") && c[0][2] + c[0][0] + c[0][1] > 0; // Skylands: islands above y 64
                 if (ground) check(c[0][0] > 0 && c[0][1] > 0, type + ": Beta's and IC2's ores are made (" + c[0][0] + ", " + c[0][1] + ")");
                 if (ground) check(c[1][0] == 0 && c[1][1] == 0, type + ": world amounts at none: no ores (" + c[1][0] + ", " + c[1][1] + ")");
             });
