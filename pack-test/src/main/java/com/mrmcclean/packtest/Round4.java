@@ -182,6 +182,7 @@ final class Round4 {
         for (String type : types) {
             final int[][] c = new int[2][4]; // per amount: Beta's ores, IC2's ores, rubber wood, blocks under y 64
             final boolean[] opened = new boolean[2];
+            final int[] leaves = new int[1];
             final java.util.Map<Integer, Integer> ids = new java.util.HashMap<>();
             for (int k = 0; k < 2; k++) {
                 final int kk = k;
@@ -228,8 +229,14 @@ final class Round4 {
                             for (int i = 0; i < 6; i++) gen.invoke(null, tree, m.world, new java.util.Random(77 + i), sx + 8, 12, sz + 8);
                             for (int x = -24; x <= 40; x++) for (int z = -24; z <= 40; z++) for (int y = 40; y < 128; y++) if (m.world.getBlockId(sx + x, y, sz + z) == ic2[2]) planted++;
                         } catch (Throwable t) { note("Flat rubber trees: " + t); }
-                        c[0][2] = Math.max(natural, planted);
                         note("Flat: " + natural + " rubber wood grew by itself around spawn, " + planted + " after IC2's rubber tree generator ran at spawn");
+                    }
+                    if (kk == 0) leaves[0] = ids.getOrDefault(18, 0);
+                    if (kk == 0) {
+                        java.util.Map<String, Integer> bio = new java.util.TreeMap<>();
+                        for (int cx = px - R; cx <= px + R; cx++) for (int cz = pz - R; cz <= pz + R; cz++)
+                            bio.merge(m.world.method_1781().getBiome(cx * 16 + 8, cz * 16 + 8).name, 1, Integer::sum);
+                        note(type + ": biomes (chunks) " + bio);
                     }
                     if (kk == 0) { // each kind of ore on its own: Beta's coal, iron, gold, diamond, redstone, lapis; IC2's copper, tin, uranium
                         int[] kinds = {16, 15, 14, 56, 73, 21, ic2[0], ic2[1], ic2[3]};
@@ -260,7 +267,8 @@ final class Round4 {
                         + c[1][0] + " / " + c[1][1] + " / " + c[1][2] + " (" + c[0][3] + " blocks under y 64)");
                 check(opened[0] && opened[1], type + ": opens");
                 if (type.equals("Superflat")) note("Superflat: Better World Options decorates it itself (no caves), EE Balance leaves it alone");
-                if (type.equals("Flat")) check(c[0][2] > 0, "Flat: the mods' trees grow (" + c[0][2] + " rubber wood around spawn)");
+                if (type.equals("Flat") || type.equals("Skylands")) check(c[0][2] > 0, type + ": IC2's rubber trees grow by themselves (" + c[0][2] + " rubber wood around spawn)");
+                if (type.equals("Flat")) check(leaves[0] > 0, "Flat: Beta's trees grow (" + leaves[0] + " leaves around spawn)");
                 boolean ground = c[0][3] > 20000 || type.equals("Skylands") && c[0][2] + c[0][0] + c[0][1] > 0; // Skylands: islands above y 64
                 if (ground) check(c[0][0] > 0 && c[0][1] > 0, type + ": Beta's and IC2's ores are made (" + c[0][0] + ", " + c[0][1] + ")");
                 if (ground) check(c[1][0] == 0 && c[1][1] == 0, type + ": world amounts at none: no ores (" + c[1][0] + ", " + c[1][1] + ")");

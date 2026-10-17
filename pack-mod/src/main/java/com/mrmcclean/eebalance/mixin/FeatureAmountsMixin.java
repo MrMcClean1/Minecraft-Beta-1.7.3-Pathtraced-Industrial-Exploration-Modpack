@@ -24,6 +24,8 @@ import java.util.Random;
 public abstract class FeatureAmountsMixin extends Feature {
     @Unique private static final ThreadLocal<Boolean> eebalance$inside = ThreadLocal.withInitial(() -> false);
 
+    @Unique private static boolean eebalance$betaOre(int id) { return id == 14 || id == 15 || id == 16 || id == 21 || id == 56 || id == 73; }
+
     @Inject(method = "generate", at = @At("HEAD"), cancellable = true)
     private void eebalance$amount(World world, Random random, int x, int y, int z, CallbackInfoReturnable<Boolean> cir) {
         if (eebalance$inside.get() || world == null || world.isRemote) return;
@@ -35,6 +37,25 @@ public abstract class FeatureAmountsMixin extends Feature {
         float m = WorldGenAmounts.of(world)[cat];
         // Flat and Skylands: an ore vein goes where the stone is (FlatAndSkylands), or nowhere over open sky
         if (cat != WorldGenAmounts.STRUCTURES && com.mrmcclean.eebalance.FlatAndSkylands.active(world)) {
+            // Skylands: a mod's ore (IC2's copper, tin, uranium: small veins, made for thick ground) gets more tries, each
+            // where some island's stone is, or it's almost never found on the islands
+            if (cat == WorldGenAmounts.ORES && self instanceof OreFeature ore && !eebalance$betaOre(((OreFeatureAccessor) ore).eebalance$oreBlockId())
+                    && "Skylands".equals(com.mrmcclean.eebalance.FlatAndSkylands.type(world))) {
+                boolean any = false;
+                int bx = x & ~15, bz = z & ~15;
+                eebalance$inside.set(true);
+                try {
+                    for (int k = 0; k < Math.round(6 * m); k++) {
+                        int px = k == 0 ? x : bx + random.nextInt(16), pz = k == 0 ? z : bz + random.nextInt(16);
+                        int py = com.mrmcclean.eebalance.FlatAndSkylands.remapY(world, px, k == 0 ? y : random.nextInt(128), pz);
+                        if (py >= 0) any |= this.generate(world, random, px, py, pz);
+                    }
+                } finally {
+                    eebalance$inside.set(false);
+                }
+                cir.setReturnValue(any);
+                return;
+            }
             int ny = com.mrmcclean.eebalance.FlatAndSkylands.remapY(world, x, y, z);
             if (ny < 0) { cir.setReturnValue(false); return; }
             y = ny;
