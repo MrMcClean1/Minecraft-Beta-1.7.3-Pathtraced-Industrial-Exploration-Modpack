@@ -242,6 +242,7 @@ public final class PackTest {
         if (part("worldtypes")) { add(mc -> section("Every world type (Better World Options)")); add(Round4::worldTypes); }
         if (part("screens")) { add(mc -> section("Screens")); add(Round4::screens); }
         if (part("particles2")) { add(mc -> section("Block break particles (IC2 ores)")); add(Round4::breakParticles); }
+        if (part("quality")) { add(mc -> section("Path tracer quality levels")); add(Round4::quality); }
         if (part("endgame")) { add(mc -> section("End game options (EE Balance)")); add(Round4::endGame); }
         if (part("mobvolume")) { add(mc -> section("Mob volume (EE Balance)")); add(Round3::mobVolume); }
         if (part("mobs")) { add(mc -> section("Every modded mob, traced")); add(Round3::mobs); }
