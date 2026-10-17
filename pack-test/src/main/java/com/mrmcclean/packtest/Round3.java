@@ -249,7 +249,9 @@ final class Round3 {
             final int[] where = new int[3];
             add(m -> {
                 PlayerEntity p = m.player;
-                int x = (int) Math.floor(p.x) + 2, y = (int) Math.floor(p.boundingBox.minY), z = (int) Math.floor(p.z);
+                // on the test platform, so the screen stays open (a chest on a slope or in a wall closes it)
+                p.setPositionAndAngles(PackTest.platX + 0.5, PackTest.PLAT_Y + 1 + 1.62, PackTest.platZ + 0.5, -90f, 30f);
+                int x = PackTest.platX + 2, y = PackTest.PLAT_Y + 1, z = PackTest.platZ - 2 + kk * 2; // each its own spot
                 where[0] = x; where[1] = y; where[2] = z;
                 m.world.setBlock(x, y, z, blocks[kk]);
                 for (int i = 0; i < p.inventory.main.length; i++) p.inventory.main[i] = null;
@@ -295,7 +297,8 @@ final class Round3 {
         final int[] where = new int[3];
         add(m -> {
             PlayerEntity p = m.player;
-            int x = (int) Math.floor(p.x) + 2, y = (int) Math.floor(p.boundingBox.minY), z = (int) Math.floor(p.z);
+            p.setPositionAndAngles(PackTest.platX + 0.5, PackTest.PLAT_Y + 1 + 1.62, PackTest.platZ + 0.5, -90f, 30f);
+            int x = PackTest.platX + 2, y = PackTest.PLAT_Y + 1, z = PackTest.platZ;
             where[0] = x; where[1] = y; where[2] = z;
             m.world.setBlock(x, y, z, Block.CRAFTING_TABLE.id);
             for (int i = 0; i < p.inventory.main.length; i++) p.inventory.main[i] = new ItemStack(Block.DIRT, 64);
