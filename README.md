@@ -110,9 +110,35 @@ EE Balance has two small extras, set in `.minecraft/config/eebalance.properties`
 
 | Setting | What it does |
 |---|---|
-| `bonusChest=true`, `bonusChestItems=270:1,271:1,269:1,17:12,50:16,297:8` | A chest of starting items appears beside a new world's spawn point. Items are `id:count` (Beta's own item numbers), separated by commas. On by default; server: `bonus-chest` and `bonus-chest-items`, off by default. The Twilight Forest puts its own supply chest near the spawn point of every new world (a golden apple, diamond tools, flint and steel, obsidian and red mushrooms); the pack's items go into that chest, so a new world has one chest |
+| `bonusChest=true`, `bonusChestItems=270:1,271:1,269:1,17:12,50:16,297:8` | A chest of starting items appears beside a new world's spawn point. Items are `id:count` (Beta's own item numbers), separated by commas. On by default; server: `bonus-chest` and `bonus-chest-items`, off by default. The Twilight Forest puts its own supply chest near the spawn point of every new world (a golden apple, diamond tools, flint and steel, obsidian and red mushrooms). That chest follows this setting: it holds the pack's items instead of its own, and with the bonus chest off it's removed, so a new world has one chest or none |
 | Create New World, **Bonus chest:** button (top left) | Picks the chest for the world you are about to create: *Settings file* (what `eebalance.properties` says), *Off*, *Starter* (wooden tools, logs, torches, bread), *Diamond kit* (diamond tools, golden apple, flint and steel, obsidian, torches, bread) or *Survival kit* (stone tools, logs, torches, pork, crafting table, furnace, chest). Click to step through them |
 | `deathChest=true` | When you die, your items go in a chest (two side by side if there are many) where you died, instead of scattering. If there's no room for a chest they drop as usual. On by default; server: `death-chest`, off by default |
+
+## Pack Options: Timber, shift-click, mob volume
+
+Options > **Pack Options...** (EE Balance). Saved in `.minecraft/config/eebalance.properties`.
+
+| Button (setting) | What it does |
+|---|---|
+| **Timber** (`timber=true`) | Chop a tree's bottom log and the whole trunk comes down, and its leaves drop at once (saplings and apples as usual). Leaves of a tree beside it stay. On by default |
+| **Timber: Always / Only sneaking** (`timberMode`) | Fell trees every time, or only while you sneak (standing, a log breaks as usual) |
+| **Vanilla trees** (`timberVanillaTrees`) | Oak, birch and spruce. On by default |
+| **Modded trees** (`timberModdedTrees`) | IC2's rubber trees, the Aether's skyroot and other mods' logs. **Off by default**: switch it on here |
+| **Needs an axe** (`timberNeedsAxe`) | Only with an axe (chainsaws and modded axes count). The axe wears one point per log |
+| **Shift-click chests** (`shiftClickChests`) | Shift-click moves stacks between your inventory and modded chests and backpacks too (Beta only does its own chest) |
+| **Mob volume** (`mobVolume`) | 100%, 75%, 50%, 25% or off, for every sound a mob makes. Yours alone, on servers too |
+
+On a server, the server's settings decide Timber and shift-click (below); your **Always / Only sneaking** choice is
+sent to the server and kept there for you (`/timber always` or `/timber sneak` does the same).
+
+## World amounts
+
+Create New World > **World amounts...** sets, for the world you're about to make: **Ores**, **Other blocks** (dirt,
+gravel and clay in the ground), **Structures** (dungeons, lakes), **Dungeon loot** and **Mobs** (how many may be
+around at once), each None, 25% to 300%. Ores include the mods' (IC2's copper, tin and uranium). The world keeps its
+amounts in `saves/<world>/data/eebalance-worldgen.dat`, so chunks made later match; at 100% a seed makes the same
+world as before. Worlds without the file get `worldgenOres`, `worldgenBlocks`, `worldgenStructures`, `worldgenLoot`
+and `worldgenMobs` from `eebalance.properties` (1 = normal), a server `worldgen-ores` and so on.
 
 ## Storage, stacking and sorting
 

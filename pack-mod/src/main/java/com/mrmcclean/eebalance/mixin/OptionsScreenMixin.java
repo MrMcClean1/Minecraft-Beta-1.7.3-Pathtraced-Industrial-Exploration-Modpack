@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(OptionsScreen.class)
 public abstract class OptionsScreenMixin extends Screen {
-    private static final int BUTTON_ID = 3101, BLOCK_HELPER_ID = 3102;
+    private static final int BUTTON_ID = 3101, BLOCK_HELPER_ID = 3102, PACK_ID = 3103;
     private static final String BLOCK_HELPER_SCREEN = "mcp.mobius.waila.gui.screens.config.ScreenConfig";
 
     @Inject(method = "init", at = @At("TAIL"))
@@ -24,6 +24,7 @@ public abstract class OptionsScreenMixin extends Screen {
     private void eebalance$addButton(CallbackInfo ci) {
         if (blockHelperScreen() != null)
             this.buttons.add(new ButtonWidget(BLOCK_HELPER_ID, this.width / 2 - 155, this.height / 6 + 72, 150, 20, "Block Helper..."));
+        this.buttons.add(new ButtonWidget(PACK_ID, this.width / 2 + 5, this.height / 6 + 72, 150, 20, "Pack Options..."));
         if (!EEBalance.eeInstalled()) return;
         ButtonWidget b = new ButtonWidget(BUTTON_ID, this.width / 2 + 5, this.height / 6 + 48, 150, 20, EEBalance.buttonText());
         if (this.minecraft.world != null && this.minecraft.world.isRemote) { b.active = false; b.text = "Equivalent Exchange: server's"; }
@@ -35,6 +36,10 @@ public abstract class OptionsScreenMixin extends Screen {
         if (button.active && button.id == BUTTON_ID) {
             EEBalance.cycle();
             button.text = EEBalance.buttonText();
+            ci.cancel();
+        }
+        if (button.active && button.id == PACK_ID) {
+            this.minecraft.setScreen(new com.mrmcclean.eebalance.PackOptionsScreen((Screen) this));
             ci.cancel();
         }
         if (button.active && button.id == BLOCK_HELPER_ID) {

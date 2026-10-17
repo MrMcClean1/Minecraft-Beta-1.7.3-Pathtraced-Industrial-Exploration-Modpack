@@ -81,24 +81,29 @@ public final class Extras {
     /** Every world tick (WorldExtrasMixin): a new world's chest, once, in its first half minute. */
     public static void worldTick(World w) {
         if (w.isRemote || w.dimension == null || w.dimension.id != 0) return;
-        boolean chosen = newWorldPreset > 0;
-        if (chosen ? PRESET_ITEMS[newWorldPreset].isEmpty() : !bonusChest) return;
         long t = w.getTime();
         if (t < 20 || t > 600 || done.containsKey(w)) return;
         done.put(w, true);
+        boolean chosen = newWorldPreset > 0;
+        boolean off = chosen ? PRESET_ITEMS[newWorldPreset].isEmpty() : !bonusChest;
         try {
-            List<ItemStack> items = parse(chosen ? PRESET_ITEMS[newWorldPreset] : bonusItems);
-            ChestBlockEntity supply = supplyChest(w);
-            if (supply != null) { // the Twilight Forest's chest is there already: one chest for both
-                int free = 0;
-                for (ItemStack s : items) {
-                    while (free < supply.size() && supply.getStack(free) != null) free++;
-                    if (free >= supply.size()) break;
-                    supply.setStack(free++, s);
+            List<ItemStack> items = off ? new ArrayList<>() : parse(chosen ? PRESET_ITEMS[newWorldPreset] : bonusItems);
+            int[] at = new int[3];
+            ChestBlockEntity supply = supplyChest(w, at);
+            if (supply != null) {
+                // The Twilight Forest's supply chest (its own golden apple and diamond tools) follows the pack's bonus
+                // chest setting: it holds the chosen items instead of its own, or is gone when the bonus chest is off.
+                for (int i = 0; i < supply.size(); i++) supply.setStack(i, null);
+                if (off) {
+                    w.setBlock(at[0], at[1], at[2], 0);
+                    EEBalance.LOG.info("Bonus chest off: the Twilight Forest's supply chest removed");
+                } else {
+                    fill(supply, 0, items);
+                    EEBalance.LOG.info("Bonus chest items put in the Twilight Forest's supply chest (instead of its own)");
                 }
-                EEBalance.LOG.info("Bonus chest items added to the Twilight Forest's supply chest");
                 return;
             }
+            if (off) return;
             int x = w.getProperties().getSpawnX() + 2, z = w.getProperties().getSpawnZ() + 2;
             w.getChunkSource().getChunk(x >> 4, z >> 4);
             int y = w.getTopSolidBlockY(x, z);
@@ -116,13 +121,13 @@ public final class Extras {
      * tools, flint and steel, obsidian and red mushrooms: what its portal and the trip need). It's there before the
      * world's first tick. Returns it when there is one, so the pack's items go in it instead of a second chest.
      */
-    private static ChestBlockEntity supplyChest(World w) {
+    private static ChestBlockEntity supplyChest(World w, int[] at) {
         int sx = w.getProperties().getSpawnX(), sz = w.getProperties().getSpawnZ();
         for (int x = sx - 9; x <= sx + 9; x++) for (int z = sz - 9; z <= sz + 9; z++) {
             for (int y = 40; y <= 127; y++) // (not just the surface: something may have been built over it)
                 if (w.getBlockId(x, y, z) == 54 && w.getBlockEntity(x, y, z) instanceof ChestBlockEntity c) {
                     for (int i = 0; i < c.size(); i++)
-                        if (c.getStack(i) != null && c.getStack(i).itemId == 322) return c; // its golden apple
+                        if (c.getStack(i) != null && c.getStack(i).itemId == 322) { at[0] = x; at[1] = y; at[2] = z; return c; } // its golden apple
                 }
         }
         return null;

@@ -37,6 +37,19 @@ Commands from EE Balance (type them in chat):
 - `/pt weather rain|clear`: start or stop the rain (ops)
 - `/pt go dx dz`: move that far and land on the top block there (ops)
 
+## Timber, shift-click and world amounts
+
+Also from EE Balance, written to `server.properties` on the first start:
+
+| Setting | What it does |
+|---|---|
+| `timber=true` | Chop a tree's bottom log and the whole tree falls. **On by default** |
+| `timber-mode=always` | The mode for players who haven't picked their own: `always`, or `sneaking`. Each player picks theirs with `/timber always` or `/timber sneak` (the pack's Options button sends it); kept in `timber-players.properties` |
+| `timber-vanilla-trees=true`, `timber-modded-trees=false` | Which trees fall: vanilla on, modded (rubber trees, skyroot...) off until you set it to `true` |
+| `timber-needs-axe=true` | Only with an axe or chainsaw |
+| `shift-click-chests=true` | Shift-click into modded chests and backpacks |
+| `worldgen-ores`, `worldgen-blocks`, `worldgen-structures`, `worldgen-loot`, `worldgen-mobs` | World amounts (1 = normal, 0 = none, 2 = twice as many) for a world that doesn't have its own yet (`<world>/data/eebalance-worldgen.dat`) |
+
 ## Optional features: anticheat, factions, essentials
 
 EE Balance adds three features, **off by default**. The first start writes their settings to `server.properties`

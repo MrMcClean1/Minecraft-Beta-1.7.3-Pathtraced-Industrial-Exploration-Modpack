@@ -130,6 +130,37 @@ Both pull requests are merged into `main`. **No GitHub release exists yet** (it 
   (`-Dbetapt.mpTwo` on an op, `-Dbetapt.mpSecond` on the other client, also an op): /tpahere, a stranger can't break
   blocks on faction land, a member can, no friendly fire, a stranger can hurt you. All pass.
 
+## Round: grass, under water, Timber, Pack Options, world amounts
+
+- **Grass sides looked Fast on Fancy (both tracers):** they were drawn with tile 3 only. Beta on Fancy draws tile 3,
+  then tile 38 over it in the biome's grass colour (alpha tested); on Fast only tile 3. The tracers now do the same
+  and follow Options > Graphics (OpenGL: uGrassOverlay; Vulkan: ChunkMesher marks grass sides, vkpath.comp's texel).
+  Pack test `grass` (shots on Fancy and Fast).
+- **Under water (Vulkan):** each chunk was meshed alone, so water had a face on every chunk border; under water that
+  face counted as a surface, reflected the world above and drew a hard line. The mesher now reads the blocks over
+  its edges from the neighbouring chunks (VkLive keeps them; a neighbour is meshed again when the shared edge
+  changes or it arrives). **OpenGL:** the water block your head is in counted as a surface (the ray started inside
+  it); still and flowing water count as one water. Both: Beta's blue fog under water (nearly all fog by 28 blocks),
+  and the water dims what you see. Pack test `underwater` (OpenGL here; the chunk border is a Vulkan fix: not seen).
+- **Timber:** see README, Pack Options. Leaves of the felled tree drop at once (no log within 4 blocks, Beta's decay
+  rule), so saplings come straight away; a tree beside it keeps its leaves. Planks aren't logs (Beta calls them
+  "wood"). Pack test `timber`: oak (5 logs, saplings, axe wear), sneaking, bare hands, IC2 rubber tree off then on.
+- **Shift-click into modded chests:** ScreenHandler's quickMove for chest-like screens (9+ plain slots, then yours).
+  Pack test `quickmove`.
+- **Mob volume:** World.playSound with a mob as the source is scaled. Pack test `mobvolume`.
+- **World amounts:** see README. Ores, dirt/gravel/clay, dungeons and lakes are made 0 to 3 times, through Beta's
+  generators, which IC2 uses too (copper, tin, uranium). Pack test `worldamounts` and `worldgenmods` (two new worlds
+  from one seed at none and at 100%: every ore, gravel and clay count goes to 0, IC2's included).
+- **The spawn chest with diamond tools:** the Twilight Forest's supply chest. It now follows the bonus chest setting:
+  your items instead of its own, or gone when the bonus chest is off.
+- **Settings file:** each start wrote the defaults over `eebalance.properties` before reading it (heldLight,
+  deathChest... reset themselves). Fixed.
+- **Every modded mob, traced:** pack test `mobs` makes all 63 (Aether, Mo' Creatures, Twilight Forest) and traces
+  them: drawn with their skins (OpenGL here).
+
+Not checked: Vulkan (the Beta PT Vulkan Check instance runs these parts too now), the Aether's and Twilight Forest's
+own dimensions' world generation, dungeon loot amounts in a real dungeon, Timber on a real server with two players.
+
 ## Checking this update on a real GPU (Vulkan)
 
 MultiMC has an instance **Beta PT Vulkan Check**: a fresh install of this version plus the pack test.

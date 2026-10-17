@@ -209,6 +209,14 @@ public final class PackTest {
             add(mc -> section("Sorting (Inventory Tweaks)"));
             add(Sorting::run);
         }
+        if (part("grass")) { add(mc -> section("Grass sides on Fancy and Fast")); add(Round3::grass); }
+        if (part("underwater")) { add(mc -> section("Under water")); add(Round3::underwater); }
+        if (part("timber")) { add(mc -> section("Timber (EE Balance)")); add(Round3::timber); }
+        if (part("quickmove")) { add(mc -> section("Shift-click into modded chests (EE Balance)")); add(Round3::quickMove); }
+        if (part("worldamounts")) { add(mc -> section("World amounts (EE Balance)")); add(Round3::worldAmounts); }
+        if (part("worldgenmods")) { add(mc -> section("World amounts reach every mod's world generation")); add(Round3::worldGenMods); }
+        if (part("mobvolume")) { add(mc -> section("Mob volume (EE Balance)")); add(Round3::mobVolume); }
+        if (part("mobs")) { add(mc -> section("Every modded mob, traced")); add(Round3::mobs); }
         for (Consumer<Minecraft> extra : Extra.STEPS) add(extra);
     }
 
