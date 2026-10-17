@@ -66,7 +66,8 @@ double-click, and `tools\install-betapt.bat` makes the zip to import in Prism La
 
 ### Keys
 
-Options, Video Settings, **Path Tracer...** has the path tracer's settings (presets Off, Beta, Faithful and
+Options, Video Settings, **Path Tracer...** has the path tracer's settings: **Quality** Very Low to Very High, or
+Auto, which picks the best that holds 60 fps on your PC; and the Style presets (Off, Beta, Faithful and
 Realistic). Block Helper uses F7 and F9, so in this pack F6 turns the path tracer on and off and F12 the denoiser;
 F4 steps through the presets. Block Helper's advanced-info key is left Alt (Ctrl is IndustrialCraft's suit key).
 Z sorts (Inventory Tweaks; Space + click moves every stack of that kind, Ctrl + click one item, and shift-click is

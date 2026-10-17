@@ -393,6 +393,49 @@ final class Round4 {
         } catch (Throwable ignored) {}
     }
 
+    /** The path tracer's Quality levels (Very Low .. Very High, Custom) and Auto, which picks one by the frame rate. */
+    static void quality(Minecraft mc) {
+        add(m -> {
+            try {
+                Class<?> q = Class.forName("com.mrmcclean.betapt.render.Quality");
+                Object pt = Class.forName("com.mrmcclean.betapt.render.PathTracer").getField("INSTANCE").get(null);
+                StringBuilder sb = new StringBuilder(); boolean ok = true;
+                for (Object lv : q.getEnumConstants()) {
+                    q.getMethod("apply", pt.getClass()).invoke(lv, pt);
+                    Object back = q.getMethod("of", pt.getClass()).invoke(null, pt);
+                    ok &= back == lv;
+                    sb.append(q.getField("label").get(lv)).append(back == lv ? " ok" : " -> " + back).append(", ");
+                }
+                pt.getClass().getField("bounces").setInt(pt, 3);
+                boolean custom = q.getMethod("of", pt.getClass()).invoke(null, pt) == null;
+                check(ok && custom, "Quality: each level sets and reads back (" + sb + "a setting changed by hand is Custom: " + custom + ")");
+                q.getMethod("startAuto", pt.getClass()).invoke(null, pt);
+            } catch (Throwable t) { PackTest.fail("Quality: " + t); }
+            waitTicks(20);
+        });
+        add(m -> {
+            try { m.setScreen((net.minecraft.client.gui.screen.Screen) Class.forName("com.mrmcclean.betapt.gui.PathTracerOptionsScreen").getConstructor(net.minecraft.client.gui.screen.Screen.class).newInstance((Object) null)); }
+            catch (Throwable t) { PackTest.fail("PathTracerOptionsScreen: " + t); }
+            waitTicks(10);
+        });
+        add(m -> NewMods.saveFrame(m, "screen-pathtracer"));
+        add(m -> {
+            try { m.setScreen((net.minecraft.client.gui.screen.Screen) Class.forName("com.mrmcclean.betapt.gui.EffectsScreen").getConstructor(net.minecraft.client.gui.screen.Screen.class).newInstance((Object) null)); }
+            catch (Throwable t) { PackTest.fail("EffectsScreen: " + t); }
+            waitTicks(10);
+        });
+        add(m -> NewMods.saveFrame(m, "screen-effects"));
+        add(m -> { m.setScreen(null); waitTicks(1200); }); // Auto: up to five levels of about 4 seconds each (slow here)
+        add(m -> {
+            try {
+                Class<?> q = Class.forName("com.mrmcclean.betapt.render.Quality");
+                boolean running = (Boolean) q.getMethod("autoRunning").invoke(null);
+                String res = (String) q.getMethod("lastResult").invoke(null);
+                check(!running && !res.isEmpty() && !res.equals("testing"), "Quality Auto picked a level by the frame rate (" + res + ")");
+            } catch (Throwable t) { PackTest.fail("Quality Auto: " + t); }
+        });
+    }
+
     static void deleteWorld(String name) { deleteTree(new java.io.File(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().toFile(), "saves/" + name)); }
 
     private static void deleteTree(java.io.File f) {
