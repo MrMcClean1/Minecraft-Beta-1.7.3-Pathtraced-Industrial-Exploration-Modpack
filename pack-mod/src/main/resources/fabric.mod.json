@@ -10,7 +10,8 @@
   "entrypoints": {
     "main": ["com.mrmcclean.eebalance.EEBalance"],
     "stationapi:event_bus": ["com.mrmcclean.eebalance.power.PowerListener"],
-    "alwaysmoreitems:plugin": ["com.mrmcclean.eebalance.ami.PackPlugin"]
+    "alwaysmoreitems:plugin": ["com.mrmcclean.eebalance.ami.PackPlugin"],
+    "spasm:transformer": ["com.mrmcclean.eebalance.FeatureCallTransformer"]
   },
   "mixins": ["eebalance.mixins.json", "eebalance.ami.mixins.json"],
   "depends": {

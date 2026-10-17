@@ -158,8 +158,19 @@ Both pull requests are merged into `main`. **No GitHub release exists yet** (it 
 - **Every modded mob, traced:** pack test `mobs` makes all 63 (Aether, Mo' Creatures, Twilight Forest) and traces
   them: drawn with their skins (OpenGL here).
 
-Not checked: Vulkan (the Beta PT Vulkan Check instance runs these parts too now), the Aether's and Twilight Forest's
-own dimensions' world generation, dungeon loot amounts in a real dungeon, Timber on a real server with two players.
+- **World amounts for the Aether and the Twilight Forest:** their features can't take mixins (the Twilight Forest's
+  classes appear only after Apron remaps them), so a SpASM class transformer (FeatureCallTransformer) points every
+  mod's call to a feature's generate at WorldGenHook, which sorts the feature by name (ores, other blocks,
+  structures; trees and the rest untouched). Pack test `worldamounts`: Aether ambrosium veins, the Twilight Forest's
+  stone circle, well and monolith (none: 0 blocks), and Beta's dungeons' loot (64 stacks, 128 at 200%, 0 at none).
+- **The Vulkan check's first run was chaos:** a part's own steps ran after all the later parts, so 63 modded mobs
+  (Valkyries, fire monsters...) were loose during the grass and water pictures, with arrows, fire and holes in the
+  platform, and some pictures were at dusk. Steps a part adds now run right after it, and each part starts on a clean
+  platform at midday (no leftover mobs, arrows, items or fire; holes filled). The first run's report and shots are
+  kept as report-first-run.txt and shots-first-run/ in that instance.
+
+Not checked: Vulkan pictures of this round (run Beta PT Vulkan Check again), the Aether's dungeon chests' loot, a
+real Aether or Twilight Forest world made at none, Timber on a real server with two players.
 
 ## Checking this update on a real GPU (Vulkan)
 
