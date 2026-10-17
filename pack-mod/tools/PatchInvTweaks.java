@@ -21,6 +21,10 @@ import java.util.zip.ZipOutputStream;
  * so its sorting works with the slots other mods add (see InvTweaksFix in EE Balance):
  *   ContainerManager's constructor ends with InvTweaksFix.fixSections(this)
  *   Obfuscation.isChestOrDispenser(screen) returns InvTweaksFix.chestOr(itsAnswer, screen)
+ *   ContainerManager's slot lookups (indexToSlot, getSlot) go through InvTweaksFix.slotAt(list, index), which gives
+ *   null for an index that isn't there: a shortcut that found no room (index -1) did nothing but print
+ *   "Failed to trigger shortcut: Index -1 out of bounds for length 9" in chat
+ * Run again on the pack's copy it adds only what isn't there yet.
  * Mixins can't do it: Apron loads classic mods where the mixin system doesn't see them.
  * Usage (ASM 9 on the classpath, e.g. the server's libraries):
  *   java -cp "server/libraries/*" pack-mod/tools/PatchInvTweaks.java InvTweaks-1.31_b173.zip InvTweaks-1.31-betapt.zip
@@ -34,7 +38,7 @@ public class PatchInvTweaks {
              ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(Path.of(args[1])))) {
             for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
                 byte[] data = in.readAllBytes();
-                if (e.getName().equals("net/invtweaks/library/ContainerManager.class")) { data = patch(data, "<init>", true); patched++; }
+                if (e.getName().equals("net/invtweaks/library/ContainerManager.class")) { data = safeSlots(patch(data, "<init>", true)); patched++; }
                 if (e.getName().equals("net/invtweaks/library/Obfuscation.class")) { data = patch(data, "isChestOrDispenser", false); patched++; }
                 ZipEntry o = new ZipEntry(e.getName());
                 o.setTime(e.getTime());
@@ -47,12 +51,33 @@ public class PatchInvTweaks {
         System.out.println("wrote " + args[1]);
     }
 
+    private static byte[] safeSlots(byte[] data) {
+        ClassNode cn = new ClassNode();
+        new ClassReader(data).accept(cn, 0);
+        int n = 0;
+        for (MethodNode m : cn.methods) {
+            if (!m.name.equals("indexToSlot") && !m.name.equals("getSlot")) continue;
+            for (AbstractInsnNode insn : m.instructions.toArray())
+                if (insn instanceof MethodInsnNode mi && mi.getOpcode() == Opcodes.INVOKEINTERFACE && mi.owner.equals("java/util/List") && mi.name.equals("get")) {
+                    m.instructions.set(insn, new MethodInsnNode(Opcodes.INVOKESTATIC, FIX, "slotAt", "(Ljava/util/List;I)Ljava/lang/Object;", false));
+                    n++;
+                }
+        }
+        if (n == 0) return data; // done already
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cn.accept(cw);
+        System.out.println("slot lookups made safe: " + n);
+        return cw.toByteArray();
+    }
+
     private static byte[] patch(byte[] data, String method, boolean constructor) {
         ClassNode cn = new ClassNode();
         new ClassReader(data).accept(cn, 0);
         int calls = 0;
         for (MethodNode m : cn.methods) {
             if (!m.name.equals(method)) continue;
+            for (AbstractInsnNode insn : m.instructions.toArray())
+                if (insn instanceof MethodInsnNode mi && mi.owner.equals(FIX)) return data; // the pack's copy: done already
             for (AbstractInsnNode insn : m.instructions.toArray()) {
                 InsnList call = new InsnList();
                 if (constructor && insn.getOpcode() == Opcodes.RETURN) {

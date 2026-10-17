@@ -96,6 +96,7 @@ final class Round4 {
             Map<String, Long> reached = (Map<String, Long>) goals.getMethod("reached", World.class, String.class).invoke(null, mc.world, mc.player.name);
             int diamonds = find("item.emerald") == null ? -1 : count(mc, find("item.emerald")[0]);
             check(reached.containsKey("quarry") && diamonds == 0, "Goals: having a quarry reached its goal, no reward with rewards off (" + diamonds + " diamonds)");
+            try { reached.remove("bronze"); } catch (UnsupportedOperationException ignored) {} // a world from an earlier run has it already
             mc.player.inventory.main[1] = new ItemStack(bronze, 1, 0);
             set("goalRewards", true);
             goals.getMethod("check", World.class, net.minecraft.entity.player.PlayerEntity.class).invoke(null, mc.world, mc.player);
@@ -171,11 +172,12 @@ final class Round4 {
         } catch (Throwable t) { PackTest.fail("Better World Options isn't there: " + t); return; }
         String only = System.getProperty("packtest.worldTypes");
         if (only != null) types.removeIf(t -> !java.util.Arrays.asList(only.split(",")).contains(t));
+        if (types.contains("Flat")) types.add("Superflat"); // Flat with Better World Options' Superflat switch on: left as it is
         note("world types: " + types);
         Class<?> g;
         try { g = Class.forName("com.mrmcclean.eebalance.WorldGenAmounts"); } catch (Throwable t) { PackTest.fail("no world amounts"); return; }
-        int[] ic2 = {-1, -1, -1};
-        String[] ic2Keys = {"blockOreCopper", "blockOreTin", "blockRubWood"};
+        int[] ic2 = {-1, -1, -1, -1};
+        String[] ic2Keys = {"blockOreCopper", "blockOreTin", "blockRubWood", "blockOreUran"};
         final Object st = storage;
         for (String type : types) {
             final int[][] c = new int[2][4]; // per amount: Beta's ores, IC2's ores, rubber wood, blocks under y 64
@@ -187,7 +189,8 @@ final class Round4 {
                 add(m -> {
                     deleteTree(new java.io.File(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().toFile(), "saves/" + world));
                     try {
-                        st.getClass().getMethod("setStringOptionValue", String.class, optionType, String.class).invoke(st, "WorldType", Enum.valueOf((Class) optionType, "GENERAL_OPTION"), type);
+                        st.getClass().getMethod("setStringOptionValue", String.class, optionType, String.class).invoke(st, "WorldType", Enum.valueOf((Class) optionType, "GENERAL_OPTION"), type.equals("Superflat") ? "Flat" : type);
+                        superflat(st, optionType, type.equals("Flat") || type.equals("Superflat") ? (Boolean) type.equals("Superflat") : null);
                         g.getField("pending").set(null, kk == 0 ? new float[]{1f, 1f, 1f, 1f, 1f} : new float[]{0f, 0f, 0f, 1f, 1f});
                     } catch (Throwable t) { note(type + ": " + t); }
                     m.startGame(world, world, 7317L);
@@ -197,23 +200,52 @@ final class Round4 {
                 add(m -> {
                     if (m.world == null || m.player == null) { note(type + ": the world didn't open"); return; }
                     opened[kk] = true;
-                    for (int i = 0; i < 3; i++) if (ic2[i] < 0) { // the block's number (StationAPI gives its item another)
+                    for (int i = 0; i < 4; i++) if (ic2[i] < 0) { // the block's number (StationAPI gives its item another)
                         ic2[i] = 0;
                         for (int id = 1; id < Block.BLOCKS.length; id++) if (Block.BLOCKS[id] != null && ("tile." + ic2Keys[i]).equals(Block.BLOCKS[id].getTranslationKey())) { ic2[i] = id; break; }
                     }
                     int px = (int) Math.floor(m.player.x) >> 4, pz = (int) Math.floor(m.player.z) >> 4;
-                    int R = type.equals("Skylands") ? 5 : 2; // islands are far apart: look wider
+                    int R = type.equals("Skylands") ? 5 : type.equals("Flat") ? 6 : 2; // islands are far apart, rubber trees few: look wider
                     for (int cx = px - R - 1; cx <= px + R + 1; cx++) for (int cz = pz - R - 1; cz <= pz + R + 1; cz++) m.world.getBlockId(cx * 16, 64, cz * 16);
                     for (int cx = px - R; cx <= px + R; cx++) for (int cz = pz - R; cz <= pz + R; cz++)
                         for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = 1; y < 128; y++) {
                             int id = m.world.getBlockId(cx * 16 + x, y, cz * 16 + z);
                             if (id == 0) continue;
                             if (id == 14 || id == 15 || id == 16 || id == 21 || id == 56 || id == 73) c[kk][0]++;
-                            else if (id == ic2[0] || id == ic2[1]) c[kk][1]++;
+                            else if (id == ic2[0] || id == ic2[1] || id == ic2[3]) c[kk][1]++;
                             else if (id == ic2[2]) c[kk][2]++;
                             if (y < 64) c[kk][3]++;
                             if (kk == 0) ids.merge(id, 1, Integer::sum);
                         }
+                    if (kk == 0 && type.equals("Flat")) { // IC2 makes few rubber trees (forests and swamps): grow some here the way it does
+                        int natural = c[0][2], planted = 0;
+                        try {
+                            Class<?> rt = null;
+                            for (String n : new String[]{"ic2.WorldGenRubTree", "net.minecraft.WorldGenRubTree"}) try { rt = Class.forName(n); break; } catch (Throwable ignored) {}
+                            Object tree = rt.getConstructor().newInstance();
+                            java.lang.reflect.Method gen = Class.forName("com.mrmcclean.eebalance.WorldGenHook").getMethod("generate", Object.class, World.class, java.util.Random.class, int.class, int.class, int.class);
+                            int sx = (int) Math.floor(m.player.x), sz = (int) Math.floor(m.player.z);
+                            for (int i = 0; i < 6; i++) gen.invoke(null, tree, m.world, new java.util.Random(77 + i), sx + 8, 12, sz + 8);
+                            for (int x = -24; x <= 40; x++) for (int z = -24; z <= 40; z++) for (int y = 40; y < 128; y++) if (m.world.getBlockId(sx + x, y, sz + z) == ic2[2]) planted++;
+                        } catch (Throwable t) { note("Flat rubber trees: " + t); }
+                        c[0][2] = Math.max(natural, planted);
+                        note("Flat: " + natural + " rubber wood grew by itself around spawn, " + planted + " after IC2's rubber tree generator ran at spawn");
+                    }
+                    if (kk == 0) { // each kind of ore on its own: Beta's coal, iron, gold, diamond, redstone, lapis; IC2's copper, tin, uranium
+                        int[] kinds = {16, 15, 14, 56, 73, 21, ic2[0], ic2[1], ic2[3]};
+                        String[] names = {"coal", "iron", "gold", "diamond", "redstone", "lapis", "copper", "tin", "uranium"};
+                        StringBuilder ores = new StringBuilder();
+                        int missing = 0;
+                        for (int i = 0; i < kinds.length; i++) {
+                            int n = ids.getOrDefault(kinds[i], 0) + (kinds[i] == 73 ? ids.getOrDefault(74, 0) : 0);
+                            ores.append(names[i]).append(' ').append(n).append(i < kinds.length - 1 ? ", " : "");
+                            if (n == 0) missing++;
+                        }
+                        final int miss = missing; final String oreText = ores.toString();
+                        boolean ground2 = c[0][3] > 20000 || type.equals("Skylands");
+                        if (ground2) check(miss == 0, type + ": every kind of ore is made (" + oreText + ")");
+                        else note(type + ": ores " + oreText);
+                    }
                     if (kk == 0) {
                         StringBuilder col = new StringBuilder();
                         ids.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(12).forEach(e -> col.append(e.getKey()).append('x').append(e.getValue()).append(' '));
@@ -227,15 +259,116 @@ final class Round4 {
                 note(type + ": normal amounts: " + c[0][0] + " of Beta's ores, " + c[0][1] + " IC2 ores, " + c[0][2] + " rubber wood; none: "
                         + c[1][0] + " / " + c[1][1] + " / " + c[1][2] + " (" + c[0][3] + " blocks under y 64)");
                 check(opened[0] && opened[1], type + ": opens");
+                if (type.equals("Superflat")) note("Superflat: Better World Options decorates it itself (no caves), EE Balance leaves it alone");
+                if (type.equals("Flat")) check(c[0][2] > 0, "Flat: the mods' trees grow (" + c[0][2] + " rubber wood around spawn)");
                 boolean ground = c[0][3] > 20000 || type.equals("Skylands") && c[0][2] + c[0][0] + c[0][1] > 0; // Skylands: islands above y 64
                 if (ground) check(c[0][0] > 0 && c[0][1] > 0, type + ": Beta's and IC2's ores are made (" + c[0][0] + ", " + c[0][1] + ")");
                 if (ground) check(c[1][0] == 0 && c[1][1] == 0, type + ": world amounts at none: no ores (" + c[1][0] + ", " + c[1][1] + ")");
             });
         }
         add(m -> {
-            try { st.getClass().getMethod("setStringOptionValue", String.class, optionType, String.class).invoke(st, "WorldType", Enum.valueOf((Class) optionType, "GENERAL_OPTION"), "Default"); g.getField("pending").set(null, null); }
+            try { st.getClass().getMethod("setStringOptionValue", String.class, optionType, String.class).invoke(st, "WorldType", Enum.valueOf((Class) optionType, "GENERAL_OPTION"), "Default"); g.getField("pending").set(null, null);
+                  superflat(st, optionType, null); }
             catch (Throwable ignored) {}
         });
+    }
+
+    /** Breaking IC2's ores (copper, tin, uranium) sent out purple particles: the missing texture. Each one's particle sprite. */
+    static void breakParticles(Minecraft mc) {
+        add(m -> {
+            String[] keys = {"tile.blockOreCopper", "tile.blockOreTin", "tile.blockOreUran", "tile.stone"};
+            int x = PackTest.platX + 2, y = PackTest.PLAT_Y + 1, z = PackTest.platZ + 2;
+            for (String k : keys) {
+                int id = 0;
+                for (int i = 1; i < Block.BLOCKS.length; i++) if (Block.BLOCKS[i] != null && k.equals(Block.BLOCKS[i].getTranslationKey())) { id = i; break; }
+                if (id == 0) { note(k + ": not there"); continue; }
+                m.world.setBlock(x, y, z, id);
+                String sprite = "?";
+                try {
+                    net.minecraft.client.particle.BlockParticle bp = new net.minecraft.client.particle.BlockParticle(m.world, x + 0.5, y + 0.5, z + 0.5, 0, 0, 0, Block.BLOCKS[id], 0, 0);
+                    bp.color(x, y, z); // where StationAPI swapped in the block model's sprite
+                    for (Class<?> c = bp.getClass(); c != null && sprite.equals("?"); c = c.getSuperclass())
+                        for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                            if (!f.getType().getSimpleName().equals("ArsenicDiggingParticle")) continue;
+                            f.setAccessible(true);
+                            Object adp = f.get(bp);
+                            java.lang.reflect.Field tf = adp.getClass().getDeclaredField("texture");
+                            tf.setAccessible(true);
+                            Object spr = tf.get(adp);
+                            Object contents = spr.getClass().getMethod("getContents").invoke(spr);
+                            sprite = String.valueOf(contents.getClass().getMethod("getId").invoke(contents));
+                        }
+                } catch (Throwable t) { sprite = t.toString(); }
+                check(!sprite.contains("missingno") && !sprite.equals("?") && !sprite.contains("Exception") && !sprite.contains("Error"), "Breaking " + Block.BLOCKS[id].getTranslatedName() + ": its particles use " + sprite);
+            }
+            m.world.setBlock(x, y, z, 0);
+        });
+        add(m -> { // the game atlas as the GPU has it, and which texture Beta binds for block bits
+            try {
+                var atlas = net.modificationstation.stationapi.api.client.StationRenderAPI.getBakedModelManager().getAtlas(net.modificationstation.stationapi.api.client.texture.atlas.Atlases.GAME_ATLAS_TEXTURE);
+                java.nio.file.Path dir = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("packtest");
+                atlas.save(atlas.getId(), dir);
+                var spr = atlas.getSprite(net.modificationstation.stationapi.api.util.Identifier.of("mod_IC2:block/__IC2sprites__block_0.png_2_0"));
+                note("game atlas " + atlas.getWidth() + "x" + atlas.getHeight() + " gl " + atlas.getGlId() + "; /terrain.png gl " + m.textureManager.getTextureId("/terrain.png")
+                        + "; copper sprite at " + spr.getX() + "," + spr.getY() + " uv " + spr.getMinU() + "," + spr.getMinV() + " " + spr.getContents().getId());
+            } catch (Throwable t) { note("atlas: " + t); }
+        });
+        // what you see: copper ore in front of you, its bits flying while a screenshot is taken
+        for (String vk : new String[]{"tile.blockOreCopper", "tile.oreCoal"}) add(m -> {
+            int id = 0;
+            for (int i = 1; i < Block.BLOCKS.length; i++) if (Block.BLOCKS[i] != null && vk.equals(Block.BLOCKS[i].getTranslationKey())) { id = i; break; }
+            if (id == 0) return;
+            int x = (int) Math.floor(m.player.x), y = (int) Math.floor(m.player.boundingBox.minY) + 1, z = (int) Math.floor(m.player.z) + 2;
+            m.world.setBlock(x, y, z, id);
+            // hitting it: the bits go into Beta's own list (drawn from the game's atlas), not Forge's list for blocks
+            // with their own texture sheet (drawn with that sheet bound: the missing texture, purple)
+            try {
+                java.util.List<?>[] lists = null;
+                for (java.lang.reflect.Field f : m.particleManager.getClass().getDeclaredFields())
+                    if (f.getType() == java.util.List[].class) { f.setAccessible(true); lists = (java.util.List<?>[]) f.get(m.particleManager); }
+                int before = lists[1].size();
+                for (int k = 0; k < 5; k++) m.particleManager.addBlockBreakingParticles(x, y, z, 2);
+                int after = lists[1].size();
+                Object last = lists[1].get(after - 1);
+                StringBuilder sb = new StringBuilder(last.getClass().getSimpleName());
+                for (Class<?> c = last.getClass(); c != null; c = c.getSuperclass())
+                    for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                        f.setAccessible(true);
+                        Object v = java.lang.reflect.Modifier.isStatic(f.getModifiers()) ? null : f.get(last);
+                        if (v == null) continue;
+                        if (f.getType().getSimpleName().equals("ArsenicDiggingParticle")) {
+                            java.lang.reflect.Field tf = v.getClass().getDeclaredField("texture"); tf.setAccessible(true);
+                            Object spr = tf.get(v);
+                            sb.append(" sprite=").append(spr);
+                        } else if (f.getType() == int.class || f.getType() == float.class) sb.append(' ').append(f.getName()).append('=').append(v);
+                    }
+                note(vk + " bit: " + sb);
+                int b2 = lists[1].size();
+                m.particleManager.addBlockBreakParticles(x, y, z, id, 0);
+                check(lists[1].size() - b2 == 64, "Breaking " + vk + ": its 64 bits are drawn with the game's atlas (" + (lists[1].size() - b2) + " of 64)");
+                check(after - before == 5, "Hitting " + vk + ": its 5 bits are drawn with the game's atlas, as other blocks' (" + (after - before) + " of 5)");
+            } catch (Throwable t) { PackTest.fail("particle lists: " + t); }
+            m.player.setPositionAndAngles(x + 0.5, m.player.y, z - 1.5, 0f, 0f);
+            waitTicks(10);
+            Input.request("shot particles-" + vk.substring(5));
+            java.util.Random r = new java.util.Random(1);
+            for (int t = 0; t < 80 && Input.pending(); t++) {
+                for (int k = 0; k < 6; k++) m.particleManager.addBlockBreakingParticles(x, y, z, 2); // hitting it, as Beta does
+                if (t % 10 == 0) m.particleManager.addBlockBreakParticles(x, y, z, id, 0); // and breaking it
+                waitTicks(1);
+            }
+            m.world.setBlock(x, y, z, 0);
+        });
+    }
+
+    /** Better World Options' Superflat switch (Flat worlds only; null: no such option, for the other world types). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void superflat(Object st, Class<?> optionType, Boolean on) {
+        try {
+            Object wt = Enum.valueOf((Class) optionType, "WORLD_TYPE_OPTION");
+            if (on != null) st.getClass().getMethod("setBooleanOptionValue", String.class, optionType, boolean.class).invoke(st, "Superflat", wt, on);
+            else ((java.util.Map<String, ?>) st.getClass().getMethod("getOptionsMap", optionType).invoke(st, wt)).remove("Superflat");
+        } catch (Throwable ignored) {}
     }
 
     private static void deleteTree(java.io.File f) {

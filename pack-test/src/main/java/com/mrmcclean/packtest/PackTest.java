@@ -223,6 +223,7 @@ public final class PackTest {
         if (part("underwater")) { add(mc -> section("Under water")); add(Round3::underwater); }
         if (part("timber")) { add(mc -> section("Timber (EE Balance)")); add(Round3::timber); }
         if (part("quickmove")) { add(mc -> section("Shift-click into modded chests (EE Balance)")); add(Round3::quickMove); }
+        if (part("shiftclick")) { add(mc -> section("Shift-click in Beta's chest, furnace and crafting table")); add(Round3::shiftClickVanilla); } if (part("invtweaksroom")) { add(mc -> section("Inventory Tweaks with no room")); add(Round3::invTweaksNoRoom); }
         if (part("worldamounts")) { add(mc -> section("World amounts (EE Balance)")); add(Round3::worldAmounts); }
         if (part("itemlist")) add(mc -> { // every block and item with its number and name: packtest/items.txt
             StringBuilder b = new StringBuilder();
@@ -236,6 +237,7 @@ public final class PackTest {
         if (part("worldgenmods")) { add(mc -> section("World amounts reach every mod's world generation")); add(Round3::worldGenMods); }
         if (part("worldtypes")) { add(mc -> section("Every world type (Better World Options)")); add(Round4::worldTypes); }
         if (part("screens")) { add(mc -> section("Screens")); add(Round4::screens); }
+        if (part("particles2")) { add(mc -> section("Block break particles (IC2 ores)")); add(Round4::breakParticles); }
         if (part("endgame")) { add(mc -> section("End game options (EE Balance)")); add(Round4::endGame); }
         if (part("mobvolume")) { add(mc -> section("Mob volume (EE Balance)")); add(Round3::mobVolume); }
         if (part("mobs")) { add(mc -> section("Every modded mob, traced")); add(Round3::mobs); }

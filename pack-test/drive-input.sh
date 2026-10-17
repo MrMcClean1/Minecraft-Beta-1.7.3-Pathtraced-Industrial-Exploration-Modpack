@@ -13,6 +13,8 @@ while pgrep -f "knot.KnotClien[t]" >/dev/null; do
     case "$what" in
       key) xdotool keydown "$a"; sleep 0.3; xdotool keyup "$a" ;;
       click) xdotool mousemove --window "$W" "$b" "$c"; sleep 0.2; xdotool mousedown "$a"; sleep 0.3; xdotool mouseup "$a" ;;
+      shiftclick) xdotool mousemove --window "$W" "$b" "$c"; sleep 0.2; xdotool keydown shift; sleep 0.2; xdotool mousedown "$a"; sleep 0.3; xdotool mouseup "$a"; sleep 0.2; xdotool keyup shift ;;
+      keyclick) read -r what k a b c < "$REQ"; xdotool mousemove --window "$W" "$b" "$c"; sleep 0.2; xdotool keydown "$k"; sleep 0.2; xdotool mousedown "$a"; sleep 0.3; xdotool mouseup "$a"; sleep 0.2; xdotool keyup "$k" ;;
       shot) [ -n "$SHOTS" ] && import -window "$W" "$SHOTS/$a.png" ;;
     esac
     echo "$(date +%T) $what $a $b $c (window $W)"

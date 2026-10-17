@@ -44,6 +44,20 @@ final class Input {
         request("click " + button + " " + px + " " + py);
     }
 
+    /** Shift held down while the left button clicks a slot of the open screen (screen height h in gui pixels). */
+    static void shiftClickSlot(Minecraft mc, Slot slot, int h) {
+        ScreenScaler s = new ScreenScaler(mc.options, mc.displayWidth, mc.displayHeight);
+        int left = (s.getScaledWidth() - 176) / 2, top = (s.getScaledHeight() - h) / 2;
+        request("shiftclick 1 " + (left + slot.x + 8) * s.scaleFactor + " " + (top + slot.y + 8) * s.scaleFactor);
+    }
+
+    /** A key held down while the left button clicks a slot of the open screen (screen height h in gui pixels). */
+    static void keyClickSlot(Minecraft mc, String key, Slot slot, int h) {
+        ScreenScaler s = new ScreenScaler(mc.options, mc.displayWidth, mc.displayHeight);
+        int left = (s.getScaledWidth() - 176) / 2, top = (s.getScaledHeight() - h) / 2;
+        request("keyclick " + key + " 1 " + (left + slot.x + 8) * s.scaleFactor + " " + (top + slot.y + 8) * s.scaleFactor);
+    }
+
     private static int intField(Object o, String name, int fallback) {
         for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass())
             try { var f = c.getDeclaredField(name); f.setAccessible(true); return f.getInt(o); } catch (Throwable ignored) {}
