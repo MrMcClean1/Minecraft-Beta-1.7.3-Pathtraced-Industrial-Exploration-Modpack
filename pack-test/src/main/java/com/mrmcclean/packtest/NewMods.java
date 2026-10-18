@@ -306,6 +306,34 @@ final class NewMods {
         add(m -> { tracer(false); tracerView(null); after.accept(m); });
     }
 
+    /** Every BuildCraft pipe block in two rows, drawn by Beta and by the path tracer (packtest/shots/pipes-*.png). */
+    static void pipes(Minecraft mc) {
+        add(m -> {
+            java.util.List<Integer> ids = new java.util.ArrayList<>();
+            for (int id = 97; id < net.minecraft.block.Block.BLOCKS.length; id++) {
+                net.minecraft.block.Block b = net.minecraft.block.Block.BLOCKS[id];
+                if (b != null && b.getClass().getName().contains("Pipe") && !b.getClass().getName().contains("Mining")) ids.add(id);
+            }
+            int x = PackTest.platX, y = PackTest.PLAT_Y, z = PackTest.platZ;
+            for (int dx = -12; dx <= 12; dx++) for (int dz = 0; dz <= 8; dz++) {
+                m.world.setBlockWithoutNotifyingNeighbors(x + dx, y, z + dz, 1, 0);
+                for (int dy = 1; dy <= 5; dy++) PackTest.clear(m.world, x + dx, y + dy, z + dz);
+            }
+            StringBuilder sb = new StringBuilder();
+            for (int k = 0; k < ids.size(); k++) {
+                int px = x - 12 + (k % 13) * 2, pz = z + 3 + (k / 13) * 2;
+                m.world.setBlockWithoutNotifyingNeighbors(px, y + 1, pz, ids.get(k), 0);
+                sb.append(' ').append(ids.get(k)).append('=').append(net.minecraft.block.Block.BLOCKS[ids.get(k)].getClass().getSimpleName());
+            }
+            note(ids.size() + " pipe blocks:" + sb);
+            waitTicks(10);
+        });
+        java.util.function.Consumer<Minecraft> view = m -> { m.setScreen(null); m.player.setPositionAndAngles(PackTest.platX + 0.5, PackTest.PLAT_Y + 4.0, PackTest.platZ - 1.5, 0, 38); };
+        for (int i = 0; i < 10; i++) add(m -> { view.accept(m); waitTicks(2); });
+        add(m -> { view.accept(m); saveFrame(m, "pipes-beta"); });
+        tracedShots("pipes", 25, view, m -> check(true, "pipe blocks drawn (packtest/shots/pipes-*.png)"));
+    }
+
     /** Lava seen from the side: a still pool with flowing lava steps down from it, drawn from beside (packtest/shots/lavaside-*.png). */
     static void lavaSide(Minecraft mc) {
         int x = PackTest.platX, y = PackTest.PLAT_Y, z = PackTest.platZ;
