@@ -70,8 +70,8 @@ Options, Video Settings, **Path Tracer...** has the path tracer's settings: **Qu
 Auto, which picks the best that holds 60 fps on your PC; and the Style presets (Off, Beta, Faithful and
 Realistic). Block Helper uses F7 and F9, so in this pack F6 turns the path tracer on and off and F12 the denoiser;
 F4 steps through the presets. Block Helper's advanced-info key is left Alt (Ctrl is IndustrialCraft's suit key).
-Z sorts (Inventory Tweaks; Space + click moves every stack of that kind, Ctrl + click one item, and shift-click is
-Beta's own: into or out of the chest, furnace or crafting table), J is Mo' Creatures' horse key (H is IndustrialCraft's hover mode) and Page Down the debug
+K shows your goals. Z sorts (Inventory Tweaks; Space + click moves every stack of that kind, Ctrl + click one item, and shift-click
+moves a stack into or out of any chest or machine), J is Mo' Creatures' horse key (H is IndustrialCraft's hover mode) and Page Down the debug
 graph (Ctrl is the suit key). F3 shows BetterF3's debug screen. R shows a recipe and U its uses (Always More Items,
 in inventory screens); Equivalent Exchange's Release Charge is N and IndustrialCraft's Laser Mode L, so no two controls
 share a key. Rei's Minimap: M menu, Y zoom, X large map, C waypoint. All of them can be changed in Options, Controls
@@ -121,9 +121,9 @@ Options > **Pack Options...** (EE Balance). Saved in `.minecraft/config/eebalanc
 | **Timber** (`timber=true`) | Chop a tree's bottom log and the whole trunk comes down, and its leaves drop at once (saplings and apples as usual). Leaves of a tree beside it stay. On by default |
 | **Timber: Always / Only sneaking** (`timberMode`) | Fell trees every time, or only while you sneak (standing, a log breaks as usual) |
 | **Vanilla trees** (`timberVanillaTrees`) | Oak, birch and spruce. On by default |
-| **Modded trees** (`timberModdedTrees`) | IC2's rubber trees, the Aether's skyroot and other mods' logs. **Off by default**: switch it on here |
+| **Modded trees...** (`timberModdedTrees`) | IC2's rubber trees, the Aether's skyroot and other mods' logs. **Off by default**: switch it on here. Then each kind on its own: IndustrialCraft rubber trees (`timberIc2Trees`), Aether trees (`timberAetherTrees`), other mods' trees (`timberOtherTrees`), all on, and Twilight Forest trees (`timberTwilightTrees`, **off**: its trees are Beta logs, so this switch covers every tree in that dimension and keeps its giants standing) |
 | **Needs an axe** (`timberNeedsAxe`) | Only with an axe (chainsaws and modded axes count). The axe wears one point per log |
-| **Shift-click chests** (`shiftClickChests`) | Shift-click moves stacks between your inventory and modded chests and backpacks too (Beta only does its own chest) |
+| **Shift-click chests** (`shiftClickChests`) | Shift-click works in every inventory screen: Iron Chests, backpacks, dispensers, Aether, BuildCraft, IndustrialCraft and Equivalent Exchange machines. From your inventory a stack goes into the block (a furnace's or machine's: what smelts into the top slot, fuel into the fuel slot); from the block back into your inventory |
 | **Mob volume** (`mobVolume`) | 100%, 75%, 50%, 25% or off, for every sound a mob makes. Yours alone, on servers too |
 
 On a server, the server's settings decide Timber and shift-click (below); your **Always / Only sneaking** choice is
@@ -164,7 +164,7 @@ op types `/endgame reload`). Each is on its own:
 | Option (single player / server) | What it does | Default |
 |---|---|---|
 | **Boss trophies** (`bossTrophies` / `boss-trophies`) | The Aether's bosses drop a trophy: bronze (the Slider), silver (the Valkyrie Queen), gold (the Sun Spirit). The quarry and Dark Matter need a bronze one, the nuclear reactor, reactor chamber and mass fabricator a silver one, the quantum suit and Dark Matter armour a gold one, in your inventory while you craft (one is used up) | Off |
-| **Goals** (`goals`) | A checklist of big steps across the mods (a macerator, a quarry, an MFE, a reactor, UU-Matter, quantum armour, Dark Matter, Zanite, each Aether boss). On a server everyone is told when someone reaches one (`goals-announce`); `/goals` and `/goals top` list them | On |
+| **Goals** (`goals`) | A checklist of big steps across the mods (a macerator, a quarry, an MFE, a reactor, UU-Matter, quantum armour, Dark Matter, Zanite, each Aether boss). On a server everyone is told when someone reaches one (`goals-announce`); `/goals` and `/goals top` list them. **K** opens your goals (on a server it asks with `/goals`) | On |
 | **Goal rewards** (`goalRewards` / `goal-rewards`) | Each goal also gives a few items (diamonds, circuits, UU-Matter...) | Off |
 | **Twilight treasure** (`twilightTreasure` / `twilight-treasure`) | Hollow hills' chests get more and better loot by the hill's size (up to diamond blocks and Dark Matter) | On |
 | **This world's amounts...** | The world amounts of the world you're in, for chunks made from now on; Preset: normal, plenty, scarce or hardcore (half the ores and loot, more mobs) | |
@@ -287,6 +287,8 @@ don't stop you joining a server; their items just don't exist there.
 - The Twilight Forest is the heaviest place for the path tracer: its canopies are almost all leaves. The pack gives
   it its own path tracer settings, Render scale 65% with Leaves: Fancy (top button of the Path Tracer menu, while
   you're there); everywhere else starts at 75%. If it's still slow, Leaves: Fast helps most there.
+- If the game closes by itself, the reason is in `.minecraft/crash-reports` (and `logs/latest.log`): Beta only
+  printed it to a console nobody keeps. Please attach that file to an Issue.
 - Developed and tested on one PC (AMD RX 7900 XT, Windows). NVIDIA and Intel cards should work but haven't been
   tried; please report how it runs in the Issues.
 - EE Balance also carries the pack's fixes, so keep it installed on clients and servers: BuildCraft crashed when

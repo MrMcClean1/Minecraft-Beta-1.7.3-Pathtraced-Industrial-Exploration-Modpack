@@ -39,6 +39,17 @@ final class Round3 {
             else f.set(null, v);
         } catch (Throwable t) { note("Timber." + field + ": " + t); }
     }
+    private static Object kind(String name) {
+        try { return Enum.valueOf((Class) Class.forName("com.mrmcclean.eebalance.Timber$Kind"), name); } catch (Throwable t) { return null; }
+    }
+    private static String kinds(List<String> logs) {
+        StringBuilder b = new StringBuilder();
+        for (String l : logs) {
+            int id = Integer.parseInt(l.substring(0, l.indexOf(' ')));
+            try { b.append(id).append('=').append(timber().getMethod("kindOf", Block.class).invoke(null, Block.BLOCKS[id])).append(' '); } catch (Throwable ignored) {}
+        }
+        return b.toString().trim();
+    }
     private static Object get(String field) { try { return timber().getField(field).get(null); } catch (Throwable t) { return null; } }
 
     // ------------------------------------------------------------------ grass
@@ -193,7 +204,15 @@ final class Round3 {
             check(count(m.world, tx, y, tz, 0, rw) == 4, "Timber, modded trees off (the default): one rubber wood broke");
             drops(m.world, tx, tz, 12);
             set("modded", true);
-            withAxe.accept(() -> m.interactionManager.breakBlock(tx, y + 1, tz, 1));
+            Object ic2 = kind("IC2");
+            try { // modded trees on, IC2's rubber trees off (Pack Options > Modded trees...): one log at a time
+                note("Timber kinds of each log: " + kinds(logs));
+                ic2.getClass().getField("on").setBoolean(ic2, false);
+                withAxe.accept(() -> m.interactionManager.breakBlock(tx, y + 1, tz, 1));
+                check(count(m.world, tx, y, tz, 0, rw) == 3, "Timber, modded trees on but IndustrialCraft's rubber trees off: one rubber wood broke");
+                ic2.getClass().getField("on").setBoolean(ic2, true);
+            } catch (Throwable t) { PackTest.fail("Timber's kinds of modded tree: " + t); }
+            withAxe.accept(() -> m.interactionManager.breakBlock(tx, y + 2, tz, 1));
             check(count(m.world, tx, y, tz, 0, rw) == 0, "Timber, modded trees on: the rest of the rubber tree came down");
             waitTicks(20);
         });
@@ -284,6 +303,10 @@ final class Round3 {
                 for (Object o : h.slots) { Slot s = (Slot) o; if (s.hasStack() && s.getStack().itemId == net.minecraft.item.Item.STICK.id) elsewhere += s.getStack().count; }
                 if (kk == 0 && m.world.getBlockEntity(where[0], where[1], where[2]) instanceof ChestBlockEntity ch && h == m.player.playerScreenHandler) // the screen closed: look in the chest
                     for (int q = 0; q < ch.size(); q++) if (ch.getStack(q) != null) elsewhere += ch.getStack(q).count;
+                if (kk == 1 && m.world.getBlockEntity(where[0], where[1], where[2]) instanceof net.minecraft.block.entity.FurnaceBlockEntity fu) {
+                    if (h == m.player.playerScreenHandler) for (int q = 0; q < fu.size(); q++) if (fu.getStack(q) != null) elsewhere += fu.getStack(q).count;
+                    check(fu.getStack(1) != null && fu.getStack(1).itemId == net.minecraft.item.Item.STICK.id, "Shift-click in Beta's furnace: sticks (fuel) went into its fuel slot");
+                }
                 elsewhere -= inHotbar;
                 NewMods.saveFrame(m, "shiftclick-" + kinds[kk].replace(' ', '-'));
                 check(inHotbar == 0 && elsewhere == 20, "Shift-click in Beta's " + kinds[kk] + ": the 20 items in your hotbar moved (" + inHotbar + " left in the slot, " + elsewhere + " moved)");
