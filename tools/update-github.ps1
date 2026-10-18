@@ -24,7 +24,7 @@ foreach ($dir in "betapt", "modpack-repo") {
     git -C $path push origin main
     if ($LASTEXITCODE -ne 0) { throw "git push failed in $path" }
     $tag = git -C $path describe --tags --abbrev=0   # the newest release tag, which publish-github.bat needs (older tags already on GitHub are left alone)
-    git -C $path push origin $tag
+    git -C $path push -f origin $tag
     if ($LASTEXITCODE -ne 0) { throw "git push --tags failed in $path" }
 }
 
