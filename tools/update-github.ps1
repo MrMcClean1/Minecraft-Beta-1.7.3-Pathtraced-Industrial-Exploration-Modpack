@@ -23,6 +23,8 @@ foreach ($dir in "betapt", "modpack-repo") {
     Get-ChildItem "$path\.git" -Filter *.lock -Recurse -ErrorAction SilentlyContinue | Remove-Item -Force
     git -C $path push origin main
     if ($LASTEXITCODE -ne 0) { throw "git push failed in $path" }
+    git -C $path push origin --tags   # release tags (v1.0.0...), which publish-github.bat needs
+    if ($LASTEXITCODE -ne 0) { throw "git push --tags failed in $path" }
 }
 
 # 2. Repo descriptions
