@@ -14,5 +14,6 @@ public class WorldExtrasMixin {
     private void eebalance$bonusChest(CallbackInfo ci) {
         Extras.worldTick((World) (Object) this);
         com.mrmcclean.eebalance.endgame.Goals.tick((World) (Object) this);
+        com.mrmcclean.eebalance.server.SleepVote.tick((World) (Object) this);
     }
 }

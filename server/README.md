@@ -67,6 +67,7 @@ EE Balance adds three features, **off by default**. The first start writes their
 | `anticheat=true` | Watches for speed, timer, reach, click-rate and fast-break hacks. 10 points kicks; `anticheat-kicks-before-tempban` kicks in a day (default 3) earns a ban of `anticheat-tempban-minutes` (60). `anticheat-permanent-ban=true` bans on the server's own ban list after `anticheat-tempbans-before-ban` temporary bans (3). Ops aren't checked unless `anticheat-check-ops=true` |
 | `factions=true` | Land claims (`factions-claims-per-member`, 8 chunks), build/use protection, `factions-friendly-fire`, `factions-protect-use`, `factions-protect-from-explosions`, `factions-homes` |
 | `essentials=true` | `essentials-max-homes` (3), `essentials-teleport-delay` (3 s), `essentials-tpa-timeout` (60 s), `essentials-motd` |
+| `sleep-vote=true` (default) | `sleep-vote-percent` (75): the night is skipped once that share of the players in the world are in bed |
 
 Commands (all players unless marked):
 - `/anticheat status [player]`, `unban <player>`, `reset <player>` (ops). Flags go to `server.log` and to ops online;

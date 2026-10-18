@@ -17,6 +17,7 @@ public final class ServerFeatures {
             AntiCheat.load(server);
             Factions.load(server);
             Essentials.load(server);
+            SleepVote.load();
             EndGameCommands.start(server);
         }
         boolean slow = lastTick != 0 && now - lastTick > 200_000_000L; // a tick took a fifth of a second or more
