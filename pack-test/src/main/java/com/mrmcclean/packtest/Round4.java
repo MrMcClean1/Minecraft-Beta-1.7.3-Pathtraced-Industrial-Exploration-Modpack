@@ -45,6 +45,23 @@ final class Round4 {
         int bronze = trophy(0), silver = trophy(1), gold = trophy(2);
         check(bronze > 0 && silver > 0 && gold > 0, "End game: the three boss trophies are items (" + bronze + ", " + silver + ", " + gold + ")");
         if (quarry == null) { PackTest.fail("no BuildCraft quarry"); return; }
+        try { // every goal names items that exist, and rewards that exist
+            java.util.List<?> all = (java.util.List<?>) Class.forName("com.mrmcclean.eebalance.endgame.Goals").getField("ALL").get(null);
+            java.util.List<String> bad = new java.util.ArrayList<>();
+            java.util.Map<String, Integer> stages = new java.util.TreeMap<>();
+            for (Object g : all) {
+                String id = (String) g.getClass().getMethod("id").invoke(g);
+                stages.merge((String) g.getClass().getMethod("stage").invoke(g), 1, Integer::sum);
+                boolean any = false;
+                for (String k : (String[]) g.getClass().getMethod("items").invoke(g)) if (find(k) != null) any = true;
+                if (!any) bad.add(id + " (its items)");
+                for (String r : ((String) g.getClass().getMethod("reward").invoke(g)).split(",")) {
+                    String k = r.substring(0, r.lastIndexOf(':')).trim();
+                    if (find(k) == null) bad.add(id + " (reward " + k + ")");
+                }
+            }
+            check(bad.isEmpty(), "Goals: all " + all.size() + " name items and rewards that exist " + stages + (bad.isEmpty() ? "" : ", not: " + bad));
+        } catch (Throwable t) { PackTest.fail("Goals list: " + t); }
 
         // 1. boss trophies: a quarry (from a test recipe: one dirt) needs a bronze trophy, and uses it up
         List<Object> recipes = CraftingRecipeManager.getInstance().getRecipes();

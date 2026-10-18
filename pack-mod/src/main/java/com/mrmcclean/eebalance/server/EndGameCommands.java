@@ -6,6 +6,7 @@ import com.mrmcclean.eebalance.endgame.Goals;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.server.MinecraftServer;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -41,8 +42,21 @@ public final class EndGameCommands {
                     return;
                 }
                 Map<String, Long> mine = Goals.reached(p.world, p.name);
-                Chat.send(p, "§6Your goals: " + mine.size() + " of " + Goals.ALL.size() + " §7(/goals top: everyone)");
-                for (Goals.Goal g : Goals.ALL) Chat.send(p, (mine.containsKey(g.id()) ? " §a+ " : " §7- ") + g.title());
+                boolean all = a.length >= 2 && a[1].equalsIgnoreCase("all");
+                StringBuilder per = new StringBuilder();
+                for (String st : Goals.STAGES) {
+                    int have = 0, of = 0;
+                    for (Goals.Goal g : Goals.ALL) if (g.stage().equals(st)) { of++; if (mine.containsKey(g.id())) have++; }
+                    per.append(per.length() == 0 ? "" : ", ").append(st.toLowerCase()).append(' ').append(have).append('/').append(of);
+                }
+                Chat.send(p, "§6Your goals: " + mine.size() + " of " + Goals.ALL.size() + " §7(" + per + ")");
+                if (all) for (Goals.Goal g : Goals.ALL) Chat.send(p, (mine.containsKey(g.id()) ? " §a+ " : " §7- ") + g.title());
+                else {
+                    List<Goals.Goal> nx = Goals.next(mine, 4);
+                    if (nx.isEmpty()) Chat.send(p, " §aAll done!");
+                    else { Chat.send(p, "§7Next:"); for (Goals.Goal g : nx) Chat.send(p, " §f- " + g.title() + " §8(" + g.stage().toLowerCase() + ")"); }
+                    Chat.send(p, "§7/goals all: the whole list. /goals top: everyone");
+                }
             }
             case "endgame" -> {
                 if (a.length >= 2 && a[1].equalsIgnoreCase("reload")) {
