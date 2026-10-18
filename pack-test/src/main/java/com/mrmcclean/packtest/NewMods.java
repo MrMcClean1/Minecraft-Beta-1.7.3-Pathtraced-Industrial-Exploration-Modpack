@@ -306,6 +306,29 @@ final class NewMods {
         add(m -> { tracer(false); tracerView(null); after.accept(m); });
     }
 
+    /** Lava seen from the side: a still pool with flowing lava steps down from it, drawn from beside (packtest/shots/lavaside-*.png). */
+    static void lavaSide(Minecraft mc) {
+        int x = PackTest.platX, y = PackTest.PLAT_Y, z = PackTest.platZ;
+        add(m -> {
+            for (int dx = -4; dx <= 4; dx++) for (int dz = 0; dz <= 9; dz++) for (int dy = 1; dy <= 6; dy++) PackTest.clear(m.world, x + dx, y + dy, z + dz);
+            for (int dx = -4; dx <= 4; dx++) for (int dz = 0; dz <= 9; dz++) m.world.setBlockWithoutNotifyingNeighbors(x + dx, y, z + dz, 1, 0);
+            for (int dx = -1; dx <= 1; dx++) for (int dy = 1; dy <= 3; dy++) m.world.setBlockWithoutNotifyingNeighbors(x + dx, y + dy, z + 7, 1, 0); // back wall
+            for (int dx = -4; dx <= -2; dx++) for (int dz = 1; dz <= 4; dz++) m.world.setBlockWithoutNotifyingNeighbors(x + dx, y, z + dz, 2, 0); // grass, leaves and a cobweb for texture packs
+            for (int dy = 1; dy <= 2; dy++) { m.world.setBlockWithoutNotifyingNeighbors(x - 3, y + dy, z + 2, 18, 0); }
+            m.world.setBlockWithoutNotifyingNeighbors(x - 2, y + 1, z + 4, 4, 0); m.world.setBlockWithoutNotifyingNeighbors(x - 4, y + 1, z + 4, 30, 0);
+            m.world.setBlockWithoutNotifyingNeighbors(x, y + 3, z + 5, 11, 0);                     // a still source up high
+            for (int s = 0; s < 3; s++) m.world.setBlockWithoutNotifyingNeighbors(x, y + 2 - s, z + 5 - 0, 10, 1 + s); // flowing lava stepping down its side
+            m.world.setBlockWithoutNotifyingNeighbors(x + 1, y + 1, z + 4, 10, 2);
+            m.world.setBlockWithoutNotifyingNeighbors(x - 1, y + 1, z + 4, 11, 0);
+            for (int id : new int[]{8, 9, 10, 11}) { StringBuilder sb = new StringBuilder(); for (int f = 0; f < 6; f++) sb.append(net.minecraft.block.Block.BLOCKS[id].getTexture(f, 0)).append(' '); note("block " + id + " face textures (bottom top N S W E): " + sb); }
+            note("lava ids placed: still 11 flowing 10 (" + PackTest.name(11, 0) + ", " + PackTest.name(10, 0) + ")");
+        });
+        java.util.function.Consumer<Minecraft> side = m -> { m.setScreen(null); m.player.setPositionAndAngles(x + 2.5, y + 2.4, z + 0.5, 20, 20); };
+        for (int i = 0; i < 10; i++) add(m -> { side.accept(m); waitTicks(2); });
+        add(m -> { side.accept(m); saveFrame(m, "lavaside-beta"); });
+        tracedShots("lavaside", 25, side, m -> check(true, "lava drawn from the side (packtest/shots/lavaside-*.png)"));
+    }
+
     /**
      * BuildCraft's oil as a column standing in water and as a pool, drawn by Beta and by the path tracer
      * (packtest/shots/oil-beta.png and oil-traced.png): issue #3, a black column with light lines in the traced view.
