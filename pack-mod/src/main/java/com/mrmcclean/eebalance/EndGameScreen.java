@@ -59,7 +59,7 @@ public class EndGameScreen extends Screen {
             case REWARDS -> EndGame.goalRewards = !EndGame.goalRewards;
             case LIST -> {
                 if (remote()) { this.minecraft.player.sendChatMessage("/goals"); this.minecraft.setScreen(null); return; }
-                showGoals = !showGoals;
+                this.minecraft.setScreen(new com.mrmcclean.eebalance.endgame.GoalsScreen(this)); return;
             }
             case AMOUNTS -> {
                 if (remote()) { this.minecraft.player.sendChatMessage("/worldamounts"); this.minecraft.setScreen(null); return; }

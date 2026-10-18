@@ -30,6 +30,34 @@ public final class Timber {
 
     public enum Mode { ALWAYS, SNEAKING }
 
+    /** Modded trees by where they come from, each switched on its own (Options > Pack Options > Modded trees...). */
+    public enum Kind {
+        IC2("IndustrialCraft rubber trees", "timberIc2Trees", true), AETHER("Aether trees", "timberAetherTrees", true),
+        TWILIGHT("Twilight Forest trees", "timberTwilightTrees", false), OTHER("Other mods' trees", "timberOtherTrees", true);
+        public final String label, key;
+        public final boolean byDefault;
+        public boolean on;
+        Kind(String label, String key, boolean byDefault) { this.label = label; this.key = key; this.byDefault = byDefault; this.on = byDefault; }
+    }
+
+    /** In the Twilight Forest's dimension (its trees are Beta's logs, so they're told apart by where they stand). */
+    public static boolean inTwilight(World world) {
+        try { return world.dimension != null && world.dimension.getClass().getName().toLowerCase(Locale.ROOT).contains("twilight"); } catch (Throwable t) { return false; }
+    }
+
+    /** Which mod a log block comes from: its class's jar or package. */
+    public static Kind kindOf(Block b) {
+        String where = b.getClass().getName().toLowerCase(Locale.ROOT);
+        try {
+            var cs = b.getClass().getProtectionDomain().getCodeSource();
+            if (cs != null && cs.getLocation() != null) where += " " + cs.getLocation().getPath().toLowerCase(Locale.ROOT);
+        } catch (Throwable ignored) {}
+        if (where.contains("industrialcraft") || where.startsWith("ic2.")) return Kind.IC2;
+        if (where.contains("aether")) return Kind.AETHER;
+        if (where.contains("twilight") || b.getClass().getSimpleName().startsWith("BlockTF")) return Kind.TWILIGHT;
+        return Kind.OTHER;
+    }
+
     public static boolean enabled = true, vanilla = true, modded = true, needsAxe = true, shiftClickChests = true;
     public static Mode mode = Mode.ALWAYS;
     /** Single player and client only: how loud mobs are (0 to 1), from the same Options screen (MobVolumeMixin). */
@@ -54,6 +82,7 @@ public final class Timber {
         mode = "sneaking".equalsIgnoreCase(p.getProperty(key("timberMode"), "always").trim()) ? Mode.SNEAKING : Mode.ALWAYS;
         vanilla = bool(p, key("timberVanillaTrees"), true);
         modded = bool(p, key("timberModdedTrees"), false); // modded trees: switched on in the settings
+        for (Kind k : Kind.values()) k.on = bool(p, key(k.key), k.byDefault); // and then each kind of them (the Twilight Forest's giants stand unless switched on)
         needsAxe = bool(p, key("timberNeedsAxe"), true);
         shiftClickChests = bool(p, key("shiftClickChests"), true);
         try { mobVolume = Math.max(0f, Math.min(1f, Float.parseFloat(p.getProperty("mobVolume", "1").trim()))); } catch (NumberFormatException e) { mobVolume = 1f; }
@@ -63,6 +92,8 @@ public final class Timber {
                         + "# who haven't picked their own with /timber always or /timber sneak (the pack's Options button does it for them):\n"
                         + "# always, or sneaking. Vanilla and modded trees on their own; timber-needs-axe: only with an axe or chainsaw.\n"
                         + "timber=true\ntimber-mode=always\ntimber-vanilla-trees=true\ntimber-modded-trees=false\ntimber-needs-axe=true\n"
+                        + "# with modded trees on, each kind on its own (true or false)\n"
+                        + "timber-ic2-trees=true\ntimber-aether-trees=true\ntimber-twilight-trees=false\ntimber-other-trees=true\n"
                         + "# shift-click moves items between your inventory and modded chests and backpacks too (true or false)\n"
                         + "shift-click-chests=true\n", java.nio.file.StandardOpenOption.APPEND);
             } catch (Exception ignored) {}
@@ -81,6 +112,8 @@ public final class Timber {
                 + "# while you sneak). Vanilla and modded trees can be switched on their own; timberNeedsAxe: only with an axe or chainsaw.\n"
                 + "timber=" + enabled + "\ntimberMode=" + mode.name().toLowerCase(Locale.ROOT) + "\ntimberVanillaTrees=" + vanilla
                 + "\ntimberModdedTrees=" + modded + "\ntimberNeedsAxe=" + needsAxe + "\n"
+                + "# with modded trees on, each kind on its own: IndustrialCraft's rubber trees, the Aether's, the Twilight Forest's, other mods'\n"
+                + "timberIc2Trees=" + Kind.IC2.on + "\ntimberAetherTrees=" + Kind.AETHER.on + "\ntimberTwilightTrees=" + Kind.TWILIGHT.on + "\ntimberOtherTrees=" + Kind.OTHER.on + "\n"
                 + "# shift-click moves items between your inventory and modded chests and backpacks too (Beta does its own chest)\n"
                 + "shiftClickChests=" + shiftClickChests + "\n"
                 + "# how loud mobs are, 0 (silent) to 1 (as loud as Beta makes them); also in Options > Pack Options\n"
@@ -105,7 +138,8 @@ public final class Timber {
         String name = b.getTranslationKey();
         if (name == null) return false;
         name = name.toLowerCase(Locale.ROOT);
-        if (!(name.contains("log") || name.contains("wood") || name.contains("trunk"))) return false;
+        String cls = b.getClass().getSimpleName().toLowerCase(Locale.ROOT);
+        if (!(name.contains("log") || name.contains("wood") || name.contains("trunk") || cls.contains("log"))) return false;
         for (String n : NOT_LOGS) if (name.contains(n)) return false;
         return true;
     }
@@ -131,7 +165,10 @@ public final class Timber {
         if (!enabled || world == null || player == null || world.isRemote) return;
         if (!isLog(id)) return;
         boolean isVanilla = id == Block.LOG.id;
-        if (isVanilla ? !vanilla : !modded) return;
+        // the Twilight Forest builds its trees from Beta's own logs: in its dimension its switch decides too
+        boolean allowed = inTwilight(world) ? Kind.TWILIGHT.on && (isVanilla ? vanilla : modded)
+                : isVanilla ? vanilla : modded && kindOf(Block.BLOCKS[id]).on;
+        if (!allowed) return;
         if (modeFor(player) == Mode.SNEAKING && !player.isSneaking()) return;
         if (needsAxe && !axe(player.getHand())) return;
 

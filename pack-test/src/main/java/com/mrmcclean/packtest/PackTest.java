@@ -244,6 +244,11 @@ public final class PackTest {
         if (part("particles2")) { add(mc -> section("Block break particles (IC2 ores)")); add(Round4::breakParticles); }
         if (part("quality")) { add(mc -> section("Path tracer quality levels")); add(Round4::quality); }
         if (part("endgame")) { add(mc -> section("End game options (EE Balance)")); add(Round4::endGame); }
+        if (part("shiftall")) { add(mc -> section("Shift-click in every inventory screen")); add(Containers::shiftAll); }
+        if (part("facing")) { add(mc -> section("Which way blocks face when placed")); add(Containers::facing); }
+        if (part("rowfacing")) { add(mc -> section("Placed blocks, looked at")); add(Containers::rowFacing); }
+        if (part("goalskey")) { add(mc -> section("The Goals key")); add(Trees::goalsKey); }
+        if (part("rubberchop")) { add(mc -> section("Chopping a rubber tree by hand")); add(Trees::rubberChop); }
         if (part("mobvolume")) { add(mc -> section("Mob volume (EE Balance)")); add(Round3::mobVolume); }
         if (part("mobs")) { add(mc -> section("Every modded mob, traced")); add(Round3::mobs); }
         for (Consumer<Minecraft> extra : Extra.STEPS) add(extra);
