@@ -306,3 +306,5 @@ don't stop you joining a server; their items just don't exist there.
 
 Every mod is the work of its authors and keeps its own licence: see [CREDITS.md](CREDITS.md). This repo's own
 files (scripts, setup) are MIT. Not affiliated with Mojang or Microsoft.
+
+**Optional Alpha 1.1.2_01 look:** build the texture pack with `build-alpha-pack.bat` from the BetaPT mod's repository (`scripts/alpha-pack`), then pick it under Mods and Texture Packs. See that README.
