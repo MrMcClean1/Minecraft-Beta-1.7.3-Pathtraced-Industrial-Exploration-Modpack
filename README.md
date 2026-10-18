@@ -308,3 +308,5 @@ Every mod is the work of its authors and keeps its own licence: see [CREDITS.md]
 files (scripts, setup) are MIT. Not affiliated with Mojang or Microsoft.
 
 **Optional Alpha 1.1.2_01 look:** build the texture pack with `build-alpha-pack.bat` from the BetaPT mod's repository (`scripts/alpha-pack`), then pick it under Mods and Texture Packs. See that README.
+
+**Diamond pipes** now keep a filtered item on the side it is filtered for (the port also sent it out every unfiltered side). **Sort buttons** (Inventory Tweaks) can be moved: right-click and drag one, shift + right-click puts them back; the spot is saved per screen in `config/betapt-sort-buttons.properties`.
