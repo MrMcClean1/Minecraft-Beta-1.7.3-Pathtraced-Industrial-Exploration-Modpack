@@ -108,6 +108,17 @@ final class Round4 {
             check(!was[2], "Goal rewards are off by default");
             set("goals", true); set("goalRewards", false);
             for (int i = 0; i < mc.player.inventory.main.length; i++) mc.player.inventory.main[i] = null;
+            goals.getMethod("check", World.class, net.minecraft.entity.player.PlayerEntity.class).invoke(null, mc.world, mc.player); // the join catch-up runs here, with nothing carried
+            { // catch-up: an iron pickaxe carried at join counts as already done, with its earlier steps, and no reward
+                int[] ip = find("item.pickaxeIron");
+                mc.player.inventory.main[5] = new ItemStack(ip[0], 1, 0);
+                java.lang.reflect.Method cu = goals.getDeclaredMethod("catchUp", World.class, net.minecraft.entity.player.PlayerEntity.class, Map.class);
+                cu.setAccessible(true);
+                Map<String, Long> fresh = new java.util.LinkedHashMap<>();
+                int n = (Integer) cu.invoke(null, mc.world, mc.player, fresh);
+                check(n >= 4 && fresh.containsKey("table") && fresh.containsKey("iron") && fresh.containsKey("stonepick") && fresh.containsKey("ironpick"), "Goals: an iron pickaxe carried at join ticks off its earlier steps too (" + n + " found)");
+                mc.player.inventory.main[5] = null;
+            }
             mc.player.inventory.main[0] = new ItemStack(quarry[0], 1, Math.max(0, quarry[1]));
             goals.getMethod("check", World.class, net.minecraft.entity.player.PlayerEntity.class).invoke(null, mc.world, mc.player);
             Map<String, Long> reached = (Map<String, Long>) goals.getMethod("reached", World.class, String.class).invoke(null, mc.world, mc.player.name);

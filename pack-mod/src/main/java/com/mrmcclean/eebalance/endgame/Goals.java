@@ -1,7 +1,9 @@
 package com.mrmcclean.eebalance.endgame;
 
 import com.mrmcclean.eebalance.WorldGenAmounts;
+import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
@@ -10,8 +12,10 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
@@ -86,9 +90,66 @@ public final class Goals {
         for (Object o : world.players) if (o instanceof PlayerEntity p) check(world, p);
     }
 
+    /** Earlier goals a later one means you did: a stone pickaxe means a crafting table, and so on. */
+    private static final String[][] IMPLIES = {
+            {"ironpick", "iron", "stonepick", "table"}, {"stonepick", "table"}, {"iron", "table"},
+            {"bronzetools", "copper"}, {"elecfurnace", "circuit", "generator"}, {"macerator", "generator"}, {"batbox", "circuit"},
+            {"mfe", "batbox", "circuit"}, {"drill", "circuit"}, {"pipes", "table"}, {"engine", "pipes"},
+            {"quarry", "engine"}, {"reactor", "circuit"}, {"massfab", "circuit"}, {"uu", "massfab"},
+            {"quantum", "circuit"}, {"darktools", "darkmatter"}, {"darkarmor", "darkmatter"}};
+
+    private static final WeakHashMap<Object, Set<String>> caughtUp = new WeakHashMap<>();
+
+    /**
+     * Once per player each time they join: goals already done before are marked quietly, with no reward and no
+     * announcement. Looks at what they carry, what is in the chests and machines loaded around (every block entity
+     * in the loaded chunks), the machines and engines standing in the world, and the earlier steps those imply.
+     * Returns how many it found.
+     */
+    static int catchUp(World world, PlayerEntity p, Map<String, Long> mine) {
+        Set<Integer> blocks = new HashSet<>();
+        List<ItemStack> stacks = new ArrayList<>();
+        for (ItemStack s : p.inventory.main) if (s != null) stacks.add(s);
+        for (ItemStack s : p.inventory.armor) if (s != null) stacks.add(s);
+        try {
+            for (Object o : new ArrayList<>(world.blockEntities)) {
+                if (!(o instanceof BlockEntity be)) continue;
+                try { blocks.add(world.getBlockId(be.x, be.y, be.z)); } catch (Throwable ignored) {}
+                if (be instanceof Inventory inv) for (int i = 0; i < inv.size(); i++) { ItemStack s = inv.getStack(i); if (s != null) stacks.add(s); }
+            }
+        } catch (Throwable ignored) {}
+        int found = 0;
+        for (Goal g : ALL) {
+            if (mine.containsKey(g.id())) continue;
+            boolean ok = false;
+            for (String k : g.items()) {
+                int[] it = EndGame.find(k);
+                if (it == null) continue;
+                if (blocks.contains(it[0])) ok = true;
+                for (ItemStack s : stacks) if (EndGame.matches(s, it)) { ok = true; break; }
+                if (ok) break;
+            }
+            if (ok) { mine.put(g.id(), world.getTime()); found++; }
+        }
+        boolean more = true;
+        while (more) {
+            more = false;
+            for (String[] im : IMPLIES) {
+                if (!mine.containsKey(im[0])) continue;
+                for (int i = 1; i < im.length; i++) if (!mine.containsKey(im[i])) { mine.put(im[i], world.getTime()); found++; more = true; }
+            }
+        }
+        if (found > 0) save(world);
+        return found;
+    }
+
     public static void check(World world, PlayerEntity p) {
         Map<String, Map<String, Long>> done = done(world);
         Map<String, Long> mine = done.computeIfAbsent(p.name.toLowerCase(Locale.ROOT), k -> new LinkedHashMap<>());
+        if (caughtUp.computeIfAbsent(world, k -> new HashSet<>()).add(p.name.toLowerCase(Locale.ROOT))) {
+            int n = catchUp(world, p, mine);
+            if (n > 0) EndGame.tell.accept(p, "§6Goals: " + n + " you had already done " + (n == 1 ? "is" : "are") + " ticked off §8(K: your goals)");
+        }
         for (Goal g : ALL) {
             if (mine.containsKey(g.id()) || !has(p, g)) continue;
             mine.put(g.id(), world.getTime());
