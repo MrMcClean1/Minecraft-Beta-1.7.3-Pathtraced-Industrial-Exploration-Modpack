@@ -307,6 +307,36 @@ final class NewMods {
     }
 
     /** Every BuildCraft pipe block in two rows, drawn by Beta and by the path tracer (packtest/shots/pipes-*.png). */
+    /** A diamond pipe with dirt filtered to one side must send dirt only there, and other items to the unfiltered sides. */
+    static void diamondRoute(Minecraft mc) {
+        add(m -> {
+            int found = -1;
+            for (int id = 97; id < net.minecraft.block.Block.BLOCKS.length; id++) {
+                net.minecraft.block.Block b = net.minecraft.block.Block.BLOCKS[id];
+                if (b != null && b.getClass().getSimpleName().equals("DiamondPipeBlock")) { found = id; break; }
+            }
+            int x = PackTest.platX, y = PackTest.PLAT_Y + 1, z = PackTest.platZ + 3;
+            if (found < 0) { check(false, "diamond pipe block exists"); return; }
+            m.world.setBlockWithoutNotifyingNeighbors(x, y, z, found, 0);
+            net.minecraft.block.entity.BlockEntity be = m.world.getBlockEntity(x, y, z);
+            try {
+                Class<?> c = be.getClass();
+                net.minecraft.item.ItemStack[] f = (net.minecraft.item.ItemStack[]) c.getField("filterInventory").get(be);
+                java.util.function.Function<net.minecraft.item.ItemStack, String> routes = st -> {
+                    try { return String.valueOf(c.getMethod("getItemRoutes", net.minecraft.item.ItemStack.class).invoke(be, st)); }
+                    catch (Exception e) { return "error " + e; }
+                };
+                String before = routes.apply(new net.minecraft.item.ItemStack(3, 1, 0));
+                f[27] = new net.minecraft.item.ItemStack(3, 1, 0); // blue side
+                c.getMethod("filterChanged").invoke(be);
+                String dirt = routes.apply(new net.minecraft.item.ItemStack(3, 1, 0)), cobble = routes.apply(new net.minecraft.item.ItemStack(4, 1, 0));
+                note("no filter: " + before + "  dirt filtered to blue: dirt -> " + dirt + ", cobble -> " + cobble);
+                check(dirt.replace(" ", "").equals("[SOUTH]") || dirt.contains("south") && !dirt.contains(","), "dirt only goes to the side filtered for it (" + dirt + ")");
+                check(!cobble.toLowerCase().contains("south") && cobble.contains(","), "other items go to the unfiltered sides (" + cobble + ")");
+            } catch (Throwable t) { check(false, "diamond route test: " + t); }
+        });
+    }
+
     static void pipes(Minecraft mc) {
         add(m -> {
             java.util.List<Integer> ids = new java.util.ArrayList<>();
