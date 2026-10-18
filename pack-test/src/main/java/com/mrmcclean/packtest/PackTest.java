@@ -248,6 +248,7 @@ public final class PackTest {
         if (part("facing")) { add(mc -> section("Which way blocks face when placed")); add(Containers::facing); }
         if (part("rowfacing")) { add(mc -> section("Placed blocks, looked at")); add(Containers::rowFacing); }
         if (part("goalskey")) { add(mc -> section("The Goals key")); add(Trees::goalsKey); }
+        if (part("pipes")) { add(mc -> section("BuildCraft pipes")); NewMods.pipes(null); }
         if (part("lavaside")) { add(mc -> section("Lava from the side")); NewMods.lavaSide(null); }
         if (part("rubberchop")) { add(mc -> section("Chopping a rubber tree by hand")); add(Trees::rubberChop); }
         if (part("mobvolume")) { add(mc -> section("Mob volume (EE Balance)")); add(Round3::mobVolume); }
