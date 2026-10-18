@@ -33,7 +33,7 @@ public class GoalsScreen extends Screen {
     @Override
     public void render(int mouseX, int mouseY, float delta) {
         this.renderBackground();
-        this.drawCenteredTextWithShadow(this.textRenderer, "Your goals", this.width / 2, 12, 0xFFFFFF);
+        this.drawCenteredTextWithShadow(this.textRenderer, "Your goals", this.width / 2, 8, 0xFFFFFF);
         if (this.minecraft.world == null || this.minecraft.player == null) { super.render(mouseX, mouseY, delta); return; }
         if (!EndGame.goals) {
             this.drawCenteredTextWithShadow(this.textRenderer, "Goals are off (Options > Pack Options > End game).", this.width / 2, 40, 0xA0A0A0);
@@ -41,22 +41,38 @@ public class GoalsScreen extends Screen {
             return;
         }
         Map<String, Long> mine = Goals.reached(this.minecraft.world, this.minecraft.player.name);
-        int y = 30, done = 0;
-        int step = Math.max(9, Math.min(14, (this.height - 70) / Math.max(1, Goals.ALL.size())));
-        for (Goals.Goal g : Goals.ALL) {
-            boolean have = mine.containsKey(g.id());
-            if (have) done++;
-            String left = (have ? "§a✔ " : "§7- ") + g.title();
-            String right = EndGame.goalRewards ? Goals.rewardText(g) : "";
-            int x0 = this.width / 2 - 170;
-            this.drawTextWithShadow(this.textRenderer, left, x0, y, 0xFFFFFF);
-            if (!right.isEmpty()) {
-                while (this.textRenderer.getWidth(right) > 140 && right.length() > 4) right = right.substring(0, right.length() - 2);
-                this.drawTextWithShadow(this.textRenderer, "§8" + right, this.width / 2 + 200 - this.textRenderer.getWidth(right) - 30, y, 0xFFFFFF);
+        // three columns, early, mid and late game, in the order to do them; hover a goal for its reward
+        int cols = Goals.STAGES.length, colW = Math.min(150, (this.width - 20) / cols), x0 = this.width / 2 - colW * cols / 2;
+        int top = 26, step = 10;
+        Goals.Goal hover = null;
+        java.util.List<Goals.Goal> next = Goals.next(mine, 1);
+        for (int c = 0; c < cols; c++) {
+            String st = Goals.STAGES[c];
+            int have = 0, of = 0;
+            for (Goals.Goal g : Goals.ALL) if (g.stage().equals(st)) { of++; if (mine.containsKey(g.id())) have++; }
+            int x = x0 + c * colW, y = top;
+            this.drawTextWithShadow(this.textRenderer, "\u00a7e" + st + " game \u00a77" + have + "/" + of, x, y, 0xFFFFFF);
+            y += step + 3;
+            for (Goals.Goal g : Goals.ALL) {
+                if (!g.stage().equals(st)) continue;
+                boolean done = mine.containsKey(g.id());
+                boolean isNext = !next.isEmpty() && next.get(0) == g;
+                String t = (done ? "\u00a7a+ " : isNext ? "\u00a7f> " : "\u00a77- ") + g.title();
+                while (this.textRenderer.getWidth(t) > colW - 4 && t.length() > 6) t = t.substring(0, t.length() - 1);
+                this.drawTextWithShadow(this.textRenderer, t, x, y, 0xFFFFFF);
+                if (mouseX >= x && mouseX < x + colW - 4 && mouseY >= y - 1 && mouseY < y + step - 1) hover = g;
+                y += step;
             }
-            y += step;
         }
-        this.drawCenteredTextWithShadow(this.textRenderer, done + " of " + Goals.ALL.size() + " reached", this.width / 2, y + 4, 0xFFFF80);
+        int bottom = this.height - 44;
+        String nx = next.isEmpty() ? "\u00a7aEvery goal reached!" : "\u00a77Next: \u00a7f" + next.get(0).title();
+        this.drawCenteredTextWithShadow(this.textRenderer, nx, this.width / 2, bottom, 0xFFFFFF);
         super.render(mouseX, mouseY, delta);
+        if (hover != null) {
+            String tip = hover.title() + (EndGame.goalRewards ? "  \u00a76Reward: " + Goals.rewardText(hover) : "");
+            int w = this.textRenderer.getWidth(tip), tx = Math.min(mouseX + 8, this.width - w - 4), ty = mouseY - 12;
+            this.fillGradient(tx - 3, ty - 3, tx + w + 3, ty + 11, 0xF0100010, 0xF0100010);
+            this.drawTextWithShadow(this.textRenderer, tip, tx, ty, 0xFFFFFF);
+        }
     }
 }

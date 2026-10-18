@@ -23,24 +23,59 @@ import java.util.WeakHashMap;
 public final class Goals {
     private Goals() {}
 
-    public record Goal(String id, String title, String[] items, String reward) {}
+    /** stage: "Early", "Mid" or "Late" (the list is in the order to do them: /goals and the K screen suggest the next). */
+    public record Goal(String id, String title, String[] items, String reward, String stage) {}
 
-    /** Any one of the items reaches the goal. Rewards: item name:count, by English name. */
+    private static Goal early(String id, String title, String items, String reward) { return new Goal(id, title, items.split(" "), reward, "Early"); }
+    private static Goal mid(String id, String title, String items, String reward) { return new Goal(id, title, items.split(" "), reward, "Mid"); }
+    private static Goal late(String id, String title, String items, String reward) { return new Goal(id, title, items.split(" "), reward, "Late"); }
+
+    public static final String[] STAGES = {"Early", "Mid", "Late"};
+
+    /** Any one of the items reaches the goal. Rewards: item name:count, by English name (Beta calls diamonds "emerald"). */
     public static final List<Goal> ALL = List.of(
-            new Goal("macerator", "Industrial start: a Macerator", new String[]{"blockMacerator"}, "itemCable:16,item.redstone:16"),
-            new Goal("quarry", "Dig without digging: a Quarry", new String[]{"tile.buildcraft.quarry"}, "item.emerald:2"),
-            new Goal("mfe", "Store power: an MFE", new String[]{"blockMFE"}, "item.itemPartCircuitAdv:2"),
-            new Goal("reactor", "Nuclear power: a Nuclear Reactor", new String[]{"blockNuclearReactor"}, "item.itemReactorPlating:4,item.emerald:4"),
-            new Goal("massfab", "Matter from energy: a Mass Fabricator", new String[]{"blockMatter"}, "item.itemMatter:8"),
-            new Goal("uu", "First UU-Matter", new String[]{"item.itemMatter"}, "item.emerald:4"),
-            new Goal("quantum", "Quantum suit (any piece)", new String[]{"item.itemArmorQuantumHelmet", "item.itemArmorQuantumChestplate", "item.itemArmorQuantumLegs", "item.itemArmorQuantumBoots"}, "tile.blockDiamond:2"),
-            new Goal("darkmatter", "Dark Matter", new String[]{"item.darkMatter"}, "item.emerald:4"),
-            new Goal("darktools", "Dark Matter tools", new String[]{"item.darkPickaxe", "item.darkHammer", "item.darkAxe"}, "item.darkMatter:2"),
-            new Goal("darkarmor", "Dark Matter armour (any piece)", new String[]{"item.darkMatterHelmet", "item.darkMatterArmor", "item.darkMatterGreaves", "item.darkMatterBoots"}, "tile.blockDiamond:2"),
-            new Goal("aether", "Into the Aether: Zanite", new String[]{"item.aether.zanite"}, "item.appleGold:2"),
-            new Goal("bronze", "Beat the Slider (Bronze Boss Trophy)", new String[]{"item.eebalance.bronze_trophy"}, "item.emerald:3"),
-            new Goal("silver", "Beat the Valkyrie Queen (Silver Boss Trophy)", new String[]{"item.eebalance.silver_trophy"}, "item.emerald:6"),
-            new Goal("gold", "Beat the Sun Spirit (Gold Boss Trophy)", new String[]{"item.eebalance.gold_trophy"}, "tile.blockDiamond:3"));
+            // early: the first days, then IndustrialCraft's first steps
+            early("table", "A crafting table", "tile.workbench", "tile.torch:8"),
+            early("stonepick", "Stone tools: a stone pickaxe", "item.pickaxeStone", "tile.torch:8"),
+            early("iron", "Smelt iron: an iron ingot", "item.ingotIron", "item.coal:8"),
+            early("ironpick", "Iron tools: an iron pickaxe", "item.pickaxeIron", "item.bread:4"),
+            early("resin", "Tap a rubber tree: Sticky Resin", "item.itemHarz", "item.itemRubber:4"),
+            early("copper", "Copper or tin from their ores", "item.itemIngotCopper item.itemIngotTin", "item.ingotIron:4"),
+            early("diamond", "Diamonds", "item.emerald", "item.ingotIron:8"),
+            early("ironchest", "More room: an Iron Chest", "tile.ironchests.iron_chest", "tile.torch:16"),
+            // mid: power, machines, pipes, the Aether, Equivalent Exchange
+            mid("generator", "Power: a Generator", "blockGenerator", "item.itemBatRE:1"),
+            mid("macerator", "Industrial start: a Macerator", "blockMacerator", "itemCable:16,item.redstone:16"),
+            mid("circuit", "Electronics: an Electronic Circuit", "item.itemPartCircuit", "item.redstone:16"),
+            mid("elecfurnace", "Faster smelting: an Electric Furnace", "blockElecFurnace", "item.itemPartCircuit:1"),
+            mid("batbox", "Keep power: a BatBox", "blockBatBox", "item.itemBatRE:1"),
+            mid("bronzetools", "Bronze tools (any)", "item.itemToolBronzePickaxe item.itemToolBronzeAxe item.itemToolBronzeSword item.itemToolBronzeSpade", "item.itemIngotTin:4"),
+            mid("drill", "A Mining Drill", "item.itemToolDrill", "item.itemBatRE:1"),
+            mid("engine", "BuildCraft: a Redstone Engine", "tile.buildcraft.redstone_engine", "tile.buildcraft.wooden_item_pipe:8"),
+            mid("pipes", "Move items: Wooden Transport Pipe", "tile.buildcraft.wooden_item_pipe", "tile.buildcraft.cobblestone_item_pipe:16"),
+            mid("ambrosium", "Into the Aether: Ambrosium", "item.aether.ambrosium", "item.appleGold:1"),
+            mid("aether", "Aether tools: Zanite", "item.aether.zanite", "item.appleGold:2"),
+            mid("philstone", "Equivalent Exchange: Philosopher's Stone", "item.philStoneC", "item.yellowDust:16"),
+            mid("mfe", "Store more power: an MFE", "blockMFE", "item.itemPartCircuitAdv:2"),
+            // late: the end game
+            late("quarry", "Dig without digging: a Quarry", "tile.buildcraft.quarry", "item.emerald:2"),
+            late("reactor", "Nuclear power: a Nuclear Reactor", "blockNuclearReactor", "item.itemReactorPlating:4,item.emerald:4"),
+            late("massfab", "Matter from energy: a Mass Fabricator", "blockMatter", "item.itemMatter:8"),
+            late("uu", "First UU-Matter", "item.itemMatter", "item.emerald:4"),
+            late("quantum", "Quantum suit (any piece)", "item.itemArmorQuantumHelmet item.itemArmorQuantumChestplate item.itemArmorQuantumLegs item.itemArmorQuantumBoots", "tile.blockDiamond:2"),
+            late("darkmatter", "Dark Matter", "item.darkMatter", "item.emerald:4"),
+            late("darktools", "Dark Matter tools", "item.darkPickaxe item.darkHammer item.darkAxe", "item.darkMatter:2"),
+            late("darkarmor", "Dark Matter armour (any piece)", "item.darkMatterHelmet item.darkMatterArmor item.darkMatterGreaves item.darkMatterBoots", "tile.blockDiamond:2"),
+            late("bronze", "Beat the Slider (Bronze Boss Trophy)", "item.eebalance.bronze_trophy", "item.emerald:3"),
+            late("silver", "Beat the Valkyrie Queen (Silver Boss Trophy)", "item.eebalance.silver_trophy", "item.emerald:6"),
+            late("gold", "Beat the Sun Spirit (Gold Boss Trophy)", "item.eebalance.gold_trophy", "tile.blockDiamond:3"));
+
+    /** The first goals in the list a player hasn't reached yet (what to do next), up to n. */
+    public static List<Goal> next(Map<String, Long> mine, int n) {
+        List<Goal> out = new ArrayList<>();
+        for (Goal g : ALL) { if (!mine.containsKey(g.id())) out.add(g); if (out.size() >= n) break; }
+        return out;
+    }
 
     private static final WeakHashMap<Object, Map<String, Map<String, Long>>> perWorld = new WeakHashMap<>();
     private static int ticks;
@@ -60,6 +95,8 @@ public final class Goals {
             save(world);
             String rewardText = EndGame.goalRewards ? give(p, g.reward()) : "";
             EndGame.tell.accept(p, "§6Goal reached: §f" + g.title() + (rewardText.isEmpty() ? "" : "§6. Reward: §f" + rewardText));
+            List<Goal> nx = next(mine, 1);
+            if (!nx.isEmpty()) EndGame.tell.accept(p, "§7Next goal: " + nx.get(0).title() + " §8(K: all goals)");
             if (EndGame.goalsAnnounce) EndGame.announce.accept("§6" + p.name + " reached a goal: §f" + g.title() + " §7(" + mine.size() + " of " + ALL.size() + ")");
         }
     }
