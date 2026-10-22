@@ -3,3 +3,7 @@ tile.eebalance.mj_to_eu_converter.name=MJ to EU Converter
 item.eebalance.bronze_trophy.name=Bronze Boss Trophy
 item.eebalance.silver_trophy.name=Silver Boss Trophy
 item.eebalance.gold_trophy.name=Gold Boss Trophy
+tile.eebalance.chunk_loader.name=Chunk Loader
+tile.eebalance.advanced_solar_panel.name=Advanced Solar Panel
+tile.eebalance.hybrid_solar_panel.name=Hybrid Solar Panel
+tile.eebalance.ultimate_solar_panel.name=Ultimate Solar Panel

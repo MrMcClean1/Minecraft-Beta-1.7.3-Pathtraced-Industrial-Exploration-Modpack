@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "eebalance:block/chunk_loader"
+    }
+  }
+}

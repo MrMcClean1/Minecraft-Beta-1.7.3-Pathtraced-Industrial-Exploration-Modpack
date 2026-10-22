@@ -218,6 +218,7 @@ public final class EEBalance implements ModInitializer {
         if (charged > 0) LOG.info("Pack fix: {} IndustrialCraft 2 recipe(s) made a fully charged item from uncharged parts; removed", charged);
         ClassicIdFix.apply(); // classic mods using their old block numbers (Wireless Redstone)
         com.mrmcclean.eebalance.power.ConverterRecipes.add(list); // the pack's EU/MJ converters, now that IC2 and BuildCraft are loaded
+        com.mrmcclean.eebalance.blocks.PackBlocks.addRecipes(list); // chunk loader and solar panels
         if (eeRecipes == null) {
             eeRecipes = new ArrayList<>();
             for (Object r : list) {

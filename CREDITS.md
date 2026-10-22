@@ -54,3 +54,14 @@ Elevator mod, Redstone Logic Gates 4.1.2 (MoareAI; repacked without the Forge it
 
 The Death Chest and bonus chest are EE Balance's own code, not the old Death Chest mod (which replaced Minecraft's
 PlayerInventory class, and so would undo StationAPI's changes to it).
+
+## Music (EE Balance's music folder, CC0 public domain)
+
+The pack adds six calm tracks to the game's music (and the J music player). All are CC0 (public domain dedication); credit is appreciated by their authors, so here it is:
+
+- "Another August", "November Snow", "Calm Piano 1 (Vaporware)": The Cynic Project / pixelsphere.org / cynicmusic.com (opengameart.org/content/another-august, /november-snow, /calm-piano-1-vaporware)
+- "First Light Particles": Yoiyami (opengameart.org/content/first-light-particles-%E2%80%93-cc0-atmospheric-pianoambient-track)
+- "Contemplation": Joth (opengameart.org/content/contemplation-0)
+- "Up in the Sky": Memoraphile @ You're Perfect Studio (opengameart.org/content/up-in-the-sky, CC0 option)
+
+Converted to Ogg Vorbis (quality 3) for Beta's sound system.

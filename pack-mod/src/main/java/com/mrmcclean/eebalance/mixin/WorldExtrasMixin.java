@@ -15,5 +15,6 @@ public class WorldExtrasMixin {
         Extras.worldTick((World) (Object) this);
         com.mrmcclean.eebalance.endgame.Goals.tick((World) (Object) this);
         com.mrmcclean.eebalance.server.SleepVote.tick((World) (Object) this);
+        com.mrmcclean.eebalance.blocks.ChunkLoaders.tick((World) (Object) this);
     }
 }

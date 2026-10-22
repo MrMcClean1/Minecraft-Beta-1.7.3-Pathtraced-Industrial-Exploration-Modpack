@@ -337,6 +337,129 @@ final class NewMods {
         });
     }
 
+    /** Grass, tall grass, ferns and the three leaves, for texture packs that change biome colours (packtest/shots/plants-*.png). */
+    static void plants(Minecraft mc) {
+        int x = PackTest.platX, y = PackTest.PLAT_Y, z = PackTest.platZ;
+        add(m -> {
+            for (int dx = -5; dx <= 5; dx++) for (int dz = 0; dz <= 8; dz++) {
+                m.world.setBlockWithoutNotifyingNeighbors(x + dx, y, z + dz, 2, 0);
+                for (int dy = 1; dy <= 5; dy++) PackTest.clear(m.world, x + dx, y + dy, z + dz);
+            }
+            for (int dx = -4; dx <= 4; dx++) for (int dz = 2; dz <= 4; dz++) m.world.setBlockWithoutNotifyingNeighbors(x + dx, y + 1, z + dz, 31, (dx + dz & 1) == 0 ? 1 : 2);
+            for (int k = 0; k < 3; k++) for (int dy = 1; dy <= 2; dy++) for (int dx = 0; dx <= 1; dx++)
+                m.world.setBlockWithoutNotifyingNeighbors(x - 4 + k * 3 + dx, y + dy, z + 7, 18, k);
+            m.world.setBlockWithoutNotifyingNeighbors(x + 4, y + 1, z + 6, 2, 0);
+            waitTicks(10);
+        });
+        java.util.function.Consumer<Minecraft> view = m -> { m.setScreen(null); m.player.setPositionAndAngles(x + 0.5, y + 3.0, z - 1.5, 0, 30); };
+        for (int i = 0; i < 10; i++) add(m -> { view.accept(m); waitTicks(2); });
+        add(m -> { view.accept(m); saveFrame(m, "plants-beta"); });
+        tracedShots("plants", 25, view, m -> check(true, "plants drawn (packtest/shots/plants-*.png)"));
+    }
+
+    private static int blockOf(String simpleName, int tier) {
+        for (int id = 97; id < net.minecraft.block.Block.BLOCKS.length; id++) {
+            net.minecraft.block.Block b = net.minecraft.block.Block.BLOCKS[id];
+            if (b == null || !b.getClass().getSimpleName().equals(simpleName)) continue;
+            if (tier < 0) return id;
+            try { if (b.getClass().getField("tier").getInt(b) == tier) return id; } catch (Throwable ignored) {}
+        }
+        return -1;
+    }
+
+    private static int ic2Block(String field) {
+        try { return ((net.minecraft.block.Block) Class.forName("net.minecraft.mod_IC2").getField(field).get(null)).id; } catch (Throwable t) { return -1; }
+    }
+
+    private static int euIn(net.minecraft.block.entity.BlockEntity be) {
+        for (Class<?> k = be == null ? null : be.getClass(); k != null; k = k.getSuperclass())
+            try { return k.getField("energy").getInt(be); } catch (Throwable ignored) {}
+        return -1;
+    }
+
+    /**
+     * Chunk loader: ice lit by glowstone melts only on random ticks, which Beta gives the chunks near players. Two
+     * ice slabs 25 chunks away, one beside a chunk loader: only that one should melt. Solar panels: IC2's own panel
+     * and the pack's three on BatBoxes at noon; each BatBox should fill at the panel's rate.
+     */
+    static void loaders(Minecraft mc) {
+        int[] far = {PackTest.platX + 400, PackTest.platX - 400};
+        int fy = 120, fz = PackTest.platZ;
+        int[] boxes = new int[4];
+        add(m -> {
+            int loader = blockOf("ChunkLoaderBlock", -1);
+            if (loader < 0) { check(false, "chunk loader block exists"); return; }
+            for (int k = 0; k < 2; k++) {
+                int x0 = far[k];
+                for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) m.world.getChunk((x0 >> 4) + dx, (fz >> 4) + dz);
+                for (int dx = 0; dx < 8; dx++) for (int dz = 0; dz < 8; dz++) {
+                    m.world.setBlock(x0 + dx, fy - 1, fz + dz, 1);
+                    m.world.setBlock(x0 + dx, fy, fz + dz, 79);
+                    m.world.setBlock(x0 + dx, fy + 1, fz + dz, 89);
+                }
+                if (k == 0) m.world.setBlock(x0 - 2, fy, fz, loader);
+            }
+            // solar: IC2's panel and the pack's three, each on its own BatBox
+            int batbox = ic2Block("blockElectric"), gen = ic2Block("blockGenerator");
+            int x = PackTest.platX, y = PackTest.PLAT_Y, z = PackTest.platZ;
+            for (int dx = -6; dx <= 6; dx++) for (int dz = 0; dz <= 4; dz++) { m.world.setBlock(x + dx, y, z + dz, 1); for (int dy = 1; dy <= 6; dy++) PackTest.clear(m.world, x + dx, y + dy, z + dz); }
+            if (batbox < 0 || gen < 0) { note("IndustrialCraft 2 isn't installed: no solar test"); return; }
+            for (int i = 0; i < 4; i++) {
+                int px = x - 4 + i * 3;
+                m.world.setBlock(px, y + 1, z + 2, batbox, 0);
+                if (i == 0) m.world.setBlock(px, y + 2, z + 2, gen, 3);
+                else m.world.setBlock(px, y + 2, z + 2, blockOf("SolarPanelBlock", i - 1));
+                boxes[i] = px;
+            }
+            m.world.setTime(m.world.getTime() - m.world.getTime() % 24000 + 6000);
+            waitTicks(5);
+        });
+        int[] start = new int[4];
+        add(m -> {
+            for (int i = 0; i < 4; i++) start[i] = euIn(m.world.getBlockEntity(boxes[i], PackTest.PLAT_Y + 1, PackTest.platZ + 2));
+            waitTicks(600);
+        });
+        add(m -> {
+            int[] ice = new int[2];
+            for (int k = 0; k < 2; k++) for (int dx = 0; dx < 8; dx++) for (int dz = 0; dz < 8; dz++) if (m.world.getBlockId(far[k] + dx, fy, fz + dz) == 79) ice[k]++;
+            note("ice left of 64: beside the chunk loader " + ice[0] + ", without one " + ice[1]);
+            check(ice[0] < 48, "random ticks in a chunk loader's chunks (" + (64 - ice[0]) + " of 64 ice melted)");
+            check(ice[1] >= 60, "no random ticks far away without one (" + (64 - ice[1]) + " melted)");
+            String[] names = {"IC2 Solar Panel", "Advanced", "Hybrid", "Ultimate"};
+            int[] rate = {1, 8, 64, 512};
+            if (start[0] < 0) { note("no BatBox energy to read: solar test skipped"); return; }
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 4; i++) {
+                int now = euIn(m.world.getBlockEntity(boxes[i], PackTest.PLAT_Y + 1, PackTest.platZ + 2));
+                int got = now - start[i];
+                sb.append(names[i]).append(' ').append(got).append(" EU; ");
+                // 600 ticks at noon; a BatBox holds 40000, the ultimate fills it
+                int want = Math.min(rate[i] * 600, 40000 - start[i]);
+                check(got >= want * 0.8, names[i] + " charges its BatBox (" + got + " EU in 600 ticks, about " + want + " expected)");
+            }
+            note(sb.toString());
+        });
+    }
+
+    /** The music player: its screen opens and lists Beta's songs and the pack's six (packtest/shots/music.png). */
+    static void music(Minecraft mc) {
+        add(m -> {
+            try {
+                Class<?> mp = Class.forName("com.mrmcclean.eebalance.music.MusicPlayer");
+                java.util.List<?> songs = (java.util.List<?>) mp.getMethod("songs").invoke(null);
+                StringBuilder sb = new StringBuilder();
+                int pack = 0;
+                for (Object o : songs) { String t = (String) mp.getMethod("title", net.minecraft.client.sound.Sound.class).invoke(null, o); sb.append(t).append("; "); if (t.startsWith("Pack: ")) pack++; }
+                note(songs.size() + " songs: " + sb);
+                check(songs.size() >= 6, "the music list has songs (" + songs.size() + "; Beta's own only once the game has downloaded them)");
+                check(pack == 6, "the pack's six songs are in it (" + pack + ")");
+                m.setScreen((net.minecraft.client.gui.screen.Screen) Class.forName("com.mrmcclean.eebalance.music.MusicScreen").getConstructor(net.minecraft.client.gui.screen.Screen.class).newInstance((Object) null));
+            } catch (Throwable t) { check(false, "music player: " + t); }
+            waitTicks(10);
+        });
+        add(m -> { saveFrame(m, "music"); m.setScreen(null); });
+    }
+
     static void pipes(Minecraft mc) {
         add(m -> {
             java.util.List<Integer> ids = new java.util.ArrayList<>();
