@@ -249,6 +249,9 @@ public final class PackTest {
         if (part("rowfacing")) { add(mc -> section("Placed blocks, looked at")); add(Containers::rowFacing); }
         if (part("goalskey")) { add(mc -> section("The Goals key")); add(Trees::goalsKey); }
         if (part("diamond")) { add(mc -> section("Diamond pipe filter")); NewMods.diamondRoute(null); }
+        if (part("plants")) { add(mc -> section("Grass and leaves")); NewMods.plants(null); }
+        if (part("loaders")) { add(mc -> section("Chunk loader and solar panels")); NewMods.loaders(null); }
+        if (part("music")) { add(mc -> section("Music player")); NewMods.music(null); }
         if (part("pipes")) { add(mc -> section("BuildCraft pipes")); NewMods.pipes(null); }
         if (part("lavaside")) { add(mc -> section("Lava from the side")); NewMods.lavaSide(null); }
         if (part("rubberchop")) { add(mc -> section("Chopping a rubber tree by hand")); add(Trees::rubberChop); }

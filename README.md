@@ -310,3 +310,9 @@ files (scripts, setup) are MIT. Not affiliated with Mojang or Microsoft.
 **Optional Alpha 1.1.2_01 look:** build the texture pack with `build-alpha-pack.bat` from the BetaPT mod's repository (`scripts/alpha-pack`), then pick it under Mods and Texture Packs. See that README.
 
 **Diamond pipes** now keep a filtered item on the side it is filtered for (the port also sent it out every unfiltered side). **Sort buttons** (Inventory Tweaks) can be moved: right-click and drag one, shift + right-click puts them back; the spot is saved per screen in `config/betapt-sort-buttons.properties`.
+
+**Chunk Loader** (gold ingots in the corners, obsidian on the sides, a diamond in the middle): keeps the 3 x 3 chunks around it loaded and ticking with nobody nearby, so machines, furnaces, crops and saplings keep going. A server never drops those chunks, and they are loaded again when the world opens (the list is in the world's `data/eebalance-chunkloaders.dat`).
+
+**Solar panels** (with IndustrialCraft 2): Advanced (8 EU/t by day, 1 at night), Hybrid (64 / 8) and Ultimate (512 / 64), after Advanced Solar Panels. They need open sky, and make the night rate in rain. Put the panel on (or beside) a BatBox, MFE or MFSU: it charges that block, which feeds IC2's cables. Recipes: Advanced = 3 reinforced glass, 2 advanced alloy, an IC2 Solar Panel, 2 advanced circuits and a machine casing; Hybrid = 3 lapis blocks, 2 advanced circuits, an Advanced panel, 2 advanced alloy and a lapotron crystal; Ultimate = 4 Hybrid panels, 4 UU-matter and a lapotron crystal.
+
+**Music player** (J, changeable in Controls): every song in the game (Beta's, the Aether's and six calm CC0 tracks the pack adds, credits in CREDITS.md). Click one to play it; Pause / Resume, Skip, Stop, and Back to back (the next song starts as one ends) or Usual gaps (the game's 10 to 20 minutes).

@@ -227,3 +227,13 @@ Xvfb `:99`, the client started with KnotClient, `-Dpacktest.only=<parts>` choosi
 For the server features test: put `essentials=true`, `factions=true`, `anticheat=true` in `server.properties`,
 `spawn-monsters=false` on a fresh world (mobs kill the test player), and run the tracer with
 `modtest.server=127.0.0.1:<port>` and `-Dbetapt.mpFeatures=true` (add `-Dbetapt.mpAnticheat=true` for the probe).
+
+## Plan agreed 2026-10-22 (Requests_for_Claude.pdf)
+
+- Done: Alpha pack grey tall grass and ferns (flat Alpha-green colour maps, grass and oak leaf tiles divided by them), Chunk Loader, Advanced / Hybrid / Ultimate solar panels, music player with six CC0 tracks.
+- Not checked: engine shaking under Vulkan (engines now get no motion vectors, `EntityCapture.entBer`; OpenGL unchanged), chunk loader keeping chunks on a real server with players away, music playback with sound (the cloud test has no sound card).
+- Next: Tekkit Classic (1.2.5) with Beta survival rules (no sprint, no hunger), then the path tracer on real Alpha 1.1.2_01 (Ornithe), later more mods on Alpha.
+- Player bots for every non-vanilla pack: scripted (no AI service, nothing paid), light enough for the Pi 4 (4 GB) server and single player; same claims, factions and anti-grief rules as players.
+- Later: Tekkit SMP (looks like 1.12.2 Forge, not confirmed) with Beta survival rules.
+- Split into repos: betapt (tracer), betapt-modpack (this), then one per new target.
+- Check the Alpha texture pack's other tinted blocks from mods (IC2 rubber leaves) in the path tracer.

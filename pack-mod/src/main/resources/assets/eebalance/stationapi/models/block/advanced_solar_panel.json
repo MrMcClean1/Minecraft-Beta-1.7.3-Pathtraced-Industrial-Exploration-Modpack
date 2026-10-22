@@ -1,0 +1,55 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "particle": "eebalance:block/solar_panel_side",
+    "down": "eebalance:block/solar_panel_bottom",
+    "up": "eebalance:block/advanced_solar_panel_top",
+    "north": "eebalance:block/solar_panel_side",
+    "east": "eebalance:block/solar_panel_side",
+    "south": "eebalance:block/solar_panel_side",
+    "west": "eebalance:block/solar_panel_side"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.375,
+        0.375,
+        0.375
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "gui": {
+      "rotation": [
+        30,
+        45,
+        0
+      ],
+      "scale": [
+        0.625,
+        0.625,
+        0.625
+      ]
+    }
+  }
+}
