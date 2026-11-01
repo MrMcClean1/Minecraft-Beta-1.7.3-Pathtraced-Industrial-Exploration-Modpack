@@ -28,7 +28,7 @@ repositories {
 	maven("https://maven.glass-launcher.net/babric")
 	maven("https://maven.minecraftforge.net/")
 	maven("https://jitpack.io/")
-	mavenCentral()
+	mavenCentral { content { excludeGroupByRegex("net\\.modificationstation.*|net\\.glasslauncher.*|babric.*|maven\\.modrinth|net\\.danygames2014.*|com\\.github.*") } }
 	exclusiveContent {
 		forRepository {
 			maven("https://api.modrinth.com/maven")
