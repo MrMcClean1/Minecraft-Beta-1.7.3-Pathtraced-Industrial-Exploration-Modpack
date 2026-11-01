@@ -14,7 +14,7 @@ import java.lang.invoke.MethodHandles;
 public class MusicKey {
     static { EntrypointManager.registerLookup(MethodHandles.lookup()); }
 
-    public static final KeyBinding KEY = new KeyBinding("Music player", Keyboard.KEY_J);
+    public static final KeyBinding KEY = new KeyBinding("Music player", Keyboard.KEY_M); // M for music (J is the Horse Fuel / Dolphin Jump key)
 
     @EventListener
     public void register(KeyBindingRegisterEvent event) { event.keyBindings.add(KEY); }
