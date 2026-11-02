@@ -35,7 +35,10 @@ final class Trees {
         int tx = x, tz = z + 3;
         Consumer<Minecraft> aim = m -> { m.setScreen(null); PackTest.stand(m); m.player.yaw = 0; m.player.pitch = 0; };
         add(m -> {
-            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) m.world.setBlock(tx + dx, y, tz + dz, 2);
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                m.world.setBlock(tx + dx, y, tz + dz, 2);
+                for (int dy = 1; dy < 14; dy++) m.world.setBlock(tx + dx, y + dy, tz + dz, 0); // clear what earlier parts left there (a pipe)
+            }
             m.world.setBlock(tx - 2, y + 1, tz, 17);
             try {
                 Class<?> rt = null;
