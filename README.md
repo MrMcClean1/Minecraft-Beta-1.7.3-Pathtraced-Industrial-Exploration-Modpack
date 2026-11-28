@@ -125,6 +125,7 @@ Options > **Pack Options...** (EE Balance). Saved in `.minecraft/config/eebalanc
 | **Needs an axe** (`timberNeedsAxe`) | Only with an axe (chainsaws and modded axes count). The axe wears one point per log |
 | **Shift-click chests** (`shiftClickChests`) | Shift-click works in every inventory screen: Iron Chests, backpacks, dispensers, Aether, BuildCraft, IndustrialCraft and Equivalent Exchange machines. From your inventory a stack goes into the block (a furnace's or machine's: what smelts into the top slot, fuel into the fuel slot); from the block back into your inventory |
 | **Mob volume** (`mobVolume`) | 100%, 75%, 50%, 25% or off, for every sound a mob makes. Yours alone, on servers too |
+| **Large caverns** (`largeCaverns` / `large-caverns`) | Caves & Cliffs style vaulted underground caverns, stone pillars, wide connecting tunnels, and flooded underground lakes (aquifers) in newly generated Overworld chunks. On by default |
 
 On a server, the server's settings decide Timber and shift-click (below); your **Always / Only sneaking** choice is
 sent to the server and kept there for you (`/timber always` or `/timber sneak` does the same).

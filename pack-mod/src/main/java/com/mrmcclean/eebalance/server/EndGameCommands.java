@@ -63,6 +63,7 @@ public final class EndGameCommands {
                     if (!op) { Chat.send(p, "§cOnly ops can do that"); return; }
                     EndGame.load(true);
                     com.mrmcclean.eebalance.Timber.reload(true);
+                    com.mrmcclean.eebalance.LargeCaverns.reload(true);
                 }
                 Chat.send(p, "§6End game: §fboss trophies " + onOff(EndGame.bossTrophies) + ", goals " + onOff(EndGame.goals)
                         + ", goal rewards " + onOff(EndGame.goalRewards) + ", Twilight treasure " + onOff(EndGame.twilightTreasure) + ", faction wars " + onOff(EndGame.factionWars)
