@@ -10,7 +10,7 @@ import net.minecraft.client.gui.widget.ButtonWidget;
  */
 public class PackOptionsScreen extends Screen {
     private final Screen parent;
-    private static final int TIMBER = 0, MODE = 1, VANILLA = 2, MODDED = 3, AXE = 4, SHIFT = 5, VOLUME = 6, ENDGAME = 7, CAVERNS = 8, DONE = 200;
+    private static final int TIMBER = 0, MODE = 1, VANILLA = 2, MODDED = 3, AXE = 4, SHIFT = 5, VOLUME = 6, ENDGAME = 7, CAVERNS = 8, MOCREATURES = 9, DONE = 200;
 
     public PackOptionsScreen(Screen parent) { this.parent = parent; }
 
@@ -19,7 +19,8 @@ public class PackOptionsScreen extends Screen {
     public void init() {
         this.buttons.clear();
         boolean remote = this.minecraft.world != null && this.minecraft.world.isRemote;
-        for (int i = 0; i <= CAVERNS; i++) {
+        int last = MoCreaturesMobs.installed() ? MOCREATURES : CAVERNS;
+        for (int i = 0; i <= last; i++) {
             ButtonWidget b = new ButtonWidget(i, this.width / 2 - 155 + i % 2 * 160, this.height / 6 + 24 * (i >> 1), 150, 20, text(i));
             if (remote && i != VOLUME && i != MODE && i != ENDGAME && i != MODDED) { b.active = false; } // the server decides these; your Timber mode and mob volume are yours
             this.buttons.add(b);
@@ -39,6 +40,7 @@ public class PackOptionsScreen extends Screen {
             case SHIFT -> "Shift-click chests: " + onOff(Timber.shiftClickChests);
             case ENDGAME -> "End game...";
             case CAVERNS -> "Large caverns: " + onOff(LargeCaverns.enabled);
+            case MOCREATURES -> "Mo' Creatures...";
             default -> "Mob volume: " + (Timber.mobVolume <= 0f ? "Off" : Math.round(Timber.mobVolume * 100) + "%");
         };
     }
@@ -49,6 +51,7 @@ public class PackOptionsScreen extends Screen {
         if (button.id == DONE) { this.minecraft.setScreen(parent); return; }
         if (button.id == ENDGAME) { this.minecraft.setScreen(new EndGameScreen(this)); return; }
         if (button.id == MODDED) { this.minecraft.setScreen(new ModdedTreesScreen(this)); return; }
+        if (button.id == MOCREATURES) { this.minecraft.setScreen(new MoCreaturesMobsScreen(this)); return; }
         switch (button.id) {
             case TIMBER -> Timber.enabled = !Timber.enabled;
             case MODE -> Timber.mode = Timber.mode == Timber.Mode.ALWAYS ? Timber.Mode.SNEAKING : Timber.Mode.ALWAYS;
