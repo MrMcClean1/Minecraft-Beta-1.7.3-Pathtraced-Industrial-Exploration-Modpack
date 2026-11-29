@@ -55,7 +55,7 @@ final class BotState {
     private static final Map<String, Snapshot> lastWritten = new LinkedHashMap<>();
     private static int tickCount;
 
-    static boolean active() { return !BotTest.ON && !Bots.otherTest(); }
+    static boolean active() { return !Bots.botTestOn() && !Bots.otherTest(); }
 
     private static void installHook() {
         if (hookInstalled) return;
