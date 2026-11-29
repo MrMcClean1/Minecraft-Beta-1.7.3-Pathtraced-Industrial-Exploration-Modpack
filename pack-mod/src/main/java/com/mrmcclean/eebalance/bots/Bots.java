@@ -287,12 +287,38 @@ public final class Bots {
                 tell(p, Town.status(w, bots(w)));
                 return;
             }
-            case "list": {
+            case "list": case "where": case "locate": case "find": {
+                String filter = a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : null;
                 List<BotEntity> l = bots(w);
-                List<String> pend = BotState.pendingSummary();
-                if (l.isEmpty() && pend.isEmpty()) { tell(p, "No bots nearby."); return; }
-                for (BotEntity b : l) tell(p, b.botName() + " (" + b.owner + ") at " + (int) b.x + ", " + (int) b.y + ", " + (int) b.z + ": " + b.brain.statusLine());
-                for (String s : pend) tell(p, s);
+                List<BotState.Snapshot> pend = BotState.pendingSnapshots(w);
+                Set<String> shown = new HashSet<>();
+                int hits = 0;
+                for (BotEntity b : l) {
+                    shown.add(b.botName().toLowerCase(Locale.ROOT));
+                    if (filter != null && !b.botName().toLowerCase(Locale.ROOT).startsWith(filter)) continue;
+                    int bx = (int) Math.floor(b.x), by = (int) Math.floor(b.y), bz = (int) Math.floor(b.z);
+                    String dist = p == null ? "" : " §e(" + (int) Math.round(b.getDistance(p)) + "m " + compass(b.x - p.x, b.z - p.z) + ")";
+                    String arch = b.brain.personality().archetype.label;
+                    String st = b.brain.statusLine().replaceAll(",? ?health \\d+/20\\.?", "").replaceAll("\\.$", "");
+                    tell(p, "§b" + b.botName() + " §7[" + arch + "] §fat " + bx + ", " + by + ", " + bz + dist + " §7- " + st + " (HP " + b.health + "/20)");
+                    if (filter != null && b.hasHome) tell(p, "§7  Home: " + b.homeX + ", " + b.homeY + ", " + b.homeZ);
+                    hits++;
+                }
+                for (BotState.Snapshot s : pend) {
+                    if (shown.contains(s.name.toLowerCase(Locale.ROOT))) continue;
+                    if (filter != null && !s.name.toLowerCase(Locale.ROOT).startsWith(filter)) continue;
+                    int bx = (int) Math.floor(s.x), by = (int) Math.floor(s.y), bz = (int) Math.floor(s.z);
+                    String dist = "";
+                    if (p != null) {
+                        double dx = s.x - p.x, dy = s.y - p.y, dz = s.z - p.z;
+                        dist = " §e(" + (int) Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz)) + "m " + compass(dx, dz) + ")";
+                    }
+                    String arch = Personality.forName(s.name).archetype.label;
+                    tell(p, "§b" + s.name + " §7[" + arch + ", unloaded] §fat " + bx + ", " + by + ", " + bz + dist);
+                    if (filter != null && s.hasHome) tell(p, "§7  Home: " + s.homeX + ", " + s.homeY + ", " + s.homeZ);
+                    hits++;
+                }
+                if (hits == 0) tell(p, filter == null ? "No bots in this world (/bot spawn)." : "No bot matching \"" + a[1] + "\" found.");
                 return;
             }
             case "remove": case "dismiss": case "kill": {
@@ -334,10 +360,19 @@ public final class Bots {
                 return;
             }
             default:
-                tell(p, "/bot on|off, spawn [name], list, remove <name>, tp <name>, model [name] [url] | model off|on, grief|chests|anyone|map|timber on|off, pvp [off|bots|all], town [on|off|start|stop], doctor [on|off], voice [on|off], next, guide [on|off], nametags [on|off], chat [all|replies|off], invulnerable [on|off]");
+                tell(p, "/bot on|off, spawn [name], where [name], list, remove <name>, tp <name>, model [name] [url] | model off|on, grief|chests|anyone|map|timber on|off, pvp [off|bots|all], town [on|off|start|stop], doctor [on|off], voice [on|off], next, guide [on|off], nametags [on|off], chat [all|replies|off], invulnerable [on|off]");
                 tell(p, "Talk to a bot by name: \"Ezra follow me\", \"Ezra bring me 16 iron\", \"Ezra set up a base here\",");
                 tell(p, "\"Ezra keep me stocked with 32 coal\", \"Ezra put things away\", \"bots guard\". Right-click a bot to give it what you hold.");
         }
+    }
+
+    /** 8-way compass direction from (0,0) toward (dx, dz) in Minecraft coords (-Z = North, +X = East). */
+    public static String compass(double dx, double dz) {
+        if (dx * dx + dz * dz < 1.0) return "here";
+        double deg = Math.toDegrees(Math.atan2(dx, -dz));
+        if (deg < 0) deg += 360.0;
+        String[] dirs = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+        return dirs[(int) Math.round(deg / 45.0) & 7];
     }
 
     private static boolean flag(String[] a, boolean cur) { return a.length > 1 ? a[1].equalsIgnoreCase("on") || a[1].equalsIgnoreCase("true") : !cur; }

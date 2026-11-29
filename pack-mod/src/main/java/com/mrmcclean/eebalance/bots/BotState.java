@@ -208,6 +208,11 @@ final class BotState {
         return true;
     }
 
+    static synchronized List<Snapshot> pendingSnapshots(World w) {
+        if (w == null || w != activeWorld || pending.isEmpty()) return Collections.emptyList();
+        return new ArrayList<>(pending.values());
+    }
+
     static synchronized List<String> pendingSummary() {
         List<String> out = new ArrayList<>();
         for (Snapshot s : pending.values()) {
