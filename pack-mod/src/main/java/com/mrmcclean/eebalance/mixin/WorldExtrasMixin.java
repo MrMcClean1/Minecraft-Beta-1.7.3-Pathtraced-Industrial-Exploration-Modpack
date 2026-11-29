@@ -22,6 +22,7 @@ public class WorldExtrasMixin {
         com.mrmcclean.eebalance.blocks.ChunkLoaders.tick(w);
         com.mrmcclean.eebalance.blocks.MachineKeep.tick(w);
         com.mrmcclean.eebalance.bots.BotKeep.tick(w);
+        com.mrmcclean.eebalance.bots.Bots.serverJoinTick(w);
         com.mrmcclean.eebalance.bots.BotsStation.syncWorld(w);
     }
 

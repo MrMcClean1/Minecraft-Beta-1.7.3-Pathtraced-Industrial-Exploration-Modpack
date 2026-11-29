@@ -26,5 +26,6 @@ public abstract class ServerLoginMixin {
     @Inject(method = "addPlayer", at = @At("TAIL"))
     private void eebalance$joined(ServerPlayerEntity player, CallbackInfo ci) {
         Essentials.onJoin(player);
+        com.mrmcclean.eebalance.bots.Bots.serverJoined(player);
     }
 }
