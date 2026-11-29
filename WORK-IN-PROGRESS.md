@@ -113,7 +113,8 @@ Version **1.0.0** is ready to publish: `betapt/scripts/modpack/release.py` build
 - **#6 "paler" blocks:** they were missing, not paler. BuildCraft keeps its render pass in a static; when the path
   tracer captured the pipes after a see-through pass they drew nothing, so every BuildCraft and Logistics pipe was
   absent from the traced view (the colour check only caught the ones unlike the platform). Captures now run in the
-  first pass: pipes trace as their centre piece. Their arms to neighbours still aren't traced.
+  first pass: pipes trace as their centre piece, with arms toward what they join (since 2026-10-07; the OpenGL
+  tracer showed their insides black until 2026-11-29).
 - **#12 WeaponMod:** crossbow, blowgun and musket fire, reload while held and fire again; dynamite is lit, thrown and
   its fuse runs out (pack test `tekkit`). Their reload state belongs to the item, so two crossbows reload as one (the
   mod's own design).
@@ -212,8 +213,7 @@ MultiMC has an instance **Beta PT Vulkan Check**: a fresh install of this versio
 ## Not done / not checked (be honest about these)
 
 - **Vulkan and real GPU speed:** this round's tracer fixes (pipes, oil columns) are checked in OpenGL only here; run
-  the Vulkan check above. NVIDIA and Intel cards still untried.
-- **Pipe arms** aren't traced (pipes show their centre piece).
+  the Vulkan check above. Played on NVIDIA (2026-11-29); Intel still untried.
 - **Rei's Minimap and Advanced Machines in play**, beyond loading without errors.
 - **`get-classic-mods.jar`** fetched all 15 mods into an empty `mods` folder here (Linux); a fresh Prism import on a
   clean Windows PC is still worth a try.

@@ -253,6 +253,8 @@ public final class PackTest {
         if (part("loaders")) { add(mc -> section("Chunk loader and solar panels")); NewMods.loaders(null); }
         if (part("music")) { add(mc -> section("Music player")); NewMods.music(null); }
         if (part("pipes")) { add(mc -> section("BuildCraft pipes")); NewMods.pipes(null); }
+        if (part("pipearms")) { add(mc -> section("BuildCraft pipes joined up")); NewMods.pipeArms(null); }
+        if (part("shapes")) { add(mc -> section("Blocks made of boxes, traced")); NewMods.shapes(null); }
         if (part("lavaside")) { add(mc -> section("Lava from the side")); NewMods.lavaSide(null); }
         if (part("rubberchop")) { add(mc -> section("Chopping a rubber tree by hand")); add(Trees::rubberChop); }
         if (part("mobvolume")) { add(mc -> section("Mob volume (EE Balance)")); add(Round3::mobVolume); }
@@ -263,6 +265,10 @@ public final class PackTest {
     /** -Dpacktest.only=sorting,stacks runs just those parts (empty: everything). */
     static boolean part(String name) {
         String only = System.getProperty("packtest.only", "").trim();
+        if (only.isEmpty()) try { // or packtest/only in the game folder (a test armed without JVM arguments)
+            java.nio.file.Path f = FabricLoader.getInstance().getGameDir().resolve("packtest/only");
+            if (java.nio.file.Files.exists(f)) only = java.nio.file.Files.readString(f).trim();
+        } catch (Exception ignored) {}
         return only.isEmpty() || java.util.Arrays.asList(only.split("[,; ]+")).contains(name);
     }
 
