@@ -28,7 +28,34 @@ public final class Names {
         catch (Throwable t) { try { w.worldEvent(2001, x, y, z, id); } catch (Throwable ignored) {} }
     }
 
-    static void tell(net.minecraft.entity.player.PlayerEntity p, String msg) { p.sendMessage(msg); }
+    static void tell(net.minecraft.entity.player.PlayerEntity p, String msg) {
+        if (p == null || msg == null) return;
+        for (String part : splitChat(msg)) p.sendMessage(part);
+    }
+
+    /** Beta 1.7.3 disconnects multiplayer clients if a ChatMessagePacket exceeds 119 chars; split long lines safely. */
+    public static java.util.List<String> splitChat(String msg) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (msg == null) return out;
+        String colour = "";
+        for (String line : msg.split("\n")) {
+            if (line.isEmpty()) continue;
+            while (!line.isEmpty()) {
+                int cut = Math.min(100, line.length());
+                if (cut < line.length()) {
+                    int sp = line.lastIndexOf(' ', cut);
+                    if (sp > 20) cut = sp;
+                }
+                if (cut > 0 && line.charAt(cut - 1) == '§') cut--;
+                String part = line.substring(0, cut);
+                out.add(colour + part);
+                int c = part.lastIndexOf('§');
+                if (c >= 0 && c + 1 < part.length()) colour = part.substring(c, c + 2);
+                line = line.substring(cut).stripLeading();
+            }
+        }
+        return out;
+    }
 
     public static float eye(net.minecraft.entity.Entity e) { return e.getEyeHeight(); }
 

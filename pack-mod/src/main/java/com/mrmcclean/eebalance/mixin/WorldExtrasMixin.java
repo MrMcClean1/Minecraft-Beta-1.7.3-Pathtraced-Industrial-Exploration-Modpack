@@ -15,10 +15,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class WorldExtrasMixin {
     @Inject(method = "tick()V", at = @At("TAIL"))
     private void eebalance$bonusChest(CallbackInfo ci) {
-        Extras.worldTick((World) (Object) this);
-        com.mrmcclean.eebalance.endgame.Goals.tick((World) (Object) this);
-        com.mrmcclean.eebalance.server.SleepVote.tick((World) (Object) this);
-        com.mrmcclean.eebalance.blocks.ChunkLoaders.tick((World) (Object) this);
+        World w = (World) (Object) this;
+        Extras.worldTick(w);
+        com.mrmcclean.eebalance.endgame.Goals.tick(w);
+        com.mrmcclean.eebalance.server.SleepVote.tick(w);
+        com.mrmcclean.eebalance.blocks.ChunkLoaders.tick(w);
+        com.mrmcclean.eebalance.bots.BotsStation.syncWorld(w);
     }
 
     @Inject(method = "spawnEntity", at = @At("HEAD"), cancellable = true)

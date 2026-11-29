@@ -20,7 +20,9 @@ public class BotChatServerMixin {
     @Inject(method = "onChatMessage", at = @At("HEAD"), cancellable = true)
     private void classicbots$command(ChatMessagePacket packet, CallbackInfo ci) {
         MinecraftServer s = server;
-        if (Bots.serverChat == null) Bots.serverChat = msg -> s.playerManager.sendToAll(new ChatMessagePacket(msg));
+        if (Bots.serverChat == null) Bots.serverChat = msg -> {
+            for (String part : com.mrmcclean.eebalance.bots.Names.splitChat(msg)) s.playerManager.sendToAll(new ChatMessagePacket(part));
+        };
         String m = packet.chatMessage == null ? "" : packet.chatMessage.trim();
         if (m.toLowerCase().startsWith("/bot")) { Bots.chat(player, m); ci.cancel(); }
     }
