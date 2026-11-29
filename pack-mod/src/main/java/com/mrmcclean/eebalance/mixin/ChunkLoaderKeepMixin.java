@@ -16,6 +16,7 @@ public abstract class ChunkLoaderKeepMixin {
 
     @Inject(method = "isLoaded", at = @At("HEAD"), cancellable = true)
     private void eebalance$keep(int x, int z, CallbackInfo ci) {
-        if (ChunkLoaders.held(world, x, z)) ci.cancel();
+        if (ChunkLoaders.held(world, x, z) || com.mrmcclean.eebalance.blocks.MachineKeep.held(world, x, z)
+                || com.mrmcclean.eebalance.bots.BotKeep.held(world, x, z)) ci.cancel();
     }
 }

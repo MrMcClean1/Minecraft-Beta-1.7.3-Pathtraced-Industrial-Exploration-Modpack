@@ -110,7 +110,7 @@ public final class ChunkLoaders {
         for (List<Integer> p : ps) {
             int cx = p.get(0) >> 4, cz = p.get(2) >> 4;
             for (int dx = -RADIUS; dx <= RADIUS; dx++) for (int dz = -RADIUS; dz <= RADIUS; dz++)
-                try { world.getChunk(cx + dx, cz + dz); } catch (Throwable ignored) {}
+                LoadChunk.at(world, cx + dx, cz + dz);
             if (PackBlocks.chunkLoader != null && world.getBlockId(p.get(0), p.get(1), p.get(2)) != PackBlocks.chunkLoader.id) {
                 synchronized (ChunkLoaders.class) { here(world).remove(p); }
                 changed = true;

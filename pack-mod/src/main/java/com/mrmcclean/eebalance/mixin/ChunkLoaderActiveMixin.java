@@ -18,5 +18,6 @@ public abstract class ChunkLoaderActiveMixin {
     @Inject(method = "manageChunkUpdatesAndEvents", at = @At(value = "FIELD", target = "Lnet/minecraft/world/World;ambientSoundCounter:I", ordinal = 0))
     private void eebalance$loaderChunks(CallbackInfo ci) {
         ChunkLoaders.addActive((World) (Object) this, activeChunks);
+        com.mrmcclean.eebalance.bots.BotKeep.addActive((World) (Object) this, activeChunks);
     }
 }
