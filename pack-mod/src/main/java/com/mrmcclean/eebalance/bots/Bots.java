@@ -134,7 +134,8 @@ public final class Bots {
     public static void autoSpawn(PlayerEntity p, Object world) {
         if (p == null || world == null || !BotConfig.enabled || botTestOn() || otherTest()) return;
         World w = p.world;
-        if (w != null && !w.isRemote) BotState.tick(w);
+        if (w != null && w.isRemote) return; // joined a server: its own bots join you there (Bots.serverJoined); asking here only said "this server doesn't have them"
+        if (w != null) BotState.tick(w);
         if (BotConfig.autoSpawn > 0 && autoSpawnedIn != world) {
             if (++autoSpawnWait < 100) return; // let the world settle first
             autoSpawnWait = 0;
@@ -148,6 +149,46 @@ public final class Bots {
     }
 
     private static int autoTownWait;
+
+    // ------------------------------------------------------------------ on a server: your bots join when you do
+
+    private static final Map<String, Long> joined = new HashMap<>();
+
+    /** A player joined the server (ServerLoginMixin): their bots follow a few seconds later (serverJoinTick). */
+    public static void serverJoined(PlayerEntity p) {
+        if (p == null || !BotConfig.enabled || BotConfig.autoSpawn <= 0) return;
+        synchronized (joined) { joined.put(p.name, Long.MIN_VALUE); }
+    }
+
+    /** Five seconds after a player joins: bots up to autoSpawn, counting theirs already here or saved in unloaded chunks. */
+    public static void serverJoinTick(World w) {
+        if (w == null || w.isRemote || client()) return;
+        int dim;
+        try { dim = w.dimension.id; } catch (Throwable t) { dim = 0; }
+        if (dim != 0) return;
+        List<String> due = new ArrayList<>();
+        synchronized (joined) {
+            if (joined.isEmpty()) return;
+            long now = w.getTime();
+            for (Map.Entry<String, Long> e : joined.entrySet()) {
+                if (e.getValue() == Long.MIN_VALUE) e.setValue(now);
+                else if (now - e.getValue() >= 100) due.add(e.getKey());
+            }
+            for (String n : due) joined.remove(n);
+        }
+        if (due.isEmpty()) return;
+        BotState.onWorld(w);
+        for (String name : due) {
+            PlayerEntity p = null;
+            for (Object o : w.players) if (o instanceof PlayerEntity q && q.name.equals(name)) p = q;
+            if (p == null) continue; // left already, or in another dimension
+            int mine = 0;
+            for (BotEntity b : bots(w)) if (name.equals(b.owner)) mine++;
+            for (BotState.Snapshot s : BotState.pendingSnapshots(w)) if (name.equals(s.owner)) mine++;
+            for (int i = mine; i < Math.min(BotConfig.autoSpawn, BotConfig.maxBotsPerPlayer); i++) command(p, "spawn");
+            if (mine < Math.min(BotConfig.autoSpawn, BotConfig.maxBotsPerPlayer)) BotState.save(w);
+        }
+    }
     private static java.lang.reflect.Method tracerTest;
 
     /** A test of the game itself (the path tracer's) is running: no bots join or found towns then (they'd walk into its pictures). */

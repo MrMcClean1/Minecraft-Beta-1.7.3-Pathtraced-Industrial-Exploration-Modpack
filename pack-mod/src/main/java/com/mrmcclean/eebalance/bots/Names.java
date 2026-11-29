@@ -22,6 +22,19 @@ public final class Names {
         return k.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase(Locale.ROOT);
     }
 
+    /** World events the pack's clients turn into a bot's block sounds (BotSoundsMixin), so a server's bots are heard too. */
+    public static final int PLACED = 2100, DIGGING = 2101;
+
+    /** A bot put a block down: its sound, as a player's (sounds in classicbots.properties). */
+    public static void placed(net.minecraft.world.World w, int x, int y, int z, int id) {
+        if (BotConfig.sounds && w != null && !w.isRemote && id > 0) w.worldEvent(PLACED, x, y, z, id);
+    }
+
+    /** A bot hitting a block it's breaking: the tap a player's digging makes. */
+    public static void digging(net.minecraft.world.World w, int x, int y, int z, int id) {
+        if (BotConfig.sounds && w != null && !w.isRemote && id > 0) w.worldEvent(DIGGING, x, y, z, id);
+    }
+
     static void breakEffect(net.minecraft.world.World w, int x, int y, int z, int id, int meta) {
         try { w.worldEvent(2001, x, y, z, com.mrmcclean.eebalance.BreakEffect.data(id, meta)); }
         catch (Throwable ignored) {}
