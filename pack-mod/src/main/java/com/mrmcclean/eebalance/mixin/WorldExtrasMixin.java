@@ -20,6 +20,8 @@ public class WorldExtrasMixin {
         com.mrmcclean.eebalance.endgame.Goals.tick(w);
         com.mrmcclean.eebalance.server.SleepVote.tick(w);
         com.mrmcclean.eebalance.blocks.ChunkLoaders.tick(w);
+        com.mrmcclean.eebalance.blocks.MachineKeep.tick(w);
+        com.mrmcclean.eebalance.bots.BotKeep.tick(w);
         com.mrmcclean.eebalance.bots.BotsStation.syncWorld(w);
     }
 
