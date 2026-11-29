@@ -22,7 +22,7 @@ import java.util.WeakHashMap;
  *     bonus-chest=true|false, bonus-chest-items=... (server; off by default)
  *   Death chest: when you die, your items go in a chest where you died (two side by side if need be) instead of
  *     scattering; if there's no room for the chest, they drop as usual.
- *     deathChest=true|false (single player; on by default), death-chest=true|false (server; off by default)
+ *     deathChest=true|false (single player; on by default), death-chest=true|false (server; on by default)
  */
 public final class Extras {
     private Extras() {}
@@ -43,13 +43,13 @@ public final class Extras {
         }
         String bk = server ? "bonus-chest" : "bonusChest", dk = server ? "death-chest" : "deathChest", ik = server ? "bonus-chest-items" : "bonusChestItems";
         bonusChest = bool(p.getProperty(bk), !server);
-        deathChest = bool(p.getProperty(dk), !server);
+        deathChest = bool(p.getProperty(dk), true);
         bonusItems = p.getProperty(ik, DEFAULT_ITEMS).trim();
         if (server && Files.exists(f) && (p.getProperty(bk) == null || p.getProperty(dk) == null)) {
             try {
                 Files.writeString(f, "\n# Extras (EE Balance): a chest of starting items at a new world's spawn, and your items kept in a chest where you die\n"
                         + (p.getProperty(bk) == null ? bk + "=false\n" + ik + "=" + DEFAULT_ITEMS + "\n" : "")
-                        + (p.getProperty(dk) == null ? dk + "=false\n" : ""), java.nio.file.StandardOpenOption.APPEND);
+                        + (p.getProperty(dk) == null ? dk + "=true\n" : ""), java.nio.file.StandardOpenOption.APPEND);
             } catch (Exception ignored) {}
         }
         EEBalance.LOG.info("Extras: bonus chest {}, death chest {}", bonusChest ? "on" : "off", deathChest ? "on" : "off");
@@ -189,38 +189,83 @@ public final class Extras {
         for (ItemStack s : p.inventory.armor) if (s != null) all.add(s);
         if (all.isEmpty()) return false;
         World w = p.world;
-        int x = (int) Math.floor(p.x), z = (int) Math.floor(p.z), y0 = (int) Math.floor(p.boundingBox.minY + 0.01); // feet (a player's y is its eyes)
-        int[][] around = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        for (int dy = 0; dy <= 3; dy++) {
-            for (int[] a : around) {
-                int cx = x + a[0], cz = z + a[1], cy = y0 + dy;
-                if (!free(w, cx, cy, cz)) continue;
-                int[] second = null;
-                if (all.size() > 27) {
-                    for (int[] b : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (free(w, cx + b[0], cy, cz + b[1])) { second = b; break; }
-                    if (second == null) continue;
+        int x = (int) Math.floor(p.x), z = (int) Math.floor(p.z);
+        int y0 = Math.max(2, Math.min(120, (int) Math.floor(p.boundingBox.minY + 0.01))); // feet (a player's y is its eyes)
+        int[][] around = {
+                {0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1},
+                {1, 1}, {1, -1}, {-1, 1}, {-1, -1},
+                {2, 0}, {-2, 0}, {0, 2}, {0, -2}
+        };
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int pass = 0; pass < 2; pass++) {
+            boolean needSupport = (pass == 0);
+            for (int dy = 0; dy <= 3; dy++) {
+                for (int[] a : around) {
+                    int cx = x + a[0], cz = z + a[1], cy = y0 + dy;
+                    if (!canPlaceChest(w, cx, cy, cz, needSupport)) continue;
+                    int[] second = null;
+                    if (all.size() > 27) {
+                        for (int[] b : dirs) {
+                            if (canPlaceChest(w, cx + b[0], cy, cz + b[1], needSupport)) { second = b; break; }
+                        }
+                        if (second == null && pass == 0) continue;
+                        if (second == null) {
+                            // Fallback: place second chest at any nearby replaceable spot within radius 2
+                            for (int[] b : around) {
+                                int sx = x + b[0], sz = z + b[1];
+                                if (sx == cx && sz == cz) continue;
+                                if (canPlaceChest(w, sx, cy, sz, false)) { second = new int[]{sx - cx, sz - cz}; break; }
+                            }
+                            if (second == null) continue;
+                        }
+                    }
+                    ensureSafeBase(w, cx, cy, cz);
+                    w.setBlock(cx, cy, cz, 54);
+                    if (second != null) {
+                        ensureSafeBase(w, cx + second[0], cy, cz + second[1]);
+                        w.setBlock(cx + second[0], cy, cz + second[1], 54);
+                    }
+                    if (!(w.getBlockEntity(cx, cy, cz) instanceof ChestBlockEntity c1)) continue;
+                    ChestBlockEntity c2 = second == null ? null : w.getBlockEntity(cx + second[0], cy, cz + second[1]) instanceof ChestBlockEntity c ? c : null;
+                    int n1 = 0, n2 = 0;
+                    for (ItemStack s : all) {
+                        if (n1 < c1.size()) c1.setStack(n1++, s);
+                        else if (c2 != null && n2 < c2.size()) c2.setStack(n2++, s);
+                    }
+                    java.util.Arrays.fill(p.inventory.main, null);
+                    java.util.Arrays.fill(p.inventory.armor, null);
+                    EEBalance.LOG.info("Death chest for {} at {} {} {} ({} stacks)", p.name, cx, cy, cz, all.size());
+                    try {
+                        p.sendMessage("§eDeath chest at " + cx + ", " + cy + ", " + cz + " (" + all.size() + " stacks)");
+                    } catch (Throwable ignored) {}
+                    return true;
                 }
-                w.setBlock(cx, cy, cz, 54);
-                if (second != null) w.setBlock(cx + second[0], cy, cz + second[1], 54);
-                if (!(w.getBlockEntity(cx, cy, cz) instanceof ChestBlockEntity c1)) continue;
-                ChestBlockEntity c2 = second == null ? null : w.getBlockEntity(cx + second[0], cy, cz + second[1]) instanceof ChestBlockEntity c ? c : null;
-                int n1 = 0, n2 = 0;
-                for (ItemStack s : all) {
-                    if (n1 < c1.size()) c1.setStack(n1++, s);
-                    else if (c2 != null && n2 < c2.size()) c2.setStack(n2++, s);
-                }
-                java.util.Arrays.fill(p.inventory.main, null);
-                java.util.Arrays.fill(p.inventory.armor, null);
-                EEBalance.LOG.info("Death chest for {} at {} {} {}", p.name, cx, cy, cz);
-                return true;
             }
         }
         return false;
     }
 
-    private static boolean free(World w, int x, int y, int z) {
+    private static boolean replaceable(int id, boolean allowLava) {
+        return id == 0 || id == 8 || id == 9 || id == 31 || id == 32 || id == 37 || id == 38 || id == 39 || id == 40 || id == 78
+                || (allowLava && (id == 10 || id == 11));
+    }
+
+    private static boolean canPlaceChest(World w, int x, int y, int z, boolean needSupport) {
         if (y < 1 || y > 120) return false;
-        int id = w.getBlockId(x, y, z);
-        return id == 0 && w.getBlockId(x, y - 1, z) != 0 && w.getBlockId(x, y - 1, z) != 10 && w.getBlockId(x, y - 1, z) != 11;
+        if (!replaceable(w.getBlockId(x, y, z), !needSupport)) return false;
+        if (w.getBlockEntity(x, y, z) != null) return false;
+        // never beside another chest: Beta would join them (a death in your base would merge into your storage, or
+        // make a chest three long that can't all be opened)
+        if (w.getBlockId(x - 1, y, z) == 54 || w.getBlockId(x + 1, y, z) == 54
+                || w.getBlockId(x, y, z - 1) == 54 || w.getBlockId(x, y, z + 1) == 54) return false;
+        if (!needSupport) return true;
+        int below = w.getBlockId(x, y - 1, z);
+        return below != 0 && below != 8 && below != 9 && below != 10 && below != 11;
+    }
+
+    private static void ensureSafeBase(World w, int x, int y, int z) {
+        if (y <= 1) return;
+        int below = w.getBlockId(x, y - 1, z);
+        if (below == 10 || below == 11) w.setBlock(x, y - 1, z, 4); // cobblestone under chest if dying in lava
     }
 }
