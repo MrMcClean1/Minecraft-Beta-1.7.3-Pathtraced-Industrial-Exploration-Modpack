@@ -204,7 +204,7 @@ public final class Timber {
             if (needsAxe && !axe(hand)) break; // the axe broke on the way up
             int m = world.getBlockMeta(l[0], l[1], l[2]);
             if (world.getBlockId(l[0], l[1], l[2]) != id) continue;
-            if (done < 12) world.worldEvent(2001, l[0], l[1], l[2], id + m * 256); // breaking sound and bits, for the first few
+            if (done < 12) world.worldEvent(2001, l[0], l[1], l[2], BreakEffect.data(id, m)); // breaking sound and bits, for the first few
             world.setBlock(l[0], l[1], l[2], 0);
             block.afterBreak(world, player, l[0], l[1], l[2], m); // its drops, as if broken by hand (rubber wood's resin too)
             if (hand != null && axe(hand)) {

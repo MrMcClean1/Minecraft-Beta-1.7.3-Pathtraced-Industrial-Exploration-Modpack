@@ -12,7 +12,7 @@ $ErrorActionPreference = "Stop"
 $key = "$env:USERPROFILE\.ssh\claude_pi_readonly"
 
 if ($Remove) {
-    ssh $Pi "sed -i '/claude-readonly/d' ~/.ssh/authorized_keys && rm -f ~/.claude-report.sh && echo access removed"
+    ssh $Pi "sed -i '/claude-readonly/d' ~/.ssh/authorized_keys && rm -rf ~/.claude-report.sh ~/.claude-scan && echo access removed"
     if ($LASTEXITCODE -eq 0) { Remove-Item $key, "$key.pub" -ErrorAction SilentlyContinue }
     return
 }
@@ -35,6 +35,9 @@ echo "== world $L:"; du -sh "$L" 2>/dev/null; ls "$L" "$L/players" "$L/data" "$L
 echo "== python: $(python3 --version 2>&1)"; echo "== disk:"; df -h . | tail -1; echo "== memory:"; free -m | head -2
 echo "== last log lines:"; tail -n 60 server.log 2>/dev/null
 echo "== backups:"; ls -d backup* mods-backup* 2>/dev/null
+echo "== log errors (whole server.log):"; grep -nE "Exception|SEVERE|\[ERROR\]|^\s+at " server.log 2>/dev/null | grep -vE "ban list|banned-|ops\.txt|white-list|ClassNotFound" | tail -40
+echo "== last world reset report:"; cat "$HOME/reset-world-report.txt" 2>/dev/null
+echo "== world contents:"; PYTHONDONTWRITEBYTECODE=1 python3 "$HOME/.claude-scan/scan_world.py" "$D/$L" 2>&1
 '@
 $report = $report.Replace("__DIR__", $Dir).Replace("__SERVICE__", $Service).Replace("`r`n", "`n")
 $tmp = Join-Path $env:TEMP "claude-report.sh"
@@ -43,10 +46,10 @@ $pub = Join-Path $env:TEMP "claude-ro.pub"
 Copy-Item "$key.pub" $pub -Force
 
 Write-Host "Copying to $Pi (password 1 of 2)"
-scp $tmp $pub "${Pi}:/tmp/"
+scp $tmp $pub (Join-Path $PSScriptRoot "scan_world.py") (Join-Path $PSScriptRoot "reset_world.py") "${Pi}:/tmp/"
 if ($LASTEXITCODE -ne 0) { throw "Copying failed. Nothing changed on the Pi." }
 Write-Host "Installing (password 2 of 2)"
-$install = 'set -e; mv /tmp/claude-report.sh ~/.claude-report.sh; chmod 700 ~/.claude-report.sh; mkdir -p ~/.ssh; chmod 700 ~/.ssh; touch ~/.ssh/authorized_keys; sed -i /claude-readonly/d ~/.ssh/authorized_keys; printf ''restrict,command="%s/.claude-report.sh" %s\n'' "$HOME" "$(cat /tmp/claude-ro.pub)" >> ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys; rm /tmp/claude-ro.pub; echo read-only access set up'
+$install = 'set -e; mkdir -p ~/.claude-scan; mv /tmp/scan_world.py /tmp/reset_world.py ~/.claude-scan/; mv /tmp/claude-report.sh ~/.claude-report.sh; chmod 700 ~/.claude-report.sh; mkdir -p ~/.ssh; chmod 700 ~/.ssh; touch ~/.ssh/authorized_keys; sed -i /claude-readonly/d ~/.ssh/authorized_keys; printf ''restrict,command="%s/.claude-report.sh" %s\n'' "$HOME" "$(cat /tmp/claude-ro.pub)" >> ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys; rm /tmp/claude-ro.pub; echo read-only access set up'
 ssh $Pi $install
 if ($LASTEXITCODE -ne 0) { throw "Installing failed" }
 Remove-Item $tmp, $pub -ErrorAction SilentlyContinue
