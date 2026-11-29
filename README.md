@@ -280,8 +280,9 @@ don't stop you joining a server; their items just don't exist there.
 
 ## Known limits
 
-- **Path tracer, pipes:** BuildCraft's pipes and the Logistics Pipes are traced as their centre piece only; the arms
-  that join a pipe to its neighbours aren't drawn in the path traced view yet (F6 shows them as Beta draws them).
+- **Path tracer, pipes:** BuildCraft's pipes and the Logistics Pipes are traced with their arms to what they join
+  (another pipe, a chest, a machine). The arms follow a simpler rule than BuildCraft's own: a pipe beside any modded
+  block reaches toward it, so two kinds of pipe that BuildCraft keeps apart (stone and cobblestone) look joined.
   BuildCraft's oil is black by design (its texture is); a column of it now traces as one column.
 - BuildCraft is the StationAPI port (BuildCraft for Minecraft 1.2.5's features), not the classic 2.1.1: worlds made
   with an older version of this pack lose their classic BuildCraft blocks.
@@ -293,7 +294,7 @@ don't stop you joining a server; their items just don't exist there.
   you're there); everywhere else starts at 75%. If it's still slow, Leaves: Fast helps most there.
 - If the game closes by itself, the reason is in `.minecraft/crash-reports` (and `logs/latest.log`): Beta only
   printed it to a console nobody keeps. Please attach that file to an Issue.
-- Developed and tested on one PC (AMD RX 7900 XT, Windows). NVIDIA and Intel cards should work but haven't been
+- Developed on an AMD RX 7900 XT and also played on NVIDIA (Windows). Intel cards should work but haven't been
   tried; please report how it runs in the Issues.
 - EE Balance also carries the pack's fixes, so keep it installed on clients and servers: BuildCraft crashed when
   creating a new world (its oil generator wasn't made yet), and IndustrialCraft 2's blocks dropped items that don't

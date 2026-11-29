@@ -487,6 +487,79 @@ final class NewMods {
         tracedShots("pipes", 25, view, m -> check(true, "pipe blocks drawn (packtest/shots/pipes-*.png)"));
     }
 
+    /**
+     * Pipes joined up, as a player lays them: for each kind of pipe a row of four ending in a corner, one going up, a
+     * chest at the start; drawn by Beta and by the path tracer, so their arms can be compared (packtest/shots/pipearms-*.png).
+     */
+    static void pipeArms(Minecraft mc) {
+        add(m -> {
+            int x = PackTest.platX, y = PackTest.PLAT_Y, z = PackTest.platZ;
+            List<net.minecraft.item.Item> kinds = new ArrayList<>();
+            for (int id = 97; id < net.minecraft.block.Block.BLOCKS.length && kinds.size() < 10; id++) { // the pipe blocks, placed with their items
+                net.minecraft.block.Block b = net.minecraft.block.Block.BLOCKS[id];
+                net.minecraft.item.Item it = null;
+                try { it = ((net.modificationstation.stationapi.api.block.StationFlatteningBlock) b).asItem(); } catch (Throwable ignored) {}
+                if (b != null && it != null && b.getClass().getName().contains("Pipe") && !b.getClass().getName().contains("Mining")) kinds.add(it);
+            }
+            for (int dx = -12; dx <= 12; dx++) for (int dz = -2; dz <= 16; dz++) {
+                m.world.setBlockWithoutNotifyingNeighbors(x + dx, y, z + dz, 1, 0);
+                for (int dy = 1; dy <= 5; dy++) PackTest.clear(m.world, x + dx, y + dy, z + dz);
+            }
+            StringBuilder sb = new StringBuilder();
+            for (int k = 0; k < kinds.size(); k++) {
+                net.minecraft.item.Item it = kinds.get(k);
+                int bx = x - 10 + (k / 5) * 12, bz = z + 2 + (k % 5) * 3;
+                m.world.setBlock(bx - 1, y + 1, bz, 54, 0); // a chest the row starts from
+                int[][] at = {{bx, y + 1, bz}, {bx + 1, y + 1, bz}, {bx + 2, y + 1, bz}, {bx + 3, y + 1, bz}, {bx + 3, y + 1, bz + 1}, {bx + 1, y + 2, bz}};
+                for (int[] a : at) it.useOnBlock(new ItemStack(it), m.player, m.world, a[0], a[1] - 1, a[2], 1);
+                sb.append(' ').append(it.getTranslationKey()).append('=').append(m.world.getBlockId(bx, y + 1, bz));
+            }
+            note(kinds.size() + " pipe kinds laid in joined rows:" + sb);
+            check(!kinds.isEmpty() && m.world.getBlockId(x - 10, y + 1, z + 2) != 0, "pipes placed in joined rows");
+            waitTicks(20);
+        });
+        Consumer<Minecraft> view = m -> { m.setScreen(null); m.player.setPositionAndAngles(PackTest.platX + 0.5, PackTest.PLAT_Y + 7.0, PackTest.platZ - 4.5, 0, 45); };
+        for (int i = 0; i < 10; i++) add(m -> { view.accept(m); waitTicks(2); });
+        add(m -> {
+            int x = PackTest.platX, y = PackTest.PLAT_Y, z = PackTest.platZ, n = 0;
+            for (int dx = -12; dx <= 12; dx++) for (int dz = -2; dz <= 16; dz++) for (int dy = 1; dy <= 2; dy++) {
+                net.minecraft.block.Block b = net.minecraft.block.Block.BLOCKS[m.world.getBlockId(x + dx, y + dy, z + dz)];
+                if (b != null && b.getClass().getName().contains("Pipe")) n++;
+            }
+            note(n + " pipe blocks there when drawn, around " + x + " " + (y + 1) + " " + z + "; you at " + (int) m.player.x + " " + (int) m.player.y + " " + (int) m.player.z);
+            view.accept(m); saveFrame(m, "pipearms-beta");
+        });
+        tracedShots("pipearms", 25, view, m -> check(true, "joined pipes drawn (packtest/shots/pipearms-*.png)"));
+    }
+
+    /** Beta's own blocks made of boxes (stairs, fences, slabs, torches, a door, a bed...), by Beta and the tracer (packtest/shots/shapes-*.png). */
+    static void shapes(Minecraft mc) {
+        add(m -> {
+            int x = PackTest.platX, y = PackTest.PLAT_Y, z = PackTest.platZ;
+            for (int dx = -8; dx <= 8; dx++) for (int dz = -2; dz <= 8; dz++) {
+                m.world.setBlockWithoutNotifyingNeighbors(x + dx, y, z + dz, 1, 0);
+                for (int dy = 1; dy <= 4; dy++) PackTest.clear(m.world, x + dx, y + dy, z + dz);
+            }
+            int r = y + 1, bz = z + 3;
+            int[][] row = { {53, 0}, {53, 2}, {67, 1}, {44, 0}, {44, 3}, {85, 0}, {85, 0}, {85, 0}, {81, 0}, {92, 0}, {96, 0}, {65, 3}, {78, 0}, {70, 0}, {72, 0}, {33, 1} };
+            for (int k = 0; k < row.length; k++) m.world.setBlockWithoutNotifyingNeighbors(x - 7 + k, r, bz, row[k][0], row[k][1]);
+            m.world.setBlockWithoutNotifyingNeighbors(x - 7 + 11, r, bz + 1, 4, 0); // what the ladder hangs on
+            for (int k = 0; k < 5; k++) m.world.setBlockWithoutNotifyingNeighbors(x - 6 + k * 3, r, bz + 3, 4, 0); // walls for torches and a lever
+            m.world.setBlockWithoutNotifyingNeighbors(x - 6, r, bz + 2, 50, 4); m.world.setBlockWithoutNotifyingNeighbors(x - 3, r + 1, bz + 3, 50, 5);
+            m.world.setBlockWithoutNotifyingNeighbors(x, r, bz + 2, 69, 4); m.world.setBlockWithoutNotifyingNeighbors(x + 3, r, bz + 2, 76, 4);
+            m.world.setBlockWithoutNotifyingNeighbors(x + 6, r, bz + 2, 64, 1); m.world.setBlockWithoutNotifyingNeighbors(x + 6, r + 1, bz + 2, 64, 9);
+            m.world.setBlockWithoutNotifyingNeighbors(x - 5, r, bz + 5, 26, 1); m.world.setBlockWithoutNotifyingNeighbors(x - 4, r, bz + 5, 26, 9);
+            m.world.setBlockWithoutNotifyingNeighbors(x - 1, r, bz + 5, 12, 0); m.world.setBlockWithoutNotifyingNeighbors(x - 1, r + 1, bz + 5, 81, 0);
+            m.world.setBlockWithoutNotifyingNeighbors(x + 2, r, bz + 5, 66, 0); m.world.setBlockWithoutNotifyingNeighbors(x + 3, r, bz + 5, 66, 0);
+            m.world.setBlockWithoutNotifyingNeighbors(x + 5, r, bz + 5, 55, 0); m.world.setBlockWithoutNotifyingNeighbors(x + 6, r, bz + 5, 93, 0);
+            waitTicks(20);
+        });
+        Consumer<Minecraft> view = m -> { m.setScreen(null); m.player.setPositionAndAngles(PackTest.platX + 0.5, PackTest.PLAT_Y + 5.0, PackTest.platZ - 2.5, 0, 40); };
+        for (int i = 0; i < 10; i++) add(m -> { view.accept(m); waitTicks(2); });
+        add(m -> { view.accept(m); saveFrame(m, "shapes-beta"); });
+        tracedShots("shapes", 25, view, m -> check(true, "shaped blocks drawn (packtest/shots/shapes-*.png)"));
+    }
+
     /** Lava seen from the side: a still pool with flowing lava steps down from it, drawn from beside (packtest/shots/lavaside-*.png). */
     static void lavaSide(Minecraft mc) {
         int x = PackTest.platX, y = PackTest.PLAT_Y, z = PackTest.platZ;
