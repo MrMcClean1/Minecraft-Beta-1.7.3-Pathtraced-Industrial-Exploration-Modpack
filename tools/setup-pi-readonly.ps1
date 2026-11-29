@@ -36,6 +36,8 @@ echo "== python: $(python3 --version 2>&1)"; echo "== disk:"; df -h . | tail -1;
 echo "== last log lines:"; tail -n 60 server.log 2>/dev/null
 echo "== backups:"; ls -d backup* mods-backup* 2>/dev/null
 echo "== log errors (whole server.log):"; grep -nE "Exception|SEVERE|\[ERROR\]|^\s+at " server.log 2>/dev/null | grep -vE "ban list|banned-|ops\.txt|white-list|ClassNotFound" | tail -40
+echo "== bots (owner, where, doing):"; for f in "$L"/classicbots-state*.properties; do [ -f "$f" ] && echo "-- $f" && grep -E '^bot\.[0-9]+\.(name|owner|x|z|mode|job)=' "$f" | sed -E 's/^bot\.([0-9]+)\./\1 /' | sort -n | awk '{split($2,a,"="); v[$1]=v[$1]" "a[1]"="substr(a[2],1,12)} END{for(k in v) print "  bot " k ":" v[k]}'; done
+echo "== bot log lines:"; grep -aE "ClassicBots\)|Classic Bots" logs/latest.log 2>/dev/null | grep -avE "\(quiet\)" | tail -15 | cut -c1-200
 echo "== last world reset report:"; cat "$HOME/reset-world-report.txt" 2>/dev/null
 echo "== world contents:"; PYTHONDONTWRITEBYTECODE=1 python3 "$HOME/.claude-scan/scan_world.py" "$D/$L" 2>&1
 '@

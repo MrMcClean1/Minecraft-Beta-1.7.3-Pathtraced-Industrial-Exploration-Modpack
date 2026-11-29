@@ -112,6 +112,7 @@ EE Balance has two small extras, set in `.minecraft/config/eebalance.properties`
 | Create New World, **Bonus chest:** button (top left) | Picks the chest for the world you are about to create: *Settings file* (what `eebalance.properties` says), *Off*, *Starter* (wooden tools, logs, torches, bread), *Diamond kit* (diamond tools, golden apple, flint and steel, obsidian, torches, bread) or *Survival kit* (stone tools, logs, torches, pork, crafting table, furnace, chest). Click to step through them |
 | `deathChest=true` | When you die, your items go in a chest (two side by side if there are many) where you died, instead of scattering, and you're told where. It finds a free spot nearby (lava and water included, on cobblestone over lava), never beside another chest. If there's no room they drop as usual. On by default in single player and on servers (`death-chest`); a server that already has `death-chest=false` in `server.properties` keeps it until changed |
 | `keepMachines=true` | Quarries and pumps (BuildCraft's quarry, pump and mining well, IndustrialCraft's pump and miner) keep their chunks loaded, so they work with nobody near. Server: `keep-machines-loaded`, on by default |
+| `other-dimension-spawns=false` | Server only: the Nether's, Skylands' and Aether's spawn areas aren't loaded at startup or kept loaded with nobody there (Beta keeps about 289 chunks each forever). `true` is Beta's way |
 
 ## Pack Options: Timber, shift-click, mob volume
 
