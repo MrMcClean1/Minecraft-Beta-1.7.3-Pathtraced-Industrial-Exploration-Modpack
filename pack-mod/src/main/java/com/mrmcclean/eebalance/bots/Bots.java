@@ -18,8 +18,8 @@ public final class Bots {
     private Bots() {}
 
     public static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("ClassicBots");
-    /** Makes bot entities; the modpack swaps in one that also syncs to multiplayer clients. */
-    public static Function<World, BotEntity> factory = BotEntity::new;
+    /** Makes bot entities; the modpack uses PackBotEntity so StationAPI syncs them to multiplayer clients. */
+    public static Function<World, BotEntity> factory = PackBotEntity::new;
     /** Sends a line to everyone on a server (set by the server side); null in single player. */
     public static java.util.function.Consumer<String> serverChat;
     private static boolean loaded;
@@ -128,8 +128,11 @@ public final class Bots {
      * Bots join you by themselves (autoSpawn, 3 by default, as Tekkit): a few seconds after you enter a world where
      * you have no bots yet, once per world. Not during the bot test (it makes its own).
      */
+    /** True only on a client running the automated BotTest (never touches BotTest on a dedicated server). */
+    static boolean botTestOn() { return client() && BotTest.ON; }
+
     public static void autoSpawn(PlayerEntity p, Object world) {
-        if (p == null || world == null || !BotConfig.enabled || BotTest.ON || otherTest()) return;
+        if (p == null || world == null || !BotConfig.enabled || botTestOn() || otherTest()) return;
         World w = p.world;
         if (w != null && !w.isRemote) BotState.tick(w);
         if (BotConfig.autoSpawn > 0 && autoSpawnedIn != world) {

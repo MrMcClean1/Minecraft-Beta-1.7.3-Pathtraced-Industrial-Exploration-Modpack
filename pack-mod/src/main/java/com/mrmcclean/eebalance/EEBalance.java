@@ -55,6 +55,7 @@ public final class EEBalance implements ModInitializer {
         LargeCaverns.load(server);
         WorldGenAmounts.load(server);
         com.mrmcclean.eebalance.endgame.EndGame.load(server);
+        com.mrmcclean.eebalance.bots.Bots.setup(com.mrmcclean.eebalance.bots.PackBotEntity.class, com.mrmcclean.eebalance.bots.PackBotEntity::new);
         if (!server) save(); // the file gets the extras' lines too
         if (!server) invTweaksShift();
     }
