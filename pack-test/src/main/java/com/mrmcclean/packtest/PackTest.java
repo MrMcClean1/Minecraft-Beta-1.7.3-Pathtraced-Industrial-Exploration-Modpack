@@ -254,6 +254,7 @@ public final class PackTest {
         if (part("music")) { add(mc -> section("Music player")); NewMods.music(null); }
         if (part("pipes")) { add(mc -> section("BuildCraft pipes")); NewMods.pipes(null); }
         if (part("pipearms")) { add(mc -> section("BuildCraft pipes joined up")); NewMods.pipeArms(null); }
+        if (part("qol")) { add(mc -> section("Modern inventory controls (InventoryTweaks)")); Qol.run(null); }
         if (part("shapes")) { add(mc -> section("Blocks made of boxes, traced")); NewMods.shapes(null); }
         if (part("lavaside")) { add(mc -> section("Lava from the side")); NewMods.lavaSide(null); }
         if (part("rubberchop")) { add(mc -> section("Chopping a rubber tree by hand")); add(Trees::rubberChop); }

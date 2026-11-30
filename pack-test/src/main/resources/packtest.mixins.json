@@ -10,7 +10,8 @@
     "DamageLogMixin",
     "ItemSaveLogMixin",
     "ProgressErrorLogMixin",
-    "CrashReportLogMixin"
+    "CrashReportLogMixin",
+    "ScreenClickInvoker"
   ],
   "injectors": {
     "defaultRequire": 1

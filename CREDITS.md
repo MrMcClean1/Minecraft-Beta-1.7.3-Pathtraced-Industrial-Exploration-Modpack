@@ -25,6 +25,7 @@ Bundled because the licence allows sharing it. Nothing here is endorsed by the a
 | Terminal | 0.4.0 | Zekromaster | MIT | https://cdn.modrinth.com/data/YnjcSaRF/versions/1fZ5nHOg/terminal-0.4.0.jar |
 | FoodStacks | 1.1.0 | Batze | MIT | https://cdn.modrinth.com/data/N2aYExFF/versions/VSDuYYH3/food_stacks-1.1.0.jar |
 | Tam's Backpacks | 2.0.1 | tameranian | CC0-1.0 | https://cdn.modrinth.com/data/Nr8VlQnc/versions/OZNDCdTh/tams-backpacks-2.0.1.jar |
+| InventoryTweaks StationAPI | 2.6.2 | Telvarost | MIT | https://cdn.modrinth.com/data/wHcBlPi1/versions/HE8NpKcy/InventoryTweaks-2.6.2.jar (source https://github.com/telvarost/InventoryTweaks-StationAPI) |
 | Inventory Tweaks (classic) | 1.31 | Jimeo Wan | MIT (patched copy, see below) | Minecraft Beta 1.7.3 Mod Archive (archive.org) |
 | Nether Storage | 2.4.0 | Ralf2oo2 | CC0-1.0 | https://cdn.modrinth.com/data/12SlxjoB/versions/uYCZNMsC/netherstorage-2.4.0.jar |
 | Apple Slices | 1.0.2 | Yunivers | MIT | https://cdn.modrinth.com/data/MWFklCgr/versions/sFPD06CC/appleslices-1.0.2.jar |
