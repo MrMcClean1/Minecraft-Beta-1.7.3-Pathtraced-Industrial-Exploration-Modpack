@@ -17,7 +17,7 @@ Aether and the Twilight Forest, lit by real sunlight, torchlight and lava glow.
 |---|---|
 | Tech | IndustrialCraft 2 1.00 with Advanced Machines and MineFactory Reloaded, BuildCraft (the StationAPI port) with Logistics Pipes, Wireless Redstone, Redstone Logic Gates, Elevator, Force Field Engine, RedPower (Core, Logic, Lighting, Wiring, Array), Equivalent Exchange 3.55 with a difficulty setting, EU/MJ power converters (EE Balance) |
 | Exploration | The Aether, Twilight Forest, Mo' Creatures, Balkon's WeaponMod, Rei's Minimap, Better World Options |
-| Quality of life | Always More Items (recipes), Iron Chests, Tam's Backpacks, Nether Storage, FoodStacks, Inventory Tweaks (sorting; the classic 1.31, patched), Block Helper, Apple Slices, BetterF3, Mod Menu, MojangFix |
+| Quality of life | Always More Items (recipes), Iron Chests, Tam's Backpacks, Nether Storage, FoodStacks, Inventory Tweaks (sorting; the classic 1.31, patched), InventoryTweaks StationAPI (modern crafting and drag controls), Block Helper, Apple Slices, BetterF3, Mod Menu, MojangFix |
 | Graphics | Beta Path Tracer |
 | Under the hood | Babric (Fabric for Beta), StationAPI, Apron (runs the classic ModLoader and Forge mods; a patched copy), EE Balance (this pack's own fixes) |
 
@@ -183,6 +183,23 @@ op types `/endgame reload`). Each is on its own:
 - **Sorting:** press **Z** to sort your inventory (or the open chest), or middle-click a chest's slots. It works with
   every chest, the iron chests and the backpacks, and leaves the backpack and accessory slots alone. Furnaces and
   machines aren't sorted, as each of their slots holds one kind of thing.
+- **Modern inventory controls** (InventoryTweaks StationAPI), in every inventory screen:
+
+  | Control | What it does |
+  |---|---|
+  | Shift-click a crafting result | Crafts everything the grid can make, into your inventory |
+  | Ctrl-click a crafting result | Crafts one stack into your inventory |
+  | Right-click a crafting result | Crafts one stack into your hand |
+  | Left-click + drag a stack | Spreads it evenly over the slots you drag across |
+  | Right-click + drag a stack | Puts one item in each slot you drag across |
+  | Double-click an item | Gathers that item from the open screen into a full stack in your hand |
+  | Shift + drag across slots | Moves each stack you pass to the other inventory |
+  | Number key over an item | Moves it to that hotbar slot |
+  | Shift-click armour | Puts it on |
+  | Scroll over a slot | Moves items between your hand and the slot |
+  | Ctrl + Q | Drops the whole stack |
+
+  Each can be switched off in Mod Menu (InventoryTweaks' settings). The classic Inventory Tweaks above keeps sorting.
 
 ## Power converters
 
@@ -259,7 +276,7 @@ on in `server.properties`, where its settings are written the first time the ser
 
 `BetaPT-Modpack-Server.tar.gz` from [Releases](../../releases/latest) (or `server/` in this repo): a Babric server with StationAPI, The Aether,
 BuildCraft, Logistics Pipes, Better World Options, Always More Items, Iron Chests, Tam's Backpacks, Nether Storage,
-FoodStacks, Mo' Creatures, Apron and RedPower. Java 21, then `./start.sh`. The first start downloads Mojang's
+FoodStacks, Mo' Creatures, Apron, RedPower and InventoryTweaks. Java 21, then `./start.sh`. The first start downloads Mojang's
 Beta 1.7.3 server jar (checked against the original) and RedPower's server files. Port 25565, offline mode: change
 both in `server.properties`. See `server/README.md` for running it on a Raspberry Pi.
 
