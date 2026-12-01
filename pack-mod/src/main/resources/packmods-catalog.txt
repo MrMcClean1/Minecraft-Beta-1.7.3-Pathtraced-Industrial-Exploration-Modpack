@@ -1,0 +1,54 @@
+# The Beta PT Modpack's switchable mods (Pack Mods screen, server config/packmods.properties).
+# mod | id | name | group | files (start of each file name, comma separated) | needs (ids, comma separated)
+# preset | name | groups that are on
+# Groups: adventure, science, world, food, storage, comfort. Mods not listed here (StationAPI and the other libraries,
+# Beta PT, EE Balance, Always More Items, Better World Options) are always on.
+
+preset | All Mods | adventure,science,world,food,storage,comfort
+preset | Adventure | adventure,world,food,storage,comfort
+preset | Science | science,world,food,storage,comfort
+
+mod | aether | The Aether | adventure | aether- |
+mod | aetherex | Aether Expansion | adventure | aetherex- | aether
+mod | twilightforest | Twilight Forest | adventure | twilightforest. |
+mod | mocreatures | Mo' Creatures | adventure | stapi-mocreatures- |
+mod | battletower | Battle Towers | adventure | stapi-battletower- |
+mod | tropicraft | Tropicraft | adventure | Tropicraft- |
+mod | elementalarrows | Elemental Arrows | adventure | elementalarrows- |
+mod | weaponmod | Balkon's WeaponMod | adventure | WeaponMod- |
+
+mod | ic2 | IndustrialCraft 2 | science | IndustrialCraft |
+mod | advancedmachines | Advanced Machines | science | zAdvanced_Machines | ic2
+mod | minefactory | MineFactory Reloaded | science | MinefactoryReloaded | ic2
+mod | forcefield | Force Field Engine | science | ForceField_ | ic2
+mod | buildcraft | BuildCraft | science | Buildcraft- |
+mod | logisticspipes | Logistics Pipes | science | logisticspipes- | buildcraft
+mod | redpower | RedPower | science | RedPowerCore,RedPowerLogic,RedPowerLighting,RedPowerWiring,RedPowerArray |
+mod | ee | Equivalent Exchange | science | EquivalentExchange_ |
+mod | wireless | Wireless Redstone | science | WirelessRedstone,WirelessRemote,WirelessSniffer,WirelessTriangulator |
+mod | logicgates | Redstone Logic Gates | science | LogicalGates- |
+
+mod | mineshaft | Mineshafts | world | Mineshaft- |
+mod | mapsandframes | Maps and Frames | world | maps-and-frames- |
+mod | elevator | Elevator | world | elevator- |
+mod | notcoppertools | It's Not Copper Tools | world | notcoppertools- |
+
+mod | foodies | Foodies | food | foodies- |
+mod | notenoughfood | Not Enough Food | food | not-enough-food- |
+mod | animalbreeding | Animal Breeding | food | animal_breeding- |
+mod | campfire | Campfire | food | CampFireBlock- |
+mod | foodstacks | Food Stacks | food | food_stacks- |
+
+mod | ironchests | Iron Chests | storage | iron-chest- |
+mod | backpacks | Tam's Backpacks | storage | tams-backpacks- |
+mod | netherstorage | Nether Storage | storage | netherstorage- |
+
+mod | minimap | Rei's Minimap | comfort | ReiMinimap- |
+mod | inventorytweaks | Inventory Tweaks | comfort | InventoryTweaks-,InvTweaks- |
+mod | betterf3 | BetterF3 | comfort | betterf3- |
+mod | blockhelper | Block Helper | comfort | BlockHelper- |
+mod | appleslices | Apple Slices | comfort | appleslices- |
+mod | unitweaks | UniTweaks | comfort | UniTweaks- |
+mod | smoothbeta | SmoothBeta | comfort | SmoothBeta- |
+mod | worldbackup | Legacy World Backup | comfort | legacy_world_backup- |
+mod | scoring | What Are You Scoring | comfort | WhatAreYouScoring- |

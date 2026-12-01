@@ -5,6 +5,38 @@ import java.util.List;
 
 /** Small fixes for the pack's classic ModLoader mods, done by reflection (they're loaded after the pack's mixins). */
 public final class PackModFixes {
+    /** It's Not Copper Tools' block registration may run (blocks.PackBlocks.notCopperToolsLast). */
+    public static boolean nctBlocksNow;
+
+    private static net.minecraft.item.Item[] nctDiscs;
+
+    /**
+     * It's Not Copper Tools adds music discs to dungeon chests by patching Beta's dungeon code at the same spot Apron
+     * patches, which crashed the game, so the pack's copy of it leaves that patch out (notcoppertools-*-betapt.jar)
+     * and the discs are put in here instead: a dungeon chest's music disc becomes any of the discs, Beta's two and
+     * It's Not Copper Tools' ten, as its own patch did.
+     */
+    public static void nctDungeonDiscs(net.minecraft.world.World world, java.util.Random random, int x, int y, int z) {
+        if (nctDiscs == null) {
+            java.util.List<net.minecraft.item.Item> l = new java.util.ArrayList<>();
+            try {
+                for (java.lang.reflect.Field f : Class.forName("io.github.GlacialSkyfarer.notcoppertools.item.Items").getFields())
+                    if (f.getName().startsWith("MUSIC_DISC_") && f.get(null) instanceof net.minecraft.item.Item i) l.add(i);
+            } catch (Throwable notInstalled) {}
+            if (!l.isEmpty()) { l.add(net.minecraft.item.Item.RECORD_THIRTEEN); l.add(net.minecraft.item.Item.RECORD_CAT); }
+            nctDiscs = l.toArray(new net.minecraft.item.Item[0]);
+        }
+        if (nctDiscs.length == 0) return;
+        for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) for (int dy = 0; dy <= 1; dy++) {
+            if (!(world.getBlockEntity(x + dx, y + dy, z + dz) instanceof net.minecraft.block.entity.ChestBlockEntity chest)) continue;
+            for (int i = 0; i < chest.size(); i++) {
+                net.minecraft.item.ItemStack s = chest.getStack(i);
+                if (s != null && (s.itemId == net.minecraft.item.Item.RECORD_THIRTEEN.id || s.itemId == net.minecraft.item.Item.RECORD_CAT.id))
+                    chest.setStack(i, new net.minecraft.item.ItemStack(nctDiscs[random.nextInt(nctDiscs.length)]));
+            }
+        }
+    }
+
     private PackModFixes() {}
 
     /** A classic mod's class: Apron's remapper moves classes out of the default package into net.minecraft. */

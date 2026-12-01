@@ -126,8 +126,10 @@ public final class PackTest {
         stand(mc);
     }
 
+    static boolean noStand; // a part away from the platform (another dimension) keeps you where it put you
+
     static void stand(Minecraft mc) {
-        if (platX == 0 && platZ == 0) return;
+        if (noStand || platX == 0 && platZ == 0) return;
         mc.player.setPositionAndAngles(platX + 0.5, PLAT_Y + 1 + 1.62, platZ + 0.5, mc.player.yaw, mc.player.pitch);
         mc.player.velocityX = mc.player.velocityY = mc.player.velocityZ = 0;
     }
@@ -238,6 +240,10 @@ public final class PackTest {
                 }
             try { Files.writeString(FabricLoader.getInstance().getGameDir().resolve("packtest/items.txt"), b); } catch (Exception e) { fail("items.txt: " + e); }
         });
+        // before the parts that switch worlds (world types): these build in the test's own world
+        if (part("packmods")) { add(mc -> section("Pack Mods (switching the pack's mods, presets)")); add(PackModsTest::run); }
+        if (part("merge")) { add(mc -> section("Mods picked for the merged Beta modpack")); add(Pack1::merge); }
+        if (part("pack1")) { add(mc -> section("Pack 1 candidates: Battle Towers, Mineshafts, Better Nether")); add(Pack1::run); }
         if (part("worldgenmods")) { add(mc -> section("World amounts reach every mod's world generation")); add(Round3::worldGenMods); }
         if (part("worldtypes")) { add(mc -> section("Every world type (Better World Options)")); add(Round4::worldTypes); }
         if (part("screens")) { add(mc -> section("Screens")); add(Round4::screens); }

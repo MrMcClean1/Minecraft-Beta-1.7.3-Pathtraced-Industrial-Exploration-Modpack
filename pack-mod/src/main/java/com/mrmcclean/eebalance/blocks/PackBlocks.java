@@ -32,6 +32,24 @@ public class PackBlocks {
         for (int i = 0; i < 3; i++) SOLAR[i] = new SolarPanelBlock(NAMESPACE.id(SOLAR_IDS[i]), i).setTranslationKey(NAMESPACE, SOLAR_IDS[i]);
     }
 
+    /**
+     * Pack fix for It's Not Copper Tools: while it registers its blocks it reads a vanilla item (the apple its leaves
+     * drop), which makes the game register every mod's items there and then, before the mods after it have their
+     * blocks: Tropicraft's items, made from its blocks, crashed the game. Its blocks are registered here instead, after
+     * every other mod's (its own listener waits for this: mixin.NctBlocksLastMixin).
+     */
+    @EventListener(priority = net.mine_diver.unsafeevents.listener.ListenerPriority.LOWEST)
+    public void notCopperToolsLast(BlockRegistryEvent event) {
+        try {
+            Class<?> c = Class.forName("io.github.GlacialSkyfarer.notcoppertools.events.init.CommonListener");
+            com.mrmcclean.eebalance.PackModFixes.nctBlocksNow = true;
+            c.getMethod("registerBlocks", BlockRegistryEvent.class).invoke(null, event);
+        } catch (ClassNotFoundException notInstalled) {
+        } catch (Throwable t) {
+            throw new RuntimeException("It's Not Copper Tools' blocks", t);
+        }
+    }
+
     @EventListener
     public void registerBlockEntities(BlockEntityRegisterEvent event) {
         event.register(NAMESPACE.id("solar_panel"), SolarPanelBlockEntity.class);

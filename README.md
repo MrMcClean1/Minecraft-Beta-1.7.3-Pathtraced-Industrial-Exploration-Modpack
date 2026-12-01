@@ -16,8 +16,9 @@ Aether and the Twilight Forest, lit by real sunlight, torchlight and lava glow.
 | | Mods |
 |---|---|
 | Tech | IndustrialCraft 2 1.00 with Advanced Machines and MineFactory Reloaded, BuildCraft (the StationAPI port) with Logistics Pipes, Wireless Redstone, Redstone Logic Gates, Elevator, Force Field Engine, RedPower (Core, Logic, Lighting, Wiring, Array), Equivalent Exchange 3.55 with a difficulty setting, EU/MJ power converters (EE Balance) |
-| Exploration | The Aether, Twilight Forest, Mo' Creatures, Balkon's WeaponMod, Rei's Minimap, Better World Options |
-| Quality of life | Always More Items (recipes), Iron Chests, Tam's Backpacks, Nether Storage, FoodStacks, Inventory Tweaks (sorting; the classic 1.31, patched), InventoryTweaks StationAPI (modern crafting and drag controls), Block Helper, Apple Slices, BetterF3, Mod Menu, MojangFix |
+| Exploration | The Aether with Aether Expansion, Twilight Forest, Tropicraft, Mo' Creatures, Battle Towers, Mineshafts, Maps and Frames, Elemental Arrows, Balkon's WeaponMod, Rei's Minimap, Better World Options |
+| Building and food | It's Not Copper Tools (woods, stones, copper, pots, anvils; its copper and IC2's are one), Foodies, Not Enough Food, Animal Breeding, Campfire |
+| Quality of life | Always More Items (recipes), Iron Chests, Tam's Backpacks, Nether Storage, FoodStacks, Inventory Tweaks (sorting; the classic 1.31, patched), InventoryTweaks StationAPI (modern crafting and drag controls), Block Helper, Apple Slices, BetterF3, Mod Menu, MojangFix, UniTweaks, Legacy World Backup, What Are You Scoring, SmoothBeta |
 | Graphics | Beta Path Tracer |
 | Under the hood | Babric (Fabric for Beta), StationAPI, Apron (runs the classic ModLoader and Forge mods; a patched copy), EE Balance (this pack's own fixes) |
 
@@ -131,6 +132,31 @@ Options > **Pack Options...** (EE Balance). Saved in `.minecraft/config/eebalanc
 
 On a server, the server's settings decide Timber and shift-click (below); your **Always / Only sneaking** choice is
 sent to the server and kept there for you (`/timber always` or `/timber sneak` does the same).
+
+## Pack Mods: switch mods on and off, presets
+
+Options, Pack Options, **Pack Mods...** lists the pack's mods with an On/Off switch each, and a preset at the top:
+
+| Preset | On |
+|---|---|
+| All Mods (the default) | everything |
+| Adventure | the dimensions and their mods (the Aether, Twilight Forest, Tropicraft, Mo' Creatures, Battle Towers...), world, food, storage and comfort mods; the machine mods off |
+| Science | the machine mods (IndustrialCraft 2, BuildCraft, RedPower, Equivalent Exchange...), world, food, storage and comfort mods; the dimensions off |
+
+Switching a mod from the preset shows Custom. A mod that needs another follows it (Logistics Pipes goes off with
+BuildCraft; Aether Expansion brings the Aether back on). Changes apply the next time the game starts: the launcher's
+pre-launch step renames the mods' files to `.disabled` and back, and doesn't download a mod that's switched off. The
+choice is saved in `config/packmods.properties`.
+
+A mod switched off takes its blocks and items out of a world you open, as removing it would. Libraries, Beta PT, EE
+Balance, Always More Items and Better World Options are always on.
+
+It's Not Copper Tools and Aether Expansion are single player only, like IndustrialCraft 2 (their code needs the
+client). Joining a server with them on isn't tested yet: if a server turns you away, switch them off here.
+
+On a server, `config/packmods.properties` next to the server chooses (edit `preset=`, `on=` and `off=`; the file lists
+the mod ids), and `start.sh` applies it before the server starts. Players who join and have a mod on that the server has
+off are told so; Pack Mods then offers **Match this server**.
 
 ## World amounts
 

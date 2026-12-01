@@ -222,6 +222,7 @@ public final class EEBalance implements ModInitializer {
         ClassicIdFix.apply(); // classic mods using their old block numbers (Wireless Redstone)
         com.mrmcclean.eebalance.power.ConverterRecipes.add(list); // the pack's EU/MJ converters, now that IC2 and BuildCraft are loaded
         com.mrmcclean.eebalance.blocks.PackBlocks.addRecipes(list); // chunk loader and solar panels
+        CopperBridge.addRecipes(list); // IC2 and It's Not Copper Tools: one copper
         if (eeRecipes == null) {
             eeRecipes = new ArrayList<>();
             for (Object r : list) {

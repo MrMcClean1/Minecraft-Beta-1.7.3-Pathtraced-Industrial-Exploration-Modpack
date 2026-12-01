@@ -64,6 +64,7 @@ dependencies {
 
 	// the pack's mods the tests talk to directly (their jars in this repo)
 	modCompileOnly(files("../client/instance/.minecraft/mods/Buildcraft-1.7.0.jar"))
+	modCompileOnly(files("../pack-mod/build/libs/ee-balance-1.2.0.jar")) // Pack Mods
 
 	// Extra mods.
 	// https://github.com/calmilamsy/glass-config-api

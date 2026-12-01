@@ -44,7 +44,7 @@ public final class Goals {
             early("iron", "Smelt iron: an iron ingot", "item.ingotIron", "item.coal:8"),
             early("ironpick", "Iron tools: an iron pickaxe", "item.pickaxeIron", "item.bread:4"),
             early("resin", "Tap a rubber tree: Sticky Resin", "item.itemHarz", "item.itemRubber:4"),
-            early("copper", "Copper or tin from their ores", "item.itemIngotCopper item.itemIngotTin", "item.ingotIron:4"),
+            early("copper", "Copper or tin from their ores", "item.itemIngotCopper item.itemIngotTin item.notcoppertools.copper_ingot", "item.ingotIron:4"),
             early("diamond", "Diamonds", "item.emerald", "item.ingotIron:8"),
             early("ironchest", "More room: an Iron Chest", "tile.ironchests.iron_chest", "tile.torch:16"),
             // mid: power, machines, pipes, the Aether, Equivalent Exchange

@@ -10,7 +10,7 @@ import net.minecraft.client.gui.widget.ButtonWidget;
  */
 public class PackOptionsScreen extends Screen {
     private final Screen parent;
-    private static final int TIMBER = 0, MODE = 1, VANILLA = 2, MODDED = 3, AXE = 4, SHIFT = 5, VOLUME = 6, ENDGAME = 7, CAVERNS = 8, MOCREATURES = 9, DONE = 200;
+    private static final int TIMBER = 0, MODE = 1, VANILLA = 2, MODDED = 3, AXE = 4, SHIFT = 5, VOLUME = 6, ENDGAME = 7, CAVERNS = 8, MOCREATURES = 9, PACKMODS = 10, DONE = 200;
 
     public PackOptionsScreen(Screen parent) { this.parent = parent; }
 
@@ -25,6 +25,7 @@ public class PackOptionsScreen extends Screen {
             if (remote && i != VOLUME && i != MODE && i != ENDGAME && i != MODDED) { b.active = false; } // the server decides these; your Timber mode and mob volume are yours
             this.buttons.add(b);
         }
+        this.buttons.add(new ButtonWidget(PACKMODS, this.width / 2 - 155 + (last + 1) % 2 * 160, this.height / 6 + 24 * ((last + 1) >> 1), 150, 20, "Pack Mods..."));
         this.buttons.add(new ButtonWidget(DONE, this.width / 2 - 100, this.height / 6 + 168, "Done"));
     }
 
@@ -52,6 +53,7 @@ public class PackOptionsScreen extends Screen {
         if (button.id == ENDGAME) { this.minecraft.setScreen(new EndGameScreen(this)); return; }
         if (button.id == MODDED) { this.minecraft.setScreen(new ModdedTreesScreen(this)); return; }
         if (button.id == MOCREATURES) { this.minecraft.setScreen(new MoCreaturesMobsScreen(this)); return; }
+        if (button.id == PACKMODS) { this.minecraft.setScreen(new com.mrmcclean.eebalance.packmods.PackModsScreen(this)); return; }
         switch (button.id) {
             case TIMBER -> Timber.enabled = !Timber.enabled;
             case MODE -> Timber.mode = Timber.mode == Timber.Mode.ALWAYS ? Timber.Mode.SNEAKING : Timber.Mode.ALWAYS;
@@ -77,7 +79,7 @@ public class PackOptionsScreen extends Screen {
         boolean remote = this.minecraft.world != null && this.minecraft.world.isRemote;
         String note = remote ? "On a server, the server decides most of these."
                 : "Large caverns applies to newly generated chunks.";
-        this.drawCenteredTextWithShadow(this.textRenderer, note, this.width / 2, this.height / 6 + 128, 0xA0A0A0);
+        this.drawCenteredTextWithShadow(this.textRenderer, note, this.width / 2, this.height / 6 + 150, 0xA0A0A0);
         super.render(mouseX, mouseY, delta);
     }
 }
