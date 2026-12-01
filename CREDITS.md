@@ -33,6 +33,22 @@ Bundled because the licence allows sharing it. Nothing here is endorsed by the a
 | BetterF3 | 0.7.0 | cominixo, ralf2oo2 | MIT | https://cdn.modrinth.com/data/NhFO9av6/versions/kpncS0z4/betterf3-0.7.0.jar |
 | Rei's Minimap (StationAPI port) | 3.2.3 | farnfarn02 (port), ReiFNSK (original) | MIT | https://cdn.modrinth.com/data/WdT0FL2s/versions/QRoOBzLL/ReiMinimap-3.2.3.jar |
 | Logistics Pipes | 1.0.0-rc.1 | DanyGames2014, ralf2oo2 | MMPL-1.0.1 | https://cdn.modrinth.com/data/fibhlCDs/versions/BRnpHL2c/logisticspipes-1.0.0-rc.1.jar |
+| Battle Towers (StationAPI) | 1.1 | kozibrodka | MIT | https://cdn.modrinth.com/data/CSIAD7FR/versions/NliiD4Oc/stapi-battletower-1.1.jar (source https://github.com/kozibrodka/BattleTower) |
+| Mineshaft | 1.1 | farnfarn02 | MIT | https://cdn.modrinth.com/data/KAeGMtPi/versions/222Zxgy3/Mineshaft-1.1.jar (source https://codeberg.org/farnfarn02/Mineshaft-Babric) |
+| Aether Expansion Redux | 1.1.0 | Meefy, Kaosreven | AGPL-3.0-only | https://cdn.modrinth.com/data/YBgGkd4m/versions/6U7kTH4N/aetherex-1.1.0.jar (source https://github.com/Kaosreven/aether-expansion-stationapi) |
+| Maps and Frames | 0.3.0 | Comodo811 | MIT | https://cdn.modrinth.com/data/4emckuTX/versions/rzMT9y1Y/maps-and-frames-0.3.0.jar (source https://github.com/Comodo811/maps_and_frames) |
+| Elemental Arrows | 1.2.0 | DanyGames2014 | MIT | https://cdn.modrinth.com/data/zLoRiLFh/versions/WFRKKX59/elementalarrows-1.2.0.jar (source https://github.com/DanyGames2014/ElementalArrows) |
+| It's Not Copper Tools | 2.1.0 | GlacialSkyfarer | MIT (patched copy, see below) | https://cdn.modrinth.com/data/KohRMT84/versions/JCA4mV3z/notcoppertools-v2.1.0.jar (source https://codeberg.org/GlacialSkyfarer/notcoppertools) |
+| Tropicraft (StationAPI) | 0.13.4 | DanyGames2014 | MIT and MPL-2.0 (LICENSE_Tropicraft in the jar) | https://cdn.modrinth.com/data/NyAJw76z/versions/oqx9d1PL/Tropicraft-0.13.4.jar (source https://github.com/DanyGames2014/Tropicraft) |
+| Campfire Block | 2.0.1-babric | farnfarn02, connor135246 | MIT | https://cdn.modrinth.com/data/txDuuimu/versions/OIYNJ2hU/CampFireBlock-2.0.1-babric.jar (source https://github.com/FarnGitHub/Campfire-StationAPI) |
+| FarnUtil | 3.7.2-babric | farnfarn02 | MIT | https://cdn.modrinth.com/data/mHleZJCf/versions/p3aofkF2/FarnUtil-3.7.2-babric.jar (source https://github.com/FarnGitHub/FarnUtil) |
+| Animal Breeding Mod | 1.2.2 | Gabriel Kaszewski | MIT | https://cdn.modrinth.com/data/QM2ZiCZT/versions/jbEPJ3P4/animal_breeding-1.2.2.jar (source https://github.com/GKaszewski/animal-breeding-mod) |
+| Foodies | 1.1.4 | Sayuzaur | LGPL-3.0-or-later | https://cdn.modrinth.com/data/Zvh6OkNR/versions/c8DHYWik/foodies-1.1.4.jar (source https://github.com/Sayuzaur/Foodies) |
+| Not Enough Food | 1.0.1 | Louiszn, Floriszn | MIT | https://cdn.modrinth.com/data/SqeHTuI2/versions/IEPcx3MJ/not-enough-food-1.0.1.jar (source https://github.com/louiszn/not-enough-food) |
+| What Are You Scoring | 2.4.0 | Telvarost | MIT | https://cdn.modrinth.com/data/XsOVx1bq/versions/ER5FXhjm/WhatAreYouScoring-2.4.0.jar (source https://github.com/telvarost/WhatAreYouScoring-StationAPI) |
+| UniTweaks | 0.31.2 | DanyGames2014, Telvarost | MIT | https://cdn.modrinth.com/data/1pyTGaA4/versions/mGHpoRnU/UniTweaks-0.31.2.jar (source https://github.com/DanyGames2014/UniTweaks) |
+| Legacy World Backup | 1.0.0 | JustJabka | MIT | https://cdn.modrinth.com/data/qbodG8gF/versions/Tq4KVXxH/legacy_world_backup-1.0.0.jar (source https://github.com/JustJabka/Legacy-World-Backup) |
+| SmoothBeta | 1.1.8 | mine_diver | CC0-1.0 | https://cdn.modrinth.com/data/pocqBhPk/versions/BYDgQlSb/SmoothBeta-1.1.8.jar (source https://github.com/mineLdiver/smoothbeta) |
 
 Apron is a modified copy (apron-3.5.0-betapt.jar): its compatibility fixes for mods that aren't in this pack
 are made optional so the game starts (patch-apron.py in the Beta PT source). Apron's MIT licence: licenses/Apron-LICENSE.txt.
@@ -44,6 +60,11 @@ backpack and accessory slots other mods add to your inventory, and see Iron Ches
 The server's Iron Chests is a modified copy (iron-chest-0.6.0-server.jar, pack-mod/tools/PatchIronChestServer.java):
 the original crashes a dedicated server at start, so the chest screens' registration (client only) is left out. Its
 source is at https://git.sr.ht/~zekromaster/iron-chest; the change is that one tool.
+
+It's Not Copper Tools is a modified copy (notcoppertools-v2.1.0-betapt.jar, pack-mod/tools/PatchNotCopperTools.java):
+its patch adding music discs to dungeon chests patched the same spot in Beta's dungeon code as Apron and crashed the
+game opening a world, so it's left out of the mod's mixin list and EE Balance adds the discs instead. Nothing else
+changes; the MIT licence is in the jar (LICENSE_notcoppertools).
 
 Not included, downloaded on first launch (no clear licence to re-share): IndustrialCraft 2, RedPower,
 Equivalent Exchange, Twilight Forest, Advanced Machines (Chocohead, immibis, AtomicStryker, zippinus), Wireless

@@ -23,6 +23,7 @@ public abstract class DungeonLootMixin {
     @Inject(method = "generate", at = @At("RETURN"))
     private void eebalance$loot(World world, Random random, int x, int y, int z, CallbackInfoReturnable<Boolean> cir) {
         if (!cir.getReturnValueZ() || world == null || world.isRemote) return;
+        com.mrmcclean.eebalance.PackModFixes.nctDungeonDiscs(world, random, x, y, z);
         float m = WorldGenAmounts.of(world)[WorldGenAmounts.LOOT];
         if (m == 1f) return;
         Random own = new Random(world.getSeed() ^ (x * 341873128712L + z * 132897987541L + y * 1000003L));

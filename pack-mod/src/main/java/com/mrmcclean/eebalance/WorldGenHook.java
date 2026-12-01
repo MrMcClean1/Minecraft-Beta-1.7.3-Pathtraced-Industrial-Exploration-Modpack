@@ -78,6 +78,9 @@ public final class WorldGenHook {
     }
 
     public static boolean generate(Object feature, World world, Random random, int x, int y, int z) {
+        // Tropicraft makes its features when a world finishes loading, but a new world decorates chunks while it looks
+        // for its spawn point, before that: skip them then instead of crashing
+        if (feature == null) return false;
         boolean made = generateAmount(feature, world, random, x, y, z);
         // End game: a Twilight Forest hollow hill's chests get treasure for its size
         if (made && feature.getClass().getSimpleName().toLowerCase(Locale.ROOT).contains("hollowhill"))

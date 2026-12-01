@@ -27,5 +27,6 @@ public abstract class ServerLoginMixin {
     private void eebalance$joined(ServerPlayerEntity player, CallbackInfo ci) {
         Essentials.onJoin(player);
         com.mrmcclean.eebalance.bots.Bots.serverJoined(player);
+        com.mrmcclean.eebalance.packmods.PackModsServer.onJoin(player);
     }
 }

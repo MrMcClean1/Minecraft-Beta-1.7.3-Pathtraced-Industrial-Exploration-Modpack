@@ -259,7 +259,10 @@ final class Round4 {
                         } catch (Throwable t) { note("Flat rubber trees: " + t); }
                         note("Flat: " + natural + " rubber wood grew by itself around spawn, " + planted + " after IC2's rubber tree generator ran at spawn");
                     }
-                    if (kk == 0) leaves[0] = ids.getOrDefault(18, 0);
+                    if (kk == 0) for (var e : ids.entrySet()) { // Beta's leaves, or a mod's that grows Beta's trees with its own (It's Not Copper Tools)
+                        net.minecraft.block.Block b = e.getKey() < net.minecraft.block.Block.BLOCKS.length ? net.minecraft.block.Block.BLOCKS[e.getKey()] : null;
+                        if (e.getKey() == 18 || b != null && b.getClass().getSimpleName().contains("Leaves")) leaves[0] += e.getValue();
+                    }
                     if (kk == 0) note(type + ": dungeons " + ids.getOrDefault(52, 0) + " in " + (2 * R + 1) * (2 * R + 1) + " chunks (one per "
                             + (ids.getOrDefault(52, 0) == 0 ? "-" : String.format("%.1f", (2 * R + 1) * (2 * R + 1) / (double) ids.getOrDefault(52, 0))) + " chunks), cactus " + ids.getOrDefault(81, 0));
                     if (kk == 0 && type.equals("Flat")) { // what Beta's decoration gives a world: ponds, sand, clay, lava, dungeons, cane
@@ -313,7 +316,7 @@ final class Round4 {
                 check(opened[0] && opened[1], type + ": opens");
                 if (type.equals("Superflat")) note("Superflat: Better World Options decorates it itself (no caves), EE Balance leaves it alone");
                 if (type.equals("Flat") || type.equals("Skylands")) check(c[0][2] > 0, type + ": IC2's rubber trees grow by themselves (" + c[0][2] + " rubber wood around spawn)");
-                if (type.equals("Flat")) check(leaves[0] > 0, "Flat: Beta's trees grow (" + leaves[0] + " leaves around spawn)");
+                if (type.equals("Flat")) check(leaves[0] > 0, "Flat: Beta's trees grow (" + leaves[0] + " leaves around spawn, its own or a mod's)");
                 boolean ground = c[0][3] > 20000 || type.equals("Skylands") && c[0][2] + c[0][0] + c[0][1] > 0; // Skylands: islands above y 64
                 if (ground) check(c[0][0] > 0 && c[0][1] > 0, type + ": Beta's and IC2's ores are made (" + c[0][0] + ", " + c[0][1] + ")");
                 if (ground) check(c[1][0] == 0 && c[1][1] == 0, type + ": world amounts at none: no ores (" + c[1][0] + ", " + c[1][1] + ")");

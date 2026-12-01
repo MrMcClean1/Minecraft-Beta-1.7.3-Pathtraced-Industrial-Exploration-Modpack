@@ -25,6 +25,7 @@ public abstract class ChatHudMixin extends DrawContext {
 
     @Inject(method = "addChatMessage", at = @At("HEAD"), cancellable = true)
     private void classicbots$wrap(String message, CallbackInfo ci) {
+        if (com.mrmcclean.eebalance.packmods.PackModsClient.fromServer(message)) { ci.cancel(); return; } // the server's Pack Mods choice, not for showing
         if (message == null || this.minecraft == null || this.minecraft.textRenderer == null || this.minecraft.textRenderer.getWidth(message) <= 320) return;
         List<String> l = ChatWrap.wrap(this.minecraft.textRenderer::getWidth, message, 320);
         ChatWrap.pieces = l.size();
