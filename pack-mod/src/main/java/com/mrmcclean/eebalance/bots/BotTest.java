@@ -37,6 +37,9 @@ public final class BotTest {
     private static BotEntity bot;
     private static long t0;
 
+    /** Logs of any tree you carry (It's Not Copper Tools grows Beta's trees from its own logs). */
+    private static int wood(PlayerEntity p) { int n = 0; for (int id : Want.woodItems()) n += has(p, id); return n; }
+
     private static void pass(String s) { passed++; Bots.log("BOTTEST PASS " + s); next(); }
     private static void fail(String s) { failed++; Bots.log("BOTTEST FAIL " + s); next(); }
     private static void next() { step++; wait = 0; }
@@ -117,8 +120,8 @@ public final class BotTest {
                 return;
             case 5: say(p, "Tess bring me 4 wood"); next(); return;
             case 6:
-                if (has(p, 17) >= 4) pass("gather wood: got " + has(p, 17) + " logs in " + wait / 20 + " s");
-                else if (wait > 20 * 240) fail("gather wood: " + has(p, 17) + " logs; bot: " + bot.brain.statusLine() + " carrying " + bot.brain.inventoryLine());
+                if (wood(p) >= 4) pass("gather wood: got " + wood(p) + " logs in " + wait / 20 + " s");
+                else if (wait > 20 * 240) fail("gather wood: " + wood(p) + " logs; bot: " + bot.brain.statusLine() + " carrying " + bot.brain.inventoryLine());
                 return;
             case 7: say(p, "Tess bring me 3 cobblestone"); next(); return;
             case 8:
@@ -258,7 +261,7 @@ public final class BotTest {
                 // crafting from the game's own recipes, parts first: 2 logs -> 8 planks -> a chest
                 bot.brain.mode = Brain.Mode.STAY; bot.brain.job = Brain.Job.NONE;
                 bot.setPositionAndAngles(p.x + 1, p.y - p.standingEyeHeight + 0.1, p.z, 0, 0);
-                for (int i = 0; i < bot.inv.length; i++) if (bot.inv[i] != null && (bot.inv[i].itemId == 17 || bot.inv[i].itemId == 5 || bot.inv[i].itemId == 54 || bot.inv[i].itemId == 3 || bot.inv[i].itemId == 4)) bot.inv[i] = null; // room to work, nothing to make it from
+                for (int i = 0; i < bot.inv.length; i++) if (bot.inv[i] != null && (Want.isWoodItem(bot.inv[i].itemId) || bot.inv[i].itemId == 5 || bot.inv[i].itemId == 54 || bot.inv[i].itemId == 3 || bot.inv[i].itemId == 4)) bot.inv[i] = null; // room to work, nothing to make it from
                 bot.add(new ItemStack(17, 2, 0));
                 chestsBefore = has(p, 54);
                 say(p, "Tess craft me a chest");

@@ -150,7 +150,7 @@ final class Nav {
         int x = cx * CELL + CELL / 2, z = cz * CELL + CELL / 2;
         if (!loaded(x, 64, z)) return new long[]{-1, 3, now};
         int y = w.getTopY(x, z);
-        while (y > 2 && (id(x, y - 1, z) == 0 || id(x, y - 1, z) == 18 || id(x, y - 1, z) == 17)) y--; // under the trees
+        while (y > 2 && (id(x, y - 1, z) == 0 || id(x, y - 1, z) == 18 || Want.isWood(id(x, y - 1, z)))) y--; // under the trees
         int below = id(x, y - 1, z);
         c = new long[]{y, water(below) ? 1 : lava(below) ? 2 : 0, now};
         if (m.size() > 20000) m.clear();

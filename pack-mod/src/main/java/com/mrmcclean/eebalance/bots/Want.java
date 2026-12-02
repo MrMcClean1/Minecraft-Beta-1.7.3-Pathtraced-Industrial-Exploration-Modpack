@@ -43,12 +43,65 @@ public final class Want {
         return w;
     }
 
+    private static int[] wood;
+    private static long woodAt;
+
+    /**
+     * Logs from any tree count as wood: Beta's, and a mod's (It's Not Copper Tools grows Beta's trees with its own oak,
+     * birch and conifer logs; the Aether's, the Twilight Forest's, IC2's rubber wood). Bots make Beta's planks from any.
+     */
+    public static int[] woodArray() {
+        // worked out again now and then: the first call can come before every mod has registered its blocks
+        // (It's Not Copper Tools registers its logs last)
+        if (wood == null || System.currentTimeMillis() - woodAt > 60_000) {
+            woodAt = System.currentTimeMillis();
+            java.util.List<Integer> l = new java.util.ArrayList<>();
+            l.add(17);
+            for (int id = 1; id < net.minecraft.block.Block.BLOCKS.length; id++)
+                if (id != 17 && net.minecraft.block.Block.BLOCKS[id] != null && com.mrmcclean.eebalance.Timber.isLog(id)) l.add(id);
+            wood = l.stream().mapToInt(Integer::intValue).toArray();
+        }
+        return wood;
+    }
+
+    private static int[] woodItemIds;
+    private static long woodItemsAt;
+
+    /**
+     * The items those logs give: a mod's block has an item of its own number under StationAPI (It's Not Copper Tools'
+     * oak log, block 474, gives item 2950), Beta's log is item 17.
+     */
+    public static int[] woodItems() {
+        if (woodItemIds == null || System.currentTimeMillis() - woodItemsAt > 60_000) {
+            woodItemsAt = System.currentTimeMillis();
+            java.util.LinkedHashSet<Integer> l = new java.util.LinkedHashSet<>();
+            l.add(17);
+            for (int id : woodArray()) {
+                try { l.add(new net.minecraft.item.ItemStack(net.minecraft.block.Block.BLOCKS[id]).itemId); } catch (Throwable ignored) {}
+                try { l.add(net.minecraft.block.Block.BLOCKS[id].getDroppedItemId(0, new java.util.Random(0))); } catch (Throwable ignored) {}
+            }
+            l.remove(0);
+            woodItemIds = l.stream().mapToInt(Integer::intValue).toArray();
+        }
+        return woodItemIds;
+    }
+
+    public static boolean isWoodItem(int id) {
+        for (int w : woodItems()) if (w == id) return true;
+        return false;
+    }
+
+    public static boolean isWood(int id) {
+        if (id == 17) return true;
+        for (int w : woodArray()) if (w == id) return true;
+        return false;
+    }
+
     public static Want of(String word) {
         if (word == null) return null;
         String t = word.toLowerCase(Locale.ROOT).trim().replaceAll("s$", "").replace("blocks", "").replace("block", "").trim();
         switch (t) {
-            case "wood": case "log": case "lumber": case "timber": case "tree": case "oak": return w("wood", new int[]{17}, 17);
-            case "plank": case "wooden plank": case "wood plank": { Want w = w("wood", new int[]{17}, 17); return w; }
+            case "wood": case "log": case "lumber": case "timber": case "tree": case "oak": case "plank": case "wooden plank": case "wood plank": return w("wood", woodArray(), woodItems());
             case "stone": case "cobble": case "cobblestone": case "rock": { Want w = w("cobblestone", new int[]{1, 4}, 4); w.underground = true; return w; } // under the dirt: dig down to it
             case "dirt": case "soil": return w("dirt", new int[]{2, 3}, 3);
             case "sand": return w("sand", new int[]{12}, 12);

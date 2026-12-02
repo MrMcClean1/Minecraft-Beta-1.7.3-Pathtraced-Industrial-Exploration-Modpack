@@ -45,6 +45,19 @@ public final class Timber {
         try { return world.dimension != null && world.dimension.getClass().getName().toLowerCase(Locale.ROOT).contains("twilight"); } catch (Throwable t) { return false; }
     }
 
+    /**
+     * The Overworld's own trees: Beta's log, or a mod's that grows Beta's trees with its own logs (It's Not Copper
+     * Tools: oak, birch, conifer and its new kinds). These follow the Vanilla trees switch, not Modded trees.
+     */
+    public static boolean overworldLog(int id) {
+        if (id == Block.LOG.id) return true;
+        Block b = id > 0 && id < Block.BLOCKS.length ? Block.BLOCKS[id] : null;
+        if (b == null || !isLog(id)) return false;
+        String key = "";
+        try { key = String.valueOf(b.getTranslationKey()).toLowerCase(Locale.ROOT); } catch (Throwable ignored) {}
+        return key.contains("notcoppertools"); // its logs are StationAPI's pillar blocks: only their name says whose
+    }
+
     /** Which mod a log block comes from: its class's jar or package. */
     public static Kind kindOf(Block b) {
         String where = b.getClass().getName().toLowerCase(Locale.ROOT);
@@ -164,7 +177,7 @@ public final class Timber {
     public static void afterBreak(World world, PlayerEntity player, int x, int y, int z, int id, int meta) {
         if (!enabled || world == null || player == null || world.isRemote) return;
         if (!isLog(id)) return;
-        boolean isVanilla = id == Block.LOG.id;
+        boolean isVanilla = overworldLog(id);
         // the Twilight Forest builds its trees from Beta's own logs: in its dimension its switch decides too
         boolean allowed = inTwilight(world) ? Kind.TWILIGHT.on && (isVanilla ? vanilla : modded)
                 : isVanilla ? vanilla : modded && kindOf(Block.BLOCKS[id]).on;

@@ -515,7 +515,7 @@ public class Brain {
         if (mode != Mode.AUTO) mode = Mode.HOME; // a bot on its own keeps house as part of that
         int[] c = findNear(new int[]{54}, b.homeX, b.homeY, b.homeZ, 6, false);
         if (c == null) {
-            if (b.count(54) == 0 && b.count(5) < 8 && b.count(17) >= 2) craft(5, 4, new int[]{17, 1});
+            if (b.count(54) == 0 && b.count(5) < 8 && woodCount() >= 2) logsToPlanks();
             if (b.count(54) == 0 && b.count(5) >= 8) craft(54, 1, new int[]{5, 8});
             if (b.count(54) > 0) {
                 int[] spot = freeSpotNear(b.homeX, b.homeY, b.homeZ);
@@ -604,8 +604,8 @@ public class Brain {
         if (target == null && jobTicks % 20 == 1) {
             target = findNear(toArray(want.mine), MathHelper.floor(b.x), MathHelper.floor(b.y), MathHelper.floor(b.z), 28, true);
             // a tree: start at the bottom of the trunk, which it can walk up to (the crown is often out of reach)
-            if (target != null && b.world.getBlockId(target[0], target[1], target[2]) == 17)
-                while (target[1] > 1 && b.world.getBlockId(target[0], target[1] - 1, target[2]) == 17 && !skip.contains(key(target[0], target[1] - 1, target[2]))) target[1]--;
+            if (target != null && Want.isWood(b.world.getBlockId(target[0], target[1], target[2])))
+                while (target[1] > 1 && b.world.getBlockId(target[0], target[1] - 1, target[2]) == b.world.getBlockId(target[0], target[1], target[2]) && !skip.contains(key(target[0], target[1] - 1, target[2]))) target[1]--;
             if (target == null) { // look further away
                 if (jobTicks % 400 == 1) pickLookSpot();
                 exploring = true;
@@ -628,7 +628,7 @@ public class Brain {
         }
         if (target == null && want.underground && pickTier() == 0) {
             craftTools(false);
-            if (pickTier() == 0 && b.count(17) + b.count(5) / 4 < 2) { subGoal("wood", 3); return; }
+            if (pickTier() == 0 && woodCount() + b.count(5) / 4 < 2) { subGoal("wood", 3); return; }
         }
         if (target == null) {
             // none in sight: keep walking out to look (every tick, not just when it looks around)
@@ -640,7 +640,7 @@ public class Brain {
             craftTools(false);
             if (!canHarvest(blk)) {
                 if (needsPick(blk) && b.count(4) < 3 && !want.label.equals("cobblestone")) { subGoal("cobblestone", 3 - b.count(4)); return; }
-                if (b.count(17) + b.count(5) / 4 < 2 && !want.label.equals("wood")) { subGoal("wood", 3); return; }
+                if (woodCount() + b.count(5) / 4 < 2 && !want.label.equals("wood")) { subGoal("wood", 3); return; }
                 endJob("I need a better pickaxe for " + want.label + ".");
                 return;
             }
@@ -960,7 +960,7 @@ public class Brain {
         if (tc != null) {
             try {
                 if (!tc.getField("enabled").getBoolean(null)) return false;
-                boolean isVanilla = id == 17;
+                boolean isVanilla = id == 17 || com.mrmcclean.eebalance.Timber.overworldLog(id);
                 if (isVanilla && !tc.getField("vanilla").getBoolean(null)) return false;
                 if (!isVanilla && !tc.getField("modded").getBoolean(null)) return false;
                 if (tc.getField("needsAxe").getBoolean(null) && !hasAxe(blk)) return false;
@@ -1270,8 +1270,8 @@ public class Brain {
     /** Places a chest near home right now if the bot already carries a chest, planks or logs. */
     boolean placeHomeChestNow() {
         if (!b.hasHome || Bots.block(54) == null) return false;
-        if (b.count(54) == 0 && b.count(5) < 8 && b.count(17) >= 2) craft(5, 4, new int[]{17, 1});
-        if (b.count(54) == 0 && b.count(5) < 8 && b.count(17) >= 1) craft(5, 4, new int[]{17, 1});
+        if (b.count(54) == 0 && b.count(5) < 8 && woodCount() >= 2) logsToPlanks();
+        if (b.count(54) == 0 && b.count(5) < 8 && woodCount() >= 1) logsToPlanks();
         if (b.count(54) == 0 && b.count(5) >= 8) craft(54, 1, new int[]{5, 8});
         if (b.count(54) <= 0) return false;
         int[] spot = freeSpotNear(b.homeX, b.homeY, b.homeZ);
@@ -1285,7 +1285,7 @@ public class Brain {
     boolean ensureHomeChest() {
         if (!b.hasHome || Bots.block(54) == null || homeChest() != null) return false;
         if (b.getDistance(b.homeX + 0.5, b.homeY, b.homeZ + 0.5) <= 6 && placeHomeChestNow()) return true;
-        if (b.count(54) > 0 || b.count(5) >= 8 || b.count(17) >= 2) {
+        if (b.count(54) > 0 || b.count(5) >= 8 || woodCount() >= 2) {
             startJob(Job.GO_HOME);
             return true;
         }
@@ -1703,6 +1703,15 @@ public class Brain {
     }
 
     /** Hand crafting without a table window: the bot just knows the recipes for its own tools. */
+    /** Logs of any tree it carries (see Want.woodArray). */
+    int woodCount() { return b.count(Want.of("wood").items); }
+
+    /** One log of any tree into 4 of Beta's planks. */
+    boolean logsToPlanks() {
+        for (int id : Want.woodItems()) if (b.count(id) > 0) return craft(5, 4, new int[]{id, 1});
+        return false;
+    }
+
     boolean craft(int out, int outCount, int[] needs) {
         for (int i = 0; i < needs.length; i += 2) if (b.count(needs[i]) < needs[i + 1]) return false;
         for (int i = 0; i < needs.length; i += 2) b.take(needs[i], needs[i + 1]);
@@ -1712,8 +1721,8 @@ public class Brain {
 
     /** Planks, sticks, then the best pickaxe, axe and sword it can make (wood, stone, iron, diamond). */
     void craftTools(boolean tell) {
-        if (b.count(17) > 0 && b.count(5) < 12) craft(5, 4, new int[]{17, 1});
-        if (b.count(17) > 0 && b.count(5) < 12) craft(5, 4, new int[]{17, 1});
+        if (woodCount() > 0 && b.count(5) < 12) logsToPlanks();
+        if (woodCount() > 0 && b.count(5) < 12) logsToPlanks();
         if (b.count(280) < 4 && b.count(5) >= 2) craft(280, 4, new int[]{5, 2});
         int[][] mats = {{264, 278, 279, 276}, {265, 257, 258, 267}, {4, 274, 275, 272}, {5, 270, 271, 268}};
         boolean[] got = new boolean[3];
@@ -1738,7 +1747,7 @@ public class Brain {
             if (spot != null) { b.take(4, 8); b.world.setBlock(spot[0], spot[1], spot[2], 61); Names.placed(b.world, spot[0], spot[1], spot[2], 61); f = spot; say("Built a furnace."); }
         }
         if (f == null) return false;
-        int fuel = b.count(263) * 8 + b.count(5) * 3 / 2 + b.count(17) * 3 / 2;
+        int fuel = b.count(263) * 8 + b.count(5) * 3 / 2 + woodCount() * 3 / 2;
         if (fuel <= 0) return false;
         if (!b.walkTo(f[0] + 0.5, f[1], f[2] + 0.5, 2.5)) return true;
         if (jobTicks % 40 != 0) return true; // two seconds an item
@@ -1905,7 +1914,7 @@ public class Brain {
         int id = pb[3];
         // materials: planks from its logs (keeping the logs the plan itself needs), else go and get some
         if (id != 0 && b.count(id) == 0) {
-            if (id == Blueprint.PLANKS && b.count(17) > planLeft(Blueprint.LOG)) { craft(5, 4, new int[]{17, 1}); return; }
+            if (id == Blueprint.PLANKS && woodCount() > planLeft(Blueprint.LOG)) { logsToPlanks(); return; }
             if (++planShort > 4) { String n = plan.name; int pct = planIndex * 100 / plan.blocks.size(); plan = null; endJob("I keep coming back without enough " + Bots.name(id) + ". The " + n + " is " + pct + "% done; say it again and I'll carry on."); return; }
             int need = Math.min(planLeft(id), 192);
             String what = id == Blueprint.STONE ? "cobblestone" : "wood";
@@ -2099,7 +2108,7 @@ public class Brain {
             craftTools(false);
             if (b.count(280) >= 2 && !craft(291, 1, new int[]{4, 2, 280, 2})) craft(290, 1, new int[]{5, 2, 280, 2});
             if (!hasHoe()) {
-                if (b.count(17) + b.count(5) / 4 >= 2) return; // crafting next tick
+                if (woodCount() + b.count(5) / 4 >= 2) return; // crafting next tick
                 want = Want.of("wood"); wantCount = b.count(want.items) + 3; deliverToHome = false;
                 startJob(Job.GATHER); after = Job.FARM;
                 say("Getting some wood for a hoe.");

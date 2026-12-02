@@ -283,9 +283,9 @@ public final class Town {
         BotEntity b = br.b; World w = b.world;
         if (br.findNear(new int[]{54}, m.x, m.d.y, m.z, 4, false) == null) {
             if (b.count(54) == 0) {
-                if (b.count(5) < 8 && b.count(17) >= 2) br.craft(5, 4, new int[]{17, 1});
+                if (b.count(5) < 8 && br.woodCount() >= 2) br.logsToPlanks();
                 if (b.count(5) >= 8) br.craft(54, 1, new int[]{5, 8});
-                if (b.count(54) == 0) { br.want = Want.of("wood"); br.wantCount = b.count(17) + 3; br.deliverToHome = false; br.after = Brain.Job.GO_HOME; br.startJob(Brain.Job.GATHER); return true; } // the wood comes back to the town, not to the player
+                if (b.count(54) == 0) { br.want = Want.of("wood"); br.wantCount = br.woodCount() + 3; br.deliverToHome = false; br.after = Brain.Job.GO_HOME; br.startJob(Brain.Job.GATHER); return true; } // the wood comes back to the town, not to the player
             }
             if (flat(b, m.x + 0.5, m.z + 0.5) > 4) { b.walkTo(m.x + 0.5, m.y, m.z + 2.5, 1.5); return true; }
             int[] spot = nearestDryGround(w, m.x, m.y, m.z, 3);

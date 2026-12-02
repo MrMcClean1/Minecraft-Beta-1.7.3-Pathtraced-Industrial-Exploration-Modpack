@@ -53,6 +53,7 @@ public final class EEBalance implements ModInitializer {
         Extras.load(server, FabricLoader.getInstance().getGameDir());
         Timber.load(server);
         LargeCaverns.load(server);
+        if (!server) HudText.load();
         WorldGenAmounts.load(server);
         com.mrmcclean.eebalance.endgame.EndGame.load(server);
         com.mrmcclean.eebalance.bots.Bots.setup(com.mrmcclean.eebalance.bots.PackBotEntity.class, com.mrmcclean.eebalance.bots.PackBotEntity::new);
@@ -114,6 +115,7 @@ public final class EEBalance implements ModInitializer {
                     + Extras.configLines()
                     + Timber.configLines()
                     + LargeCaverns.configLines()
+                    + HudText.configLines()
                     + WorldGenAmounts.configLines()
                     + com.mrmcclean.eebalance.endgame.EndGame.configLines());
         } catch (Exception e) {
