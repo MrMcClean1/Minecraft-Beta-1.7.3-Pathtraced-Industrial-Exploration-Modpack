@@ -123,11 +123,12 @@ Options > **Pack Options...** (EE Balance). Saved in `.minecraft/config/eebalanc
 |---|---|
 | **Timber** (`timber=true`) | Chop a tree's bottom log and the whole trunk comes down, and its leaves drop at once (saplings and apples as usual). Leaves of a tree beside it stay. On by default |
 | **Timber: Always / Only sneaking** (`timberMode`) | Fell trees every time, or only while you sneak (standing, a log breaks as usual) |
-| **Vanilla trees** (`timberVanillaTrees`) | Oak, birch and spruce. On by default |
+| **Vanilla trees** (`timberVanillaTrees`) | Oak, birch and spruce, and It's Not Copper Tools' versions of them (it grows the Overworld's trees from its own logs, and adds its own kinds). On by default |
 | **Modded trees...** (`timberModdedTrees`) | IC2's rubber trees, the Aether's skyroot and other mods' logs. **Off by default**: switch it on here. Then each kind on its own: IndustrialCraft rubber trees (`timberIc2Trees`), Aether trees (`timberAetherTrees`), other mods' trees (`timberOtherTrees`), all on, and Twilight Forest trees (`timberTwilightTrees`, **off**: its trees are Beta logs, so this switch covers every tree in that dimension and keeps its giants standing) |
 | **Needs an axe** (`timberNeedsAxe`) | Only with an axe (chainsaws and modded axes count). The axe wears one point per log |
 | **Shift-click chests** (`shiftClickChests`) | Shift-click works in every inventory screen: Iron Chests, backpacks, dispensers, Aether, BuildCraft, IndustrialCraft and Equivalent Exchange machines. From your inventory a stack goes into the block (a furnace's or machine's: what smelts into the top slot, fuel into the fuel slot); from the block back into your inventory |
 | **Mob volume** (`mobVolume`) | 100%, 75%, 50%, 25% or off, for every sound a mob makes. Yours alone, on servers too |
+| **Top of screen** (`hudTop`) | Version and score, Version only, Score only or Nothing: UniTweaks' "Minecraft Beta 1.7.3" in the corner and What Are You Scoring's score in the middle. Your screen only; scores are still kept (on a server, by the server) |
 | **Large caverns** (`largeCaverns` / `large-caverns`) | Caves & Cliffs style vaulted underground caverns, stone pillars, wide connecting tunnels, and flooded underground lakes (aquifers) in newly generated Overworld chunks. On by default |
 
 On a server, the server's settings decide Timber and shift-click (below); your **Always / Only sneaking** choice is

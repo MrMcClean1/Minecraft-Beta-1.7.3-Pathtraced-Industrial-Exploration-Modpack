@@ -15,6 +15,7 @@ public abstract class TitleScreenMixin {
         EEBalance.applyOnce();
         EEBalance.nameUnnamed();
         com.mrmcclean.eebalance.PackModFixes.quietBlockHelper();
+        com.mrmcclean.eebalance.HudText.apply(); // the top of the screen: UniTweaks' version text, What Are You Scoring's score
         // the end game's messages in single player: your chat
         java.util.function.Consumer<String> chat = m -> {
             Object g = net.fabricmc.loader.api.FabricLoader.getInstance().getGameInstance();

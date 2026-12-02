@@ -241,6 +241,7 @@ public final class PackTest {
             try { Files.writeString(FabricLoader.getInstance().getGameDir().resolve("packtest/items.txt"), b); } catch (Exception e) { fail("items.txt: " + e); }
         });
         // before the parts that switch worlds (world types): these build in the test's own world
+        if (named("ptprobe")) { add(mc -> section("Beta PT capture probe")); add(PtProbe::run); }
         if (part("packmods")) { add(mc -> section("Pack Mods (switching the pack's mods, presets)")); add(PackModsTest::run); }
         if (part("merge")) { add(mc -> section("Mods picked for the merged Beta modpack")); add(Pack1::merge); }
         if (part("pack1")) { add(mc -> section("Pack 1 candidates: Battle Towers, Mineshafts, Better Nether")); add(Pack1::run); }
@@ -270,6 +271,16 @@ public final class PackTest {
     }
 
     /** -Dpacktest.only=sorting,stacks runs just those parts (empty: everything). */
+    /** Only when asked for by name (a full run leaves it out). */
+    static boolean named(String name) {
+        String only = System.getProperty("packtest.only", "").trim();
+        if (only.isEmpty()) try {
+            java.nio.file.Path f = FabricLoader.getInstance().getGameDir().resolve("packtest/only");
+            if (java.nio.file.Files.exists(f)) only = java.nio.file.Files.readString(f).trim();
+        } catch (Exception ignored) {}
+        return java.util.Arrays.asList(only.split("[,; ]+")).contains(name);
+    }
+
     static boolean part(String name) {
         String only = System.getProperty("packtest.only", "").trim();
         if (only.isEmpty()) try { // or packtest/only in the game folder (a test armed without JVM arguments)

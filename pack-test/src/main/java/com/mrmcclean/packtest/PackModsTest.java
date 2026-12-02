@@ -15,6 +15,7 @@ import java.util.Set;
 import static com.mrmcclean.packtest.PackTest.add;
 import static com.mrmcclean.packtest.PackTest.check;
 import static com.mrmcclean.packtest.PackTest.note;
+import static com.mrmcclean.packtest.PackTest.waitTicks;
 
 /**
  * Pack Mods (EE Balance): the list and presets, what switching does to what a mod needs, the renaming in a mods
@@ -107,6 +108,35 @@ final class PackModsTest {
             NewMods.saveFrame(m, "packmods-switched");
             try { if (keep == null) Files.deleteIfExists(cfg.toPath()); else Files.write(cfg.toPath(), keep); } catch (Exception e) { note("couldn't put back packmods.properties: " + e); }
             m.setScreen(null);
+        });
+
+        // Pack Options' "Top of screen": UniTweaks' version text and What Are You Scoring's score, each on or off
+        add(m -> {
+            com.mrmcclean.eebalance.HudText.Mode was = com.mrmcclean.eebalance.HudText.mode;
+            java.util.List<String> bad = new ArrayList<>();
+            for (com.mrmcclean.eebalance.HudText.Mode mode : com.mrmcclean.eebalance.HudText.Mode.values()) {
+                com.mrmcclean.eebalance.HudText.mode = mode;
+                com.mrmcclean.eebalance.HudText.apply();
+                try {
+                    Object ui = Class.forName("net.danygames2014.unitweaks.UniTweaks").getField("USER_INTERFACE_CONFIG").get(null);
+                    Object vt = ui.getClass().getField("versionTextConfig").get(ui);
+                    boolean version = (Boolean) vt.getClass().getField("showVersionTextIngame").get(vt);
+                    Object ways = Class.forName("com.github.telvarost.whatareyouscoring.Config").getField("config").get(null);
+                    Object render = ways.getClass().getField("SCORE_RENDERING_CONFIG").get(ways);
+                    boolean score = !((Enum<?>) render.getClass().getField("IN_GAME_SCORE_DISPLAY_MODE").get(render)).name().equals("VANILLA"); // its toString is "Vanilla"
+                    boolean wantV = mode == com.mrmcclean.eebalance.HudText.Mode.BOTH || mode == com.mrmcclean.eebalance.HudText.Mode.VERSION;
+                    boolean wantS = mode == com.mrmcclean.eebalance.HudText.Mode.BOTH || mode == com.mrmcclean.eebalance.HudText.Mode.SCORE;
+                    if (version != wantV || score != wantS) bad.add(mode.label + ": version " + version + ", score " + score);
+                } catch (Throwable t) { bad.add(mode.label + ": " + t); }
+            }
+            check(bad.isEmpty(), "Top of screen sets UniTweaks' version text and What Are You Scoring's score for all four choices" + (bad.isEmpty() ? "" : " " + bad));
+            com.mrmcclean.eebalance.HudText.mode = com.mrmcclean.eebalance.HudText.Mode.NONE;
+            com.mrmcclean.eebalance.HudText.apply();
+            m.setScreen(null);
+            final com.mrmcclean.eebalance.HudText.Mode back = was;
+            add(h -> { h.setScreen(null); waitTicks(10); });
+            add(h -> { NewMods.saveFrame(h, "hud-nothing"); com.mrmcclean.eebalance.HudText.mode = com.mrmcclean.eebalance.HudText.Mode.BOTH; com.mrmcclean.eebalance.HudText.apply(); waitTicks(10); });
+            add(h -> { NewMods.saveFrame(h, "hud-both"); com.mrmcclean.eebalance.HudText.mode = back; com.mrmcclean.eebalance.HudText.apply(); });
         });
 
         // the server's choice, as it arrives in chat

@@ -38,7 +38,7 @@ public final class Guide {
     static List<Step> steps() {
         if (steps != null) return steps;
         List<Step> all = new ArrayList<>(Arrays.asList(
-                s("get some wood: punch a tree for 4 logs", "wood", 4, 17),
+                s("get some wood: punch a tree for 4 logs", "wood", 4, Want.woodItems()),
                 s("make a crafting table from planks", "crafting table", 1, 58),
                 s("make a wooden pickaxe", "wooden pickaxe", 1, 270),
                 s("gather cobblestone", "cobblestone", 16, 4),

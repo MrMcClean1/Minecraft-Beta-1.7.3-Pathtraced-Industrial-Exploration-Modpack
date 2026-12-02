@@ -42,6 +42,8 @@ final class Pack1 {
         // Mineshafts and natural towers: chunks 640 blocks out (mineshafts, as in b1.8, are rare near the world's
         // middle), one row of chunks a step, you hovering above them so the game keeps them loaded
         fencesDeep = chunksWithMineshaft = towerChunks = 0;
+        around = new long[3][2];
+        biomes.clear();
         int ax = PackTest.platX + 640, az = PackTest.platZ + 640, cx = ax >> 4, cz = az >> 4;
         Consumer<Minecraft> hover = m -> {
             m.player.setPositionAndAngles(ax + 0.5, 125, az + 0.5, 0, 0);
@@ -57,6 +59,15 @@ final class Pack1 {
             PackTest.noStand = false;
             note("Overworld 640 blocks out, " + (2 * R + 1) * (2 * R + 1) + " chunks: " + chunksWithMineshaft + " with mineshaft fences deep down (" + fencesDeep + " fences under y 56), " + towerChunks + " with 3 or more spawners (a tower)");
             check(chunksWithMineshaft > 0, "mineshafts generate (fences under y 56 in " + chunksWithMineshaft + " chunks)");
+            if (around[0][0] > 0 && around[0][1] > 0) {
+                double oreWith = around[1][0] / (double) around[0][0], oreWithout = around[1][1] / (double) around[0][1];
+                double airWith = around[2][0] / (double) around[0][0], airWithout = around[2][1] / (double) around[0][1];
+                note(String.format(java.util.Locale.ROOT, "per chunk, with a mineshaft / without: %.0f / %.0f ores (every mod's), %.0f / %.0f cave air under y 56", oreWith, oreWithout, airWith, airWithout));
+                check(oreWith > oreWithout * 0.6, "ores still generate around mineshafts (" + Math.round(oreWith) + " a chunk with one, " + Math.round(oreWithout) + " without)");
+                check(airWithout > 300, "caves generate alongside the mineshafts (" + Math.round(airWithout) + " cave air a chunk without one)");
+            }
+            note("biomes (chunks): " + biomes);
+            check(biomes.size() >= 3, "several biomes there (" + biomes.size() + ")");
             if (towerChunks == 0) note("no Battle Tower generated near spawn (they are rare; one is built by hand next)");
         });
 
@@ -235,19 +246,44 @@ final class Pack1 {
         return "battletower";
     }
 
+    /** Ores and cave air under y 56, in chunks with a mineshaft and in the rest: [chunks, ores, cave air][with, without]. */
+    private static long[][] around = new long[3][2];
+    private static final java.util.TreeMap<String, Integer> biomes = new java.util.TreeMap<>();
+    private static java.util.Set<Integer> ores;
+
+    private static boolean ore(int id) {
+        if (ores == null) {
+            ores = new java.util.HashSet<>();
+            for (int i = 1; i < net.minecraft.block.Block.BLOCKS.length; i++) {
+                net.minecraft.block.Block b = net.minecraft.block.Block.BLOCKS[i];
+                if (b == null) continue;
+                String k = "";
+                try { k = (b.getTranslationKey() + " " + b.getClass().getSimpleName()).toLowerCase(); } catch (Throwable ignored) {}
+                if (k.contains("ore") && !k.contains("core") && !k.contains("store") && !k.contains("more")) ores.add(i);
+            }
+        }
+        return ores.contains(id);
+    }
+
     private static void scanRow(World w, int x, int cz) {
         for (int dz = -R; dz <= R; dz++) {
             int z = cz + dz;
             w.getChunk(x, z);
-            int fences = 0, spawners = 0;
+            int fences = 0, spawners = 0, oreCount = 0, air = 0;
             for (int a = 0; a < 16; a++) for (int b = 0; b < 16; b++) for (int y = 1; y < 128; y++) {
                 int id = w.getBlockId((x << 4) + a, y, (z << 4) + b);
                 if (id == 85 && y < 56) fences++;
                 else if (id == 52) spawners++;
+                else if (y < 56 && id == 0) air++;
+                else if (ore(id)) oreCount++;
             }
             fencesDeep += fences;
-            if (fences >= 3) chunksWithMineshaft++;
+            boolean shaft = fences >= 3;
+            if (shaft) chunksWithMineshaft++;
             if (spawners >= 3) towerChunks++;
+            int k = shaft ? 0 : 1;
+            around[0][k]++; around[1][k] += oreCount; around[2][k] += air;
+            try { biomes.merge(w.method_1781().getBiome((x << 4) + 8, (z << 4) + 8).name, 1, Integer::sum); } catch (Throwable ignored) {}
         }
     }
 

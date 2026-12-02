@@ -167,6 +167,38 @@ final class Round3 {
             check(axe != null && axe.getDamage() >= 4, "Timber: the axe wore by the logs it cut (" + (axe == null ? "gone" : axe.getDamage()) + ")");
             clearArea(m.world, x, PackTest.PLAT_Y, z);
         });
+        // 1b. It's Not Copper Tools grows Beta's trees with its own oak logs: they're Overworld trees, felled with
+        // Vanilla trees on and Modded trees off (the defaults)
+        add(m -> {
+            int nct = 0;
+            for (int i = 1; i < net.minecraft.block.Block.BLOCKS.length; i++) {
+                net.minecraft.block.Block b = net.minecraft.block.Block.BLOCKS[i];
+                String k = "";
+                try { if (b != null) k = b.getTranslationKey(); } catch (Throwable ignored) {}
+                if (k != null && k.contains("notcoppertools") && k.endsWith("oak_log")) { nct = i; break; }
+            }
+            if (nct == 0) { note("It's Not Copper Tools isn't installed: its trees not checked"); return; }
+            set("vanilla", true); set("modded", false);
+            tree(m.world, tx, y, tz, nct, 5);
+            final int log = nct;
+            withAxe.accept(() -> m.interactionManager.breakBlock(tx, y, tz, 1));
+            int left = count(m.world, tx, y, tz, 0, log);
+            check(left == 0, "Timber: It's Not Copper Tools' oak trunk came down with Vanilla trees on, Modded trees off (" + left + " logs left)");
+            waitTicks(20);
+        });
+        add(m -> {
+            Map<Integer, Integer> d = drops(m.world, tx, tz, 12);
+            int nct = 0;
+            for (int i = 1; i < net.minecraft.block.Block.BLOCKS.length; i++) {
+                net.minecraft.block.Block b = net.minecraft.block.Block.BLOCKS[i];
+                String k = ""; try { if (b != null) k = b.getTranslationKey(); } catch (Throwable ignored) {}
+                if (k != null && k.contains("notcoppertools") && k.endsWith("oak_log")) { nct = i; break; }
+            }
+            StringBuilder names = new StringBuilder();
+            for (int id : d.keySet()) names.append(id).append('=').append(PackTest.name(id, 0)).append("; ");
+            note("It's Not Copper Tools' oak log is block " + nct + "; its felled tree dropped " + d + " (" + names + ")");
+            clearArea(m.world, x, PackTest.PLAT_Y, z);
+        });
         // 2. only while sneaking, not sneaking: one log
         add(m -> {
             set("mode", "SNEAKING");
