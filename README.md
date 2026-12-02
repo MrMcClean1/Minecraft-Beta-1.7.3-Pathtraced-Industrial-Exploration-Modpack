@@ -152,8 +152,8 @@ choice is saved in `config/packmods.properties`.
 A mod switched off takes its blocks and items out of a world you open, as removing it would. Libraries, Beta PT, EE
 Balance, Always More Items and Better World Options are always on.
 
-It's Not Copper Tools and Aether Expansion are single player only, like IndustrialCraft 2 (their code needs the
-client). Joining a server with them on isn't tested yet: if a server turns you away, switch them off here.
+A server needs It's Not Copper Tools too (the pack's server has it): it changes Beta's own recipes, fluids and buckets,
+so a client with it can't join a server without it. The game then says so and points here.
 
 On a server, `config/packmods.properties` next to the server chooses (edit `preset=`, `on=` and `off=`; the file lists
 the mod ids), and `start.sh` applies it before the server starts. Players who join and have a mod on that the server has

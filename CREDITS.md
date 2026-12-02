@@ -66,6 +66,11 @@ its patch adding music discs to dungeon chests patched the same spot in Beta's d
 game opening a world, so it's left out of the mod's mixin list and EE Balance adds the discs instead. Nothing else
 changes; the MIT licence is in the jar (LICENSE_notcoppertools).
 
+The server's It's Not Copper Tools and Aether Expansion are modified copies too (notcoppertools-v2.1.0-betapt-server.jar,
+aetherex-1.1.0-server.jar, pack-mod/tools/PatchServerCopy.java): methods that use client-only game code (particles,
+screens, the client's Minecraft) do nothing in them, so a dedicated server can load them. Aether Expansion's AGPL-3.0
+source: https://github.com/Kaosreven/aether-expansion-stationapi; the change is that tool.
+
 Not included, downloaded on first launch (no clear licence to re-share): IndustrialCraft 2, RedPower,
 Equivalent Exchange, Twilight Forest, Advanced Machines (Chocohead, immibis, AtomicStryker, zippinus), Wireless
 Redstone (the Beta 1.7.3 version, author as credited in its files in the archive) and Balkon's WeaponMod (BalkondeurAlpha, repacked
