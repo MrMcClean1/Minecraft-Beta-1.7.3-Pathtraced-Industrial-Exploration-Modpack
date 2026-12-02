@@ -178,18 +178,28 @@ public final class Recipes {
      * Makes count of an item from what the bot carries, making the parts first (planks, then sticks...). Stops at
      * the first part it can't make; parts already made stay in its pack. True when it has count.
      */
-    static boolean make(BotEntity b, int id, int count) { return make(b, id, -1, count, 0); }
+    static boolean make(BotEntity b, int id, int count) {
+        budget = 2000;
+        return make(b, id, -1, count, 0, new HashSet<>());
+    }
 
-    private static boolean make(BotEntity b, int id, int dmg, int count, int depth) {
+    /**
+     * Steps one plan may take. With many mods an item has many recipes, and some go round in loops (IC2's copper into
+     * It's Not Copper Tools' and back): unbounded, a plan grew exponentially and held up a server's tick for seconds.
+     */
+    private static int budget;
+
+    private static boolean make(BotEntity b, int id, int dmg, int count, int depth, Set<Integer> path) {
         if (have(b, id, dmg) >= count) return true;
         List<R> rs = all().get(id);
-        if (rs == null || depth > 5) return false;
+        if (rs == null || depth > 5 || --budget < 0 || !path.add(id)) return false; // a part already being made further up: a loop
+        try {
         for (R r : rs) {
             int times = (count - have(b, id, dmg) + r.outCount - 1) / r.outCount;
             boolean ok = true;
             for (int[] n : r.needs) {
                 if (n[0] == id) { ok = false; break; } // turns into itself (dyes, storage blocks back and forth)
-                if (!make(b, n[0], n[1], n[2] * times, depth + 1)) { ok = false; break; }
+                if (!make(b, n[0], n[1], n[2] * times, depth + 1, path)) { ok = false; break; }
             }
             if (!ok) continue;
             for (int[] n : r.needs) take(b, n[0], n[1], n[2] * times);
@@ -197,6 +207,7 @@ public final class Recipes {
             if (have(b, id, dmg) >= count) return true;
         }
         return have(b, id, dmg) >= count;
+        } finally { path.remove(id); }
     }
 
     /**

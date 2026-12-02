@@ -2,7 +2,7 @@
 
 Beta 1.7.3 + Babric (Fabric Loader 0.19.5) + StationAPI, The Aether, BuildCraft (StationAPI port, with NyaLib and
 UniWrench) and Logistics Pipes, Better World Options, Iron Chests, Tam's Backpacks, Nether Storage, FoodStacks,
-Mo' Creatures, Battle Towers, Mineshafts, Tropicraft, Maps and Frames, Elemental Arrows, Foodies, Not Enough Food, Animal
+Mo' Creatures, Battle Towers, Mineshafts, Aether Expansion and It's Not Copper Tools (server copies, below), Tropicraft, Maps and Frames, Elemental Arrows, Foodies, Not Enough Food, Animal
 Breeding, Campfire (with FarnUtil), What Are You Scoring, Always More Items (the recipe viewer: clients have it, and they can only join a server that has it too), Apron, RedPower and EE Balance (the pack's own mod: it carries the pack's fixes,
 including the one that stops BuildCraft crashing a brand new world). Tested starting, generating a new world and a
 full modpack client joining, on Linux with Java 21 (port 25565, offline mode, like your other server).
@@ -13,7 +13,7 @@ pack-mod/tools/PatchIronChestServer.java): the original registers its chest scre
 server has no screens, so it crashes at start too. Clients keep the original.
 
 No server versions exist for IndustrialCraft 2, Equivalent Exchange or Twilight Forest on Beta 1.7.3 Babric, so
-those are single-player only (It's Not Copper Tools and Aether Expansion too, below) (a modpack client with them still joins: they just aren't on the server). Better Nether Beta is left out everywhere: it doesn't work with the
+those are single-player only (a modpack client with them still joins: they just aren't on the server). Better Nether Beta is left out everywhere: it doesn't work with the
 current StationAPI.
 
 Which mods are on: `config/packmods.properties` (preset All Mods, Adventure or Science, and `on=`/`off=` mod ids;
@@ -21,9 +21,17 @@ the first start writes it with the ids listed). `start.sh` applies it before the
 to `.disabled` and back. Players who join are told what the server has off. The client-only mods (UniTweaks, Legacy
 World Backup, SmoothBeta) aren't here.
 
-Single player only, like IndustrialCraft 2: It's Not Copper Tools (its block code uses a class only the client has)
-and Aether Expansion (one of its patches to block drops does too: the server crashed the first time a block dropped
-something). Tested 2026-12-01: the server with the other new mods starts, makes a world and runs (Windows, Java 21).
+It's Not Copper Tools and Aether Expansion run here as server copies (notcoppertools-v2.1.0-betapt-server.jar,
+aetherex-1.1.0-server.jar, made by pack-mod/tools/PatchServerCopy.java): their code reaches into client-only game code
+(It's Not Copper Tools' geysers and ash slimes make particles; an Aether Expansion block-drop patch asks the client's
+Minecraft about the player), which a server hasn't. In the copies those methods do nothing (the ash slime's landing and
+the geyser's update keep their real work, just without the particles), and It's Not Copper Tools' dye patch, which
+patches client-only code, is left out. With them the server has the same blocks and items as a client with every
+mod, so clients join with everything on (tested 2026-12-02 with a local server).
+
+Known issue (2026-12-02): when a player reaches new land, generating it can hold the server's tick for several seconds
+(lighting: "More than 1000000 updates, aborting lighting updates"), long enough to drop the player on a Pi. Being
+looked into.
 
 ## Held light and the /pt commands
 
