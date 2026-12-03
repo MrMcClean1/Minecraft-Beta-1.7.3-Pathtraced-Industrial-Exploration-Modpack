@@ -26,16 +26,29 @@ aetherex-1.1.0-server.jar, made by pack-mod/tools/PatchServerCopy.java): their c
 (It's Not Copper Tools' geysers and ash slimes make particles; an Aether Expansion block-drop patch asks the client's
 Minecraft about the player), which a server hasn't. In the copies those methods do nothing (the ash slime's landing and
 the geyser's update keep their real work, just without the particles), and It's Not Copper Tools' dye patch, which
-patches client-only code, is left out. With them the server has the same blocks and items as a client with every
+patches client-only code, is left out. The tool also finds game methods only the client has: the geyser asked its
+block entity for its block that way, which crashed the server the first time a geyser ticked (players then timed out
+after 60 s); in the copy it looks up the block at its own position instead. With them the server has the same blocks and items as a client with every
 mod, so clients join with everything on (tested 2026-12-02 with a local server).
 
 New land (2026-12-02): It's Not Copper Tools' trees made Beta's lighting queue overflow (over 1,000,000 updates,
 thrown away) every time land generated: their leaves set their distance from a log block by block, and Beta queued
 relighting for each. EE Balance now skips relighting for those changes, which can't change light: generating 121
-chunks went from a peak of 991,000 queued updates to 189,000 (pre-merge 157,000). Known issue: the multiplayer test
-still loses the connection after /pt go brings the player back to spawn while the server works through new land
-(the spawn ground never arrives). Being looked into. A file named genbench next to the server times new land
+chunks went from a peak of 991,000 queued updates to 189,000 (pre-merge 157,000). A file named genbench next to the server times new land
 (EE Balance server.GenBench, result in genbench-result.txt).
+
+Players dropped after 60 s (2026-12-02), all fixed in EE Balance or the server copies, and the multiplayer test
+(new land, back to spawn, the Nether, the Aether, home) now runs to the end:
+- It's Not Copper Tools' geyser crashed the server (above), as did its falling blocks: they fall as an entity of its own
+  that it never set up for multiplayer. On a dedicated server they now drop straight to where they land, as Beta's
+  sand does when it falls instantly. A crashed server keeps running but stops ticking: the watchdog's "Server tick
+  stuck" lines follow an "Unexpected exception" in the log.
+- After a far teleport (/pt go, /home) with the server busy, the ground could never arrive: Beta's server sends a
+  player chunks only when their movement packet arrives, and Beta's client sends none until the ground is there.
+  EE Balance now sends the chunks to a player it hasn't heard move for a second (server.ChunkSender). With a busy
+  server the ground can still take a while (25 s in the test, lighting 197,000 updates behind).
+- On some seeds the server stopped while making the Aether as it first started (a silver dungeon adding its mobs before
+  the world could hold them). Fixed; not reproduced on purpose, as that world's seed wasn't saved.
 
 ## Held light and the /pt commands
 
