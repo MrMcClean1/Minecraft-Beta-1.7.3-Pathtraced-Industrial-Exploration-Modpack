@@ -50,6 +50,19 @@ Players dropped after 60 s (2026-12-02), all fixed in EE Balance or the server c
 - On some seeds the server stopped while making the Aether as it first started (a silver dungeon adding its mobs before
   the world could hold them). Fixed; not reproduced on purpose, as that world's seed wasn't saved.
 
+Mod creatures over multiplayer (2026-12-02): a file named entityaudit next to the server makes every mod's entity
+once, as a server would tell players about it, and lists any that would crash the server or that players wouldn't see
+(EE Balance server.EntityAudit, result in entityaudit-result.txt). Fixed from it, in EE Balance:
+- The Aether's fire boss, Slider, mini cloud and fireballs were never seen by players on a server (nothing tracked
+  them), and a fireball shot near a player crashed the server. They are now tracked and shown.
+- The Aether's mini cloud and Aether Expansion's orange moa named a client handler their mod hadn't registered, which
+  crashed every player near one. Each now names its own.
+- Any entity the server can't describe to players is now left unseen (the log says so once per kind) instead of
+  crashing the server. Known left unseen: the Aether's homing shot (its mod gave clients no way to show it) and It's
+  Not Copper Tools' falling blocks (they drop instantly on a server, above).
+The pack test's handlers part checks every entity's client handler; `/pt summon id...` (ops) puts entities in a row in
+front of you, and `/pt summon clear` removes them.
+
 ## Held light and the /pt commands
 
 Held torches light the area around the player who holds them, for the game's own checks, as a torch placed at
@@ -71,6 +84,8 @@ Commands from EE Balance (type them in chat):
 - `/pt setblock x y z id [meta]`: put a block (ops)
 - `/pt weather rain|clear`: start or stop the rain (ops)
 - `/pt go dx dz`: move that far and land on the top block there (ops)
+- `/pt summon id...`: put entities (by their entity list id) in a row in front of you; `/pt summon clear` removes
+  them (ops)
 
 ## Timber, shift-click and world amounts
 

@@ -242,6 +242,7 @@ public final class PackTest {
         });
         // before the parts that switch worlds (world types): these build in the test's own world
         if (part("planner")) { add(mc -> section("Bots' crafting planner, timed")); add(PlannerTime::run); }
+        if (part("handlers")) { add(mc -> section("Entities a server sends: their client handlers")); add(SpawnHandlers::run); }
         if (named("ptprobe")) { add(mc -> section("Beta PT capture probe")); add(PtProbe::run); }
         if (part("packmods")) { add(mc -> section("Pack Mods (switching the pack's mods, presets)")); add(PackModsTest::run); }
         if (part("merge")) { add(mc -> section("Mods picked for the merged Beta modpack")); add(Pack1::merge); }
