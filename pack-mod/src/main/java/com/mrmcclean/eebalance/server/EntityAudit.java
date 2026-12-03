@@ -50,6 +50,7 @@ public final class EntityAudit {
 
     private static final Map<String, String> supers = new HashMap<>();
     private static final Map<String, Boolean> concrete = new HashMap<>();
+    private static final Set<String> mixins = new HashSet<>();
     /** Every class some mod code makes with new (or names as X.class), and every class some mod class extends. */
     private static final Set<String> made = new HashSet<>(), extended = new HashSet<>();
 
@@ -76,19 +77,19 @@ public final class EntityAudit {
         int ok = 0, total = 0;
         for (Map.Entry<String, String> c : jarOf.entrySet()) {
             String name = c.getKey();
-            if (!Boolean.TRUE.equals(concrete.get(name)) || !isEntity(name, entity, loader)) continue;
+            if (mixins.contains(name) || !Boolean.TRUE.equals(concrete.get(name)) || !isEntity(name, entity, loader)) continue;
             total++;
             String what = name.replace('/', '.') + " (" + c.getValue() + ")";
             Class<?> cls;
             try { cls = Class.forName(name.replace('/', '.'), false, loader); }
-            catch (Throwable t) { unmade.add(what + ": " + t); continue; }
+            catch (Throwable t) { unmade.add(what + ": " + root(t)); continue; }
             if (!registered.contains(cls)) {
                 if (extended.contains(name)) { never.add(what + ": a base class, not registered; its subclasses are what's made"); continue; }
                 if (!made.contains(name)) { never.add(what + ": not registered and no mod code makes one"); continue; }
             }
             Entity e;
             try { e = make(cls, w); }
-            catch (Throwable t) { unmade.add(what + ": " + t); continue; }
+            catch (Throwable t) { unmade.add(what + ": " + root(t)); continue; }
             if (e == null) { unmade.add(what + ": no constructor taking a world"); continue; }
             if (e instanceof ItemEntity item && item.stack == null) item.stack = new ItemStack(Block.STONE); // made bare; in a world it carries an item
             Set<?> entries = ((EntityTrackerAccessor) scratch).eebalance$entries();
@@ -120,7 +121,13 @@ public final class EntityAudit {
     }
 
     private static void scanNews(ClassReader cr) {
+        String className = cr.getClassName();
         cr.accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public org.objectweb.asm.AnnotationVisitor visitAnnotation(String desc, boolean visible) {
+                if ("Lorg/spongepowered/asm/mixin/Mixin;".equals(desc)) mixins.add(className);
+                return null;
+            }
             @Override
             public MethodVisitor visitMethod(int access, String n, String d, String sig, String[] ex) {
                 return new MethodVisitor(Opcodes.ASM9) {

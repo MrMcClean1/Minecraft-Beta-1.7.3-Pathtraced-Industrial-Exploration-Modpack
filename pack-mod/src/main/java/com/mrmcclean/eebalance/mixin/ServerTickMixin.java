@@ -30,4 +30,10 @@ public abstract class ServerTickMixin {
     private boolean eebalance$lighting(ServerWorld world) {
         return Watchdog.lighting(world);
     }
+
+    @Redirect(method = "run", at = @At(value = "INVOKE", target = "Ljava/util/logging/Logger;log(Ljava/util/logging/Level;Ljava/lang/String;Ljava/lang/Throwable;)V"))
+    private void eebalance$onServerCrash(java.util.logging.Logger logger, java.util.logging.Level level, String msg, Throwable t) {
+        logger.log(level, msg, t);
+        Watchdog.serverCrashed((MinecraftServer) (Object) this, t);
+    }
 }

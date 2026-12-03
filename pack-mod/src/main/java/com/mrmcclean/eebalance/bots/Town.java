@@ -477,6 +477,24 @@ public final class Town {
         return s.toString();
     }
 
+    /** Total finished buildings belonging to player's bots (town plots built, or independent bot routineHouses). */
+    public static int buildingCount(World w, String playerName) {
+        if (w == null || playerName == null) return 0;
+        int bestTown = 0, indie = 0;
+        Set<Data> seen = new HashSet<>();
+        for (BotEntity b : Bots.bots(w)) {
+            if (!playerName.equalsIgnoreCase(b.owner)) continue;
+            indie += b.brain.routineHouses;
+            Member m = b.brain.town;
+            if (m != null && seen.add(m.d)) {
+                int built = 0, n = plots(w, m);
+                for (int i = 0; i < n; i++) if (built(w, m, i)) built++;
+                if (built > bestTown) bestTown = built;
+            }
+        }
+        return Math.max(bestTown, indie);
+    }
+
     // ------------------------------------------------------------------ saving (in the bot's own save)
 
     static void write(Brain br, NbtCompound n) {

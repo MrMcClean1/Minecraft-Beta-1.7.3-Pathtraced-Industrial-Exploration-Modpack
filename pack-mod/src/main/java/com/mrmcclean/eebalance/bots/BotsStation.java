@@ -1,8 +1,11 @@
 package com.mrmcclean.eebalance.bots;
 
 import net.mine_diver.unsafeevents.listener.EventListener;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.world.World;
+import net.modificationstation.stationapi.api.event.registry.EntityHandlerRegistryEvent;
 import net.modificationstation.stationapi.api.event.registry.MessageListenerRegistryEvent;
 import net.modificationstation.stationapi.api.event.registry.MobHandlerRegistryEvent;
 import net.modificationstation.stationapi.api.mod.entrypoint.EntrypointManager;
@@ -13,11 +16,16 @@ import net.modificationstation.stationapi.api.server.event.entity.TrackEntityEve
 import net.modificationstation.stationapi.api.util.Identifier;
 
 import java.lang.invoke.MethodHandles;
+import java.lang.reflect.Constructor;
 import java.util.*;
 
-/** Multiplayer for bots in the modpack: entity tracking, mob spawn handler, and periodic bot position sync for minimap/Tab HUD. */
+/** Multiplayer for bots and missing mod entity handlers: tracking, spawn handlers, and periodic bot position sync. */
 public class BotsStation {
     public static final Identifier SYNC_ID = Identifier.of("eebalance:bot_sync");
+    public static final Identifier NCT_FALLING_ID = Identifier.of("eebalance:nct_falling_block");
+    public static final Identifier UNHOLY_LIGHTNING_ID = Identifier.of("eebalance:unholy_lightning_arrow");
+    public static final Identifier UNHOLY_EXPLOSIVE_ID = Identifier.of("eebalance:unholy_explosive_arrow");
+    private static final Identifier AETHER_HOMESHOT_ID = Identifier.of("aether:HomeShot");
 
     static { EntrypointManager.registerLookup(MethodHandles.lookup()); }
 
@@ -29,6 +37,43 @@ public class BotsStation {
     @EventListener
     public void handlers(MobHandlerRegistryEvent e) {
         Registry.register(e.registry, PackBotEntity.ID, PackBotEntity::new);
+        // Aether's EntityHomeShot implements MobSpawnDataProvider with "aether:HomeShot" but never registered a client handler.
+        if (e.registry.get(AETHER_HOMESHOT_ID) == null) {
+            try {
+                Class<?> cls = Class.forName("com.matthewperiut.aether.entity.projectile.EntityHomeShot");
+                Constructor<?> ctor = cls.getConstructor(World.class);
+                Registry.register(e.registry, AETHER_HOMESHOT_ID, world -> {
+                    try { return (LivingEntity) ctor.newInstance(world); } catch (Throwable t) { return null; }
+                });
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    @EventListener
+    public void entityHandlers(EntityHandlerRegistryEvent e) {
+        // It's Not Copper Tools' falling block entity (paired with NctFallingBlockSpawnMixin).
+        if (e.registry.get(NCT_FALLING_ID) == null) {
+            try {
+                Class<?> cls = Class.forName("io.github.GlacialSkyfarer.notcoppertools.entity.NCTFallingBlockEntity");
+                Constructor<?> ctor = cls.getConstructor(World.class, double.class, double.class, double.class, int.class);
+                Registry.register(e.registry, NCT_FALLING_ID, (world, x, y, z) -> {
+                    try { return (Entity) ctor.newInstance(world, x, y, z, 0); } catch (Throwable t) { return null; }
+                });
+            } catch (Throwable ignored) {}
+        }
+        registerPosEntity(e, UNHOLY_LIGHTNING_ID, "io.github.kaosreven.aetherex.entity.projectile.EntityLightningUnholyArrow");
+        registerPosEntity(e, UNHOLY_EXPLOSIVE_ID, "io.github.kaosreven.aetherex.entity.projectile.EntityExplosiveUnholyArrow");
+    }
+
+    private static void registerPosEntity(EntityHandlerRegistryEvent e, Identifier id, String className) {
+        if (e.registry.get(id) != null) return;
+        try {
+            Class<?> cls = Class.forName(className);
+            Constructor<?> ctor = cls.getConstructor(World.class, double.class, double.class, double.class);
+            Registry.register(e.registry, id, (world, x, y, z) -> {
+                try { return (Entity) ctor.newInstance(world, x, y, z); } catch (Throwable t) { return null; }
+            });
+        } catch (Throwable ignored) {}
     }
 
     @EventListener

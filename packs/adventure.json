@@ -1,0 +1,36 @@
+{
+  "slug": "betapt-aether-twilight",
+  "name": "BetaPT-Adventure",
+  "packmods": {
+    "preset": "Adventure",
+    "on": [],
+    "off": []
+  },
+  "goals_file": "pack-mod/src/main/resources/goals/adventure.json",
+  "eebalance_client": {
+    "difficulty": "off",
+    "deathChest": "true",
+    "deathChestKeepPercent": "100",
+    "bossTrophies": "true",
+    "goals": "true",
+    "goalsPreset": "adventure",
+    "twilightTreasure": "true"
+  },
+  "server_properties": {
+    "death-chest": "true",
+    "death-chest-keep-percent": "100",
+    "boss-trophies": "true",
+    "goals": "true",
+    "goals-preset": "adventure"
+  },
+  "bots": {
+    "enabled": "true",
+    "autoSpawn": "3",
+    "maxBotsPerPlayer": "4"
+  },
+  "tracer": {
+    "look.realism": "0.35",
+    "fx.godRays": "true",
+    "nights.dark": "false"
+  }
+}

@@ -34,6 +34,27 @@ public final class EndGameCommands {
         switch (cmd) {
             case "goals" -> {
                 if (!EndGame.goals) { Chat.send(p, "§eGoals are off on this server (goals in server.properties)"); return; }
+                if (a.length >= 2 && a[1].equalsIgnoreCase("export")) {
+                    if (!op) { Chat.send(p, "§cOnly ops can do that"); return; }
+                    try {
+                        java.nio.file.Path dest = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("eebalance-goals.json");
+                        Goals.exportJson(dest);
+                        Chat.send(p, "§aExported " + Goals.ALL.size() + " goals to " + dest);
+                    } catch (Exception e) { Chat.send(p, "§cCouldn't export goals: " + e.getMessage()); }
+                    return;
+                }
+                if (a.length >= 3 && a[1].equalsIgnoreCase("preset")) {
+                    if (!op) { Chat.send(p, "§cOnly ops can do that"); return; }
+                    String pr = a[2].toLowerCase(Locale.ROOT);
+                    if (!pr.equals("auto") && !pr.equals("default") && !pr.equals("adventure") && !pr.equals("hardcore")) {
+                        Chat.send(p, "§cPresets: auto, default, adventure, hardcore");
+                        return;
+                    }
+                    EndGame.goalsPreset = pr;
+                    Goals.load(null, pr);
+                    Chat.send(p, "§aGoals preset set to " + Goals.activeSource + " (" + Goals.ALL.size() + " goals)");
+                    return;
+                }
                 if (a.length >= 2 && a[1].equalsIgnoreCase("top")) {
                     Chat.send(p, "§6Goals reached:");
                     int i = 0;

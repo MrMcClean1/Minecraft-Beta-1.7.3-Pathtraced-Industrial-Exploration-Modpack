@@ -31,8 +31,26 @@ public final class Watchdog {
     private static volatile long tickStart;
     private static volatile Thread main;
     private static volatile MinecraftServer server;
+    private static volatile Throwable crashed;
     private static int reports;
     public static long budgetNanos = 40_000_000L;
+
+    /** Called when MinecraftServer.run catches an unexpected exception and stops ticking (ServerTickMixin). */
+    public static void serverCrashed(MinecraftServer s, Throwable t) {
+        crashed = t != null ? t : new RuntimeException("unknown server crash");
+        Throwable root = crashed;
+        while (root.getCause() != null && root.getCause() != root) root = root.getCause();
+        String cause = root.toString();
+        StringBuilder b = new StringBuilder("[EE Balance] The server crashed and stopped ticking: ").append(cause);
+        StackTraceElement[] st = root.getStackTrace();
+        for (int i = 0; i < Math.min(st.length, 20); i++) b.append("\n  at ").append(st[i]);
+        LOG.log(Level.SEVERE, b.toString());
+        if (s != null) {
+            try {
+                com.mrmcclean.eebalance.server.Chat.ops(s, "§c[Watchdog] The server crashed and stopped ticking: §f" + cause);
+            } catch (Throwable ignored) {}
+        }
+    }
 
     // the last 100 ticks: when each started and how long it took (for /pt tps)
     private static final long[] tickStarts = new long[100], tickLengths = new long[100];
@@ -146,6 +164,7 @@ public final class Watchdog {
         long reportedFor = 0, lastReport = 0, lastGcCount = gcCount(), lastGcTime = gcTime(), lastSample = System.nanoTime();
         while (true) {
             try { Thread.sleep(1000); } catch (InterruptedException e) { return; }
+            if (crashed != null) return; // crash already logged and reported to ops; do not spam "tick stuck"
             long start = tickStart, now = System.nanoTime(), stuck = now - start;
             if (reportedFor != 0 && start != reportedFor) {
                 LOG.warning("[EE Balance] Server thread moving again after " + secs(start - reportedFor) + " s (or more)");

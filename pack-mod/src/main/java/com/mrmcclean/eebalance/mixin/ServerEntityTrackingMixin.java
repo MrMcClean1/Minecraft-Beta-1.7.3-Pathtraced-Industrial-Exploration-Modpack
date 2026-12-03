@@ -37,7 +37,7 @@ public abstract class ServerEntityTrackingMixin {
 
     private static final Set<Class<?>> eebalance$warned = new HashSet<>();
     /** Entities whose mod gives clients nothing to show them with (the pack test's handlers part finds these). */
-    private static final Set<String> eebalance$noClientHandler = Set.of("com.matthewperiut.aether.entity.projectile.EntityHomeShot");
+    private static final Set<String> eebalance$noClientHandler = Set.of();
     private final List<Entity> eebalance$showable = new ArrayList<>();
 
     @Inject(method = "onEntityAdded", at = @At("TAIL"))

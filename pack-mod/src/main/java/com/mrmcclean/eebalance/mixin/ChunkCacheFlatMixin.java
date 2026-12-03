@@ -18,6 +18,12 @@ public abstract class ChunkCacheFlatMixin {
 
     @Inject(method = "decorate", at = @At("HEAD"))
     private void eebalance$flat(ChunkSource source, int x, int z, CallbackInfo ci) {
+        com.mrmcclean.eebalance.PackModFixes.beginDecorate();
         if (FlatAndSkylands.active(world)) FlatAndSkylands.decorateFlat(world, generator, ((ChunkCache) (Object) this).getChunk(x, z), x, z);
+    }
+
+    @Inject(method = "decorate", at = @At("RETURN"))
+    private void eebalance$endDecorate(ChunkSource source, int x, int z, CallbackInfo ci) {
+        com.mrmcclean.eebalance.PackModFixes.endDecorate(world);
     }
 }

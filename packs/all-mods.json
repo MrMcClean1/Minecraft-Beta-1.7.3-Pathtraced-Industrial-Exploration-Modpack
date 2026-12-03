@@ -1,0 +1,27 @@
+{
+  "slug": "betapt-all-mods",
+  "name": "BetaPT-Modpack",
+  "packmods": {
+    "preset": "All Mods",
+    "on": [],
+    "off": []
+  },
+  "eebalance_client": {
+    "difficulty": "normal",
+    "deathChest": "true",
+    "deathChestKeepPercent": "100",
+    "goals": "true",
+    "goalsPreset": "default"
+  },
+  "server_properties": {
+    "death-chest": "true",
+    "death-chest-keep-percent": "100",
+    "goals": "true",
+    "goals-preset": "default"
+  },
+  "bots": {
+    "enabled": "true",
+    "autoSpawn": "3",
+    "maxBotsPerPlayer": "4"
+  }
+}
