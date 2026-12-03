@@ -8,6 +8,9 @@ public final class PackModFixes {
     /** It's Not Copper Tools' block registration may run (blocks.PackBlocks.notCopperToolsLast). */
     public static boolean nctBlocksNow;
 
+    /** While on, the world queues no relighting (mixin.NoRelightMixin; set by NctLeavesQueueMixin). */
+    public static boolean noRelight;
+
     private static net.minecraft.item.Item[] nctDiscs;
 
     /**

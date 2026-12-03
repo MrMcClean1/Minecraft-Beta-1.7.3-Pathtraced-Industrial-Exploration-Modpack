@@ -61,7 +61,10 @@ public class NctLeavesQueueMixin {
     private void eebalance$step(java.lang.reflect.Method m, Object[] q) throws ReflectiveOperationException {
         // the first entry into updateDistance for q runs (queueing && !running); anything it calls waits (running)
         eebalance$enter = true;
-        try { m.invoke(this, q[0], q[1], q[2]); } finally { eebalance$enter = false; eebalance$running = false; }
+        // a leaf only changing its distance from a log changes no light: Beta would still queue relighting for every
+        // block it sets, thousands for each tree on new land (the lighting queue overflowed). Not while it decays.
+        com.mrmcclean.eebalance.PackModFixes.noRelight = !(Boolean) q[2];
+        try { m.invoke(this, q[0], q[1], q[2]); } finally { eebalance$enter = false; eebalance$running = false; com.mrmcclean.eebalance.PackModFixes.noRelight = false; }
     }
 
     private static boolean eebalance$enter;
