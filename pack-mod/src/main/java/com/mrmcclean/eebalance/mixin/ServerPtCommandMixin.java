@@ -23,6 +23,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *   /pt setblock x y z id [meta]   put a block (ops; the multiplayer test's row of modded blocks)
  *   /pt weather rain|clear         start or stop the rain (ops)
  *   /pt go dx dz       move that far and land on the top block there (ops; times loading new ground)
+ *   /pt summon id ...  put one of each entity (by its entity-list id, e.g. aether:Slider) in a row 10 blocks ahead,
+ *                      staying put (ops; the multiplayer test checks players see them); /pt summon clear removes them
  */
 @Mixin(ServerPlayNetworkHandler.class)
 public abstract class ServerPtCommandMixin {
@@ -30,6 +32,8 @@ public abstract class ServerPtCommandMixin {
     @Shadow private MinecraftServer server;
     @Shadow public abstract void sendMessage(String message);
     @Shadow public abstract void teleport(double x, double y, double z, float yaw, float pitch);
+
+    private static final java.util.List<net.minecraft.entity.Entity> eebalance$summoned = new java.util.ArrayList<>();
 
     @Inject(method = "handleCommand", at = @At("HEAD"), cancellable = true)
     private void eebalance$pt(String command, CallbackInfo ci) {
@@ -73,6 +77,29 @@ public abstract class ServerPtCommandMixin {
                     }
                     player.world.setBlock(x, y, z, id, meta);
                     sendMessage("pt setblock: " + x + " " + y + " " + z + " is " + player.world.getBlockId(x, y, z) + ":" + player.world.getBlockMeta(x, y, z));
+                }
+                case "summon" -> {
+                    if (!op) { sendMessage("pt: only ops can do that"); return; }
+                    if (a.length > 2 && a[2].equalsIgnoreCase("clear")) {
+                        int n = 0;
+                        for (net.minecraft.entity.Entity e : eebalance$summoned) if (!e.dead) { e.markDead(); n++; }
+                        eebalance$summoned.clear();
+                        sendMessage("pt summon: cleared " + n);
+                        return;
+                    }
+                    StringBuilder out = new StringBuilder("pt summon:");
+                    for (int i = 2; i < a.length; i++) {
+                        net.minecraft.entity.Entity e = net.minecraft.entity.EntityRegistry.create(a[i], player.world);
+                        if (e == null) { out.append(' ').append(a[i]).append(" (unknown)"); continue; }
+                        double ex = Math.floor(player.x) + (i - 2) * 3 - 6 + 0.5, ez = Math.floor(player.z) + 10.5;
+                        int ey = (int) Math.floor(player.y);
+                        e.setPositionAndAngles(ex, ey + 1, ez, 180, 0);
+                        e.velocityX = e.velocityY = e.velocityZ = 0;
+                        player.world.spawnEntity(e);
+                        eebalance$summoned.add(e);
+                        out.append(' ').append(a[i]).append(" #").append(e.id);
+                    }
+                    sendMessage(out.toString());
                 }
                 case "weather" -> {
                     if (!op) { sendMessage("pt: only ops can do that"); return; }
