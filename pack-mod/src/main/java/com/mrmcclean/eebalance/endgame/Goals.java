@@ -229,6 +229,8 @@ public final class Goals {
         if (adversary instanceof PlayerEntity pe) killer = pe;
         else if (adversary instanceof ArrowEntity arrow && arrow.owner instanceof PlayerEntity pe) killer = pe;
         if (killer == null || killer.name == null) return;
+        String victimId = null;
+        try { victimId = net.minecraft.entity.EntityRegistry.getId(victim); } catch (Throwable ignored) {}
         String victimName = victim.getClass().getSimpleName();
         String victimFull = victim.getClass().getName();
         String playerKey = killer.name.toLowerCase(Locale.ROOT);
@@ -236,7 +238,7 @@ public final class Goals {
         boolean matchedAny = false;
         for (Goal g : ALL) {
             if (!"kill".equals(g.kind())) continue;
-            if (matchesKill(victimName, victimFull, g.targets())) {
+            if (matchesKill(victimId, victimName, victimFull, g.targets())) {
                 myKills.merge(g.id(), 1, Integer::sum);
                 matchedAny = true;
             }
@@ -247,10 +249,15 @@ public final class Goals {
         }
     }
 
-    private static boolean matchesKill(String simpleName, String fullName, String[] targets) {
+    private static boolean matchesKill(String entityId, String simpleName, String fullName, String[] targets) {
+        String idl = entityId == null ? "" : entityId.toLowerCase(Locale.ROOT);
         String sl = simpleName.toLowerCase(Locale.ROOT), fl = fullName.toLowerCase(Locale.ROOT);
         for (String t : targets) {
             String tl = t.toLowerCase(Locale.ROOT);
+            String core = tl;
+            if (core.length() > 6 && core.endsWith("entity")) core = core.substring(0, core.length() - 6);
+            else if (core.length() > 6 && core.startsWith("entity")) core = core.substring(6);
+            if (!idl.isEmpty() && (idl.equals(tl) || idl.contains(tl) || idl.equals(core) || idl.contains(core))) return true;
             if (sl.equals(tl) || sl.contains(tl) || fl.endsWith("." + tl)) return true;
         }
         return false;

@@ -149,6 +149,8 @@ public final class PackMods {
         Arrays.sort(names);
         for (Mod m : mods.values()) {
             boolean on = on(m.id());
+            boolean hasEnabled = false;
+            for (String n : names) if (matches(m, n) && !n.endsWith(".disabled")) { hasEnabled = true; break; }
             for (String n : names) {
                 if (!matches(m, n)) continue;
                 boolean disabled = n.endsWith(".disabled");
@@ -156,9 +158,9 @@ public final class PackMods {
                 if (!on && !disabled) {
                     if (new File(modsDir, n).renameTo(new File(modsDir, n + ".disabled"))) { disabledByUs.add(base); done.add("off: " + n); }
                     else done.add("couldn't switch off " + n + " (in use?)");
-                } else if (on && disabled && disabledByUs.contains(base)) {
+                } else if (on && disabled && (disabledByUs.contains(base) || (!hasEnabled && "optional".equals(m.group())))) {
                     if (new File(modsDir, base).exists()) { disabledByUs.remove(base); continue; } // there's a working copy already
-                    if (new File(modsDir, n).renameTo(new File(modsDir, base))) { disabledByUs.remove(base); done.add("on: " + base); }
+                    if (new File(modsDir, n).renameTo(new File(modsDir, base))) { disabledByUs.remove(base); hasEnabled = true; done.add("on: " + base); }
                     else done.add("couldn't switch on " + base);
                 }
             }

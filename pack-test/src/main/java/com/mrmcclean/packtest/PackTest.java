@@ -245,6 +245,7 @@ public final class PackTest {
         if (part("handlers")) { add(mc -> section("Entities a server sends: their client handlers")); add(SpawnHandlers::run); }
         if (named("ptprobe")) { add(mc -> section("Beta PT capture probe")); add(PtProbe::run); }
         if (part("packmods")) { add(mc -> section("Pack Mods (switching the pack's mods, presets)")); add(PackModsTest::run); }
+        if (part("foundations")) { add(mc -> section("Shared foundations: goals kinds, presets, and bot roster")); add(FoundationsTest::run); }
         if (part("merge")) { add(mc -> section("Mods picked for the merged Beta modpack")); add(Pack1::merge); }
         if (part("pack1")) { add(mc -> section("Pack 1 candidates: Battle Towers, Mineshafts, Better Nether")); add(Pack1::run); }
         if (part("worldgenmods")) { add(mc -> section("World amounts reach every mod's world generation")); add(Round3::worldGenMods); }

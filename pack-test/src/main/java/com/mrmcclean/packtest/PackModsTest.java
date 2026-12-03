@@ -39,17 +39,23 @@ final class PackModsTest {
         check(none.isEmpty(), "every listed mod has its file in mods" + (none.isEmpty() ? "" : " (none for: " + none + ")"));
 
         p.choose("All Mods");
-        check(p.offIds().isEmpty(), "All Mods: everything on");
+        check(p.offIds().equals(Set.of("hardcore")), "All Mods: everything on except optional Hardcore Mode (off: " + p.offIds() + ")");
         p.choose("Adventure");
         Set<String> adv = p.offIds();
-        check(adv.contains("ic2") && adv.contains("buildcraft") && adv.contains("ee") && !adv.contains("aether") && !adv.contains("twilightforest") && !adv.contains("ironchests"),
+        check(adv.contains("ic2") && adv.contains("buildcraft") && adv.contains("ee") && adv.contains("hardcore")
+                        && !adv.contains("aether") && !adv.contains("tropicraft") && !adv.contains("battletower") && !adv.contains("twilightforest") && !adv.contains("ironchests"),
                 "Adventure: machines off, dimensions and storage on (off: " + adv + ")");
         p.choose("Science");
         Set<String> sci = p.offIds();
-        check(sci.contains("aether") && sci.contains("aetherex") && sci.contains("tropicraft") && !sci.contains("ic2") && !sci.contains("buildcraft") && !sci.contains("mineshaft"),
-                "Science: dimensions off, machines on (off: " + sci + ")");
-        p.set("aetherex", true);
-        check(p.on("aetherex") && p.on("aether") && p.shownPreset().startsWith("Custom"), "switching Aether Expansion on in Science switches the Aether on too (" + p.shownPreset() + ")");
+        check(sci.contains("twilightforest") && sci.contains("mocreatures") && sci.contains("hardcore")
+                        && !sci.contains("aether") && !sci.contains("tropicraft") && !sci.contains("battletower") && !sci.contains("ic2") && !sci.contains("buildcraft") && !sci.contains("mineshaft"),
+                "Science: Aether/Tropicraft/Battle Towers + machines on, Twilight/Mo' Creatures off (off: " + sci + ")");
+        p.choose("All Mods");
+        p.set("aether", false);
+        check(!p.on("aetherex") && p.shownPreset().startsWith("Custom"), "switching Aether off also switches Aether Expansion off (" + p.shownPreset() + ")");
+        p.choose("All Mods");
+        p.set("hardcore", true);
+        check(p.on("hardcore") && p.shownPreset().startsWith("Custom"), "switching optional Hardcore Mode on works (" + p.shownPreset() + ")");
         p.choose("All Mods");
         p.set("buildcraft", false);
         check(!p.on("logisticspipes"), "switching BuildCraft off switches Logistics Pipes off (it needs it)");
@@ -59,7 +65,7 @@ final class PackModsTest {
         // renaming, in a scratch folder
         try {
             File dir = Files.createTempDirectory("packmods").toFile();
-            for (String n : new String[]{"IndustrialCraft²_v1.00_b173.zip", "aether-1.6.0.jar", "aether-1.5.0.jar.disabled", "Buildcraft-1.7.0.jar", "StationAPI-2.0.0-alpha.6.4.jar"})
+            for (String n : new String[]{"IndustrialCraft²_v1.00_b173.zip", "aether-1.6.0.jar", "aether-1.5.0.jar.disabled", "Buildcraft-1.7.0.jar", "hardcore-1.0.1-babric.jar.disabled", "StationAPI-2.0.0-alpha.6.4.jar"})
                 Files.writeString(new File(dir, n).toPath(), "x");
             File cfg = new File(dir, "packmods.properties");
             PackMods a = PackMods.load(cfg);
@@ -68,7 +74,8 @@ final class PackModsTest {
             a.save(cfg);
             note("Adventure applied: " + done);
             check(new File(dir, "IndustrialCraft²_v1.00_b173.zip.disabled").isFile() && new File(dir, "Buildcraft-1.7.0.jar.disabled").isFile()
-                    && new File(dir, "aether-1.6.0.jar").isFile() && new File(dir, "StationAPI-2.0.0-alpha.6.4.jar").isFile(), "Adventure renames IndustrialCraft and BuildCraft to .disabled, leaves the Aether and StationAPI");
+                    && new File(dir, "aether-1.6.0.jar").isFile() && new File(dir, "hardcore-1.0.1-babric.jar.disabled").isFile()
+                    && new File(dir, "StationAPI-2.0.0-alpha.6.4.jar").isFile(), "Adventure renames IndustrialCraft and BuildCraft to .disabled, leaves Aether, StationAPI, and optional Hardcore off");
             PackMods b = PackMods.load(cfg);
             check(b.preset.equals("Adventure") && b.disabledByUs.size() == 2, "the choice and the files it switched off are saved (" + b.disabledByUs + ")");
             b.choose("All Mods");
@@ -77,6 +84,12 @@ final class PackModsTest {
             check(new File(dir, "IndustrialCraft²_v1.00_b173.zip").isFile() && new File(dir, "Buildcraft-1.7.0.jar").isFile() && b.disabledByUs.isEmpty(),
                     "All Mods switches them back on");
             check(new File(dir, "aether-1.5.0.jar.disabled").isFile() && !new File(dir, "aether-1.5.0.jar").exists(), "a copy you switched off yourself stays off");
+            b.set("hardcore", true);
+            b.apply(dir);
+            check(new File(dir, "hardcore-1.0.1-babric.jar").isFile() && !new File(dir, "hardcore-1.0.1-babric.jar.disabled").exists(), "enabling optional Hardcore Mode activates hardcore jar");
+            b.set("hardcore", false);
+            b.apply(dir);
+            check(new File(dir, "hardcore-1.0.1-babric.jar.disabled").isFile(), "disabling Hardcore Mode puts it back to .disabled");
             for (File f : dir.listFiles()) f.delete();
             dir.delete();
         } catch (Exception e) { check(false, "renaming test: " + e); }

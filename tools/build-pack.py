@@ -93,6 +93,21 @@ def build_pack(pack_file: Path, out_dir: Path, repo_root: Path):
         if gpath.is_file():
             shutil.copy2(gpath, mc_cfg / "eebalance-goals.json")
 
+    # Enable any optional .disabled jars requested by this pack (e.g., hardcore-1.0.1-babric.jar)
+    for jar_name in spec.get("enable_optional_jars", []):
+        dis = client_dst / ".minecraft" / "mods" / (jar_name + ".disabled")
+        en = client_dst / ".minecraft" / "mods" / jar_name
+        if dis.is_file() and not en.exists():
+            dis.rename(en)
+
+    # Extra pack config files (e.g., Adventure Mo' Creatures rates)
+    for src_rel, dst_rel in spec.get("extra_files", {}).items():
+        sp = (repo_root / src_rel).resolve()
+        if sp.is_file():
+            dp = client_dst / ".minecraft" / dst_rel
+            dp.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(sp, dp)
+
     # Zip the MultiMC instance
     zip_path = pack_out / f"{slug}-client-multimc.zip"
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -106,6 +121,17 @@ def build_pack(pack_file: Path, out_dir: Path, repo_root: Path):
     server_src = repo_root / "server"
     server_dst = pack_out / "server"
     shutil.copytree(server_src, server_dst)
+    for jar_name in spec.get("enable_optional_jars", []):
+        dis = server_dst / "mods" / (jar_name + ".disabled")
+        en = server_dst / "mods" / jar_name
+        if dis.is_file() and not en.exists():
+            dis.rename(en)
+    for src_rel, dst_rel in spec.get("extra_files", {}).items():
+        sp = (repo_root / src_rel).resolve()
+        if sp.is_file():
+            dp = server_dst / dst_rel
+            dp.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(sp, dp)
     srv_cfg = server_dst / "config"
     srv_cfg.mkdir(parents=True, exist_ok=True)
 
