@@ -16,6 +16,7 @@ public abstract class ServerTickMixin {
     private void eebalance$tick(CallbackInfo ci) {
         Watchdog.tick((MinecraftServer) (Object) this);
         com.mrmcclean.eebalance.server.ServerFeatures.tick((MinecraftServer) (Object) this);
+        com.mrmcclean.eebalance.server.GenBench.tick((MinecraftServer) (Object) this); // a genbench file: time new land
     }
 
     @Inject(method = "tick", at = @At("TAIL"))

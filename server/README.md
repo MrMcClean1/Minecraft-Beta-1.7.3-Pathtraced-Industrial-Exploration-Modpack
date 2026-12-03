@@ -29,9 +29,13 @@ the geyser's update keep their real work, just without the particles), and It's 
 patches client-only code, is left out. With them the server has the same blocks and items as a client with every
 mod, so clients join with everything on (tested 2026-12-02 with a local server).
 
-Known issue (2026-12-02): when a player reaches new land, generating it can hold the server's tick for several seconds
-(lighting: "More than 1000000 updates, aborting lighting updates"), long enough to drop the player on a Pi. Being
-looked into.
+New land (2026-12-02): It's Not Copper Tools' trees made Beta's lighting queue overflow (over 1,000,000 updates,
+thrown away) every time land generated: their leaves set their distance from a log block by block, and Beta queued
+relighting for each. EE Balance now skips relighting for those changes, which can't change light: generating 121
+chunks went from a peak of 991,000 queued updates to 189,000 (pre-merge 157,000). Known issue: the multiplayer test
+still loses the connection after /pt go brings the player back to spawn while the server works through new land
+(the spawn ground never arrives). Being looked into. A file named genbench next to the server times new land
+(EE Balance server.GenBench, result in genbench-result.txt).
 
 ## Held light and the /pt commands
 
