@@ -29,6 +29,8 @@ public final class Extras {
 
     static final String DEFAULT_ITEMS = "270:1,271:1,269:1,17:12,50:16,297:8"; // wooden pickaxe, axe, shovel, logs, torches, bread
     public static boolean bonusChest = true, deathChest = true;
+    /** Percentage of carried stacks kept in the death chest (100 = keep all; <100 for hardcore partial loss). */
+    public static int deathChestKeepPercent = 100;
     public static String bonusItems = DEFAULT_ITEMS;
     private static boolean server;
 
@@ -42,28 +44,34 @@ public final class Extras {
             EEBalance.LOG.warn("Extras: couldn't read {}: {}", f, e.toString());
         }
         String bk = server ? "bonus-chest" : "bonusChest", dk = server ? "death-chest" : "deathChest", ik = server ? "bonus-chest-items" : "bonusChestItems";
+        String kk = server ? "death-chest-keep-percent" : "deathChestKeepPercent";
         bonusChest = bool(p.getProperty(bk), !server);
         deathChest = bool(p.getProperty(dk), true);
+        deathChestKeepPercent = clampPercent(p.getProperty(kk), 100);
         bonusItems = p.getProperty(ik, DEFAULT_ITEMS).trim();
         if (server && Files.exists(f) && (p.getProperty(bk) == null || p.getProperty(dk) == null)) {
             try {
                 Files.writeString(f, "\n# Extras (EE Balance): a chest of starting items at a new world's spawn, and your items kept in a chest where you die\n"
                         + (p.getProperty(bk) == null ? bk + "=false\n" + ik + "=" + DEFAULT_ITEMS + "\n" : "")
-                        + (p.getProperty(dk) == null ? dk + "=true\n" : ""), java.nio.file.StandardOpenOption.APPEND);
+                        + (p.getProperty(dk) == null ? dk + "=true\n" + kk + "=100\n" : ""), java.nio.file.StandardOpenOption.APPEND);
             } catch (Exception ignored) {}
         }
-        EEBalance.LOG.info("Extras: bonus chest {}, death chest {}", bonusChest ? "on" : "off", deathChest ? "on" : "off");
+        EEBalance.LOG.info("Extras: bonus chest {}, death chest {} (keep {}%)", bonusChest ? "on" : "off", deathChest ? "on" : "off", deathChestKeepPercent);
     }
 
     /** The lines for config/eebalance.properties (single player). */
     static String configLines() {
         return "# a chest of starting items beside the spawn point of a new world (true or false), and what's in it: id:count,id:count\\n".replace("\\n", "\n")
                 + "bonusChest=" + bonusChest + "\nbonusChestItems=" + bonusItems + "\n"
-                + "# your items go in a chest where you die, instead of scattering (true or false)\n"
-                + "deathChest=" + deathChest + "\n";
+                + "# your items go in a chest where you die, instead of scattering (true or false); deathChestKeepPercent=100 keeps all (lower for hardcore)\n"
+                + "deathChest=" + deathChest + "\ndeathChestKeepPercent=" + deathChestKeepPercent + "\n";
     }
 
     private static boolean bool(String v, boolean def) { return v == null ? def : v.trim().equalsIgnoreCase("true"); }
+    private static int clampPercent(String v, int def) {
+        if (v == null) return def;
+        try { return Math.max(0, Math.min(100, Integer.parseInt(v.trim()))); } catch (NumberFormatException e) { return def; }
+    }
 
     // ------------------------------------------------------------------ bonus chest
 
@@ -189,6 +197,13 @@ public final class Extras {
         for (ItemStack s : p.inventory.armor) if (s != null) all.add(s);
         if (all.isEmpty()) return false;
         World w = p.world;
+        int originalCount = all.size();
+        if (deathChestKeepPercent <= 0) return false;
+        if (deathChestKeepPercent < 100) {
+            int keep = Math.max(1, (int) Math.round(originalCount * (deathChestKeepPercent / 100.0)));
+            java.util.Collections.shuffle(all, w.random);
+            all = new ArrayList<>(all.subList(0, Math.min(keep, originalCount)));
+        }
         int x = (int) Math.floor(p.x), z = (int) Math.floor(p.z);
         int y0 = Math.max(2, Math.min(120, (int) Math.floor(p.boundingBox.minY + 0.01))); // feet (a player's y is its eyes)
         int[][] around = {
@@ -234,9 +249,12 @@ public final class Extras {
                     }
                     java.util.Arrays.fill(p.inventory.main, null);
                     java.util.Arrays.fill(p.inventory.armor, null);
-                    EEBalance.LOG.info("Death chest for {} at {} {} {} ({} stacks)", p.name, cx, cy, cz, all.size());
+                    EEBalance.LOG.info("Death chest for {} at {} {} {} ({} of {} stacks)", p.name, cx, cy, cz, all.size(), originalCount);
                     try {
-                        p.sendMessage("§eDeath chest at " + cx + ", " + cy + ", " + cz + " (" + all.size() + " stacks)");
+                        String summary = all.size() == originalCount
+                                ? all.size() + " stacks"
+                                : "kept " + all.size() + " of " + originalCount + " stacks";
+                        p.sendMessage("§eDeath chest at " + cx + ", " + cy + ", " + cz + " (" + summary + ")");
                     } catch (Throwable ignored) {}
                     return true;
                 }

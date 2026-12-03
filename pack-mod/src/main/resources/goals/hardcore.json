@@ -1,0 +1,14 @@
+[
+  { "id": "table", "title": "First shelter: a crafting table", "kind": "item", "targets": ["tile.workbench"], "reward": "tile.torch:4", "stage": "Early" },
+  { "id": "furnace", "title": "Heat and food: a furnace", "kind": "item", "targets": ["tile.furnace"], "reward": "item.coal:4", "stage": "Early" },
+  { "id": "bread", "title": "Real food: bake bread", "kind": "item", "targets": ["item.bread"], "reward": "item.wheat:4", "stage": "Early" },
+  { "id": "iron", "title": "Smelt iron", "kind": "item", "targets": ["item.ingotIron"], "reward": "tile.torch:8", "stage": "Early" },
+  { "id": "ironarmor", "title": "Iron armour (any piece)", "kind": "item", "targets": ["item.helmetIron", "item.chestplateIron", "item.leggingsIron", "item.bootsIron"], "reward": "item.bread:4", "stage": "Mid" },
+  { "id": "hunt_night", "title": "Survive the night: slay 10 monsters", "kind": "kill", "targets": ["ZombieEntity", "SkeletonEntity", "CreeperEntity", "SpiderEntity"], "count": 10, "reward": "item.ingotIron:4", "stage": "Mid" },
+  { "id": "deep", "title": "Deep mine: reach Y <= 16", "kind": "height", "targets": ["<=16"], "reward": "tile.torch:16", "stage": "Mid" },
+  { "id": "diamond", "title": "Find diamonds", "kind": "item", "targets": ["item.emerald"], "reward": "item.ingotIron:8", "stage": "Mid" },
+  { "id": "nether", "title": "Enter the Nether", "kind": "dimension", "targets": ["-1", "nether"], "reward": "item.appleGold:1", "stage": "Late" },
+  { "id": "diamondarmor", "title": "Diamond armour (any piece)", "kind": "item", "targets": ["item.helmetDiamond", "item.chestplateDiamond", "item.leggingsDiamond", "item.bootsDiamond"], "reward": "item.appleGold:2", "stage": "Late" },
+  { "id": "aether_dim", "title": "Reach the Aether", "kind": "dimension", "targets": ["2", "aether"], "reward": "item.appleGold:2", "stage": "Late" },
+  { "id": "slider_kill", "title": "Conquer the Slider in Hardcore", "kind": "kill", "targets": ["EntitySlider", "Slider"], "reward": "tile.blockDiamond:2", "stage": "Late" }
+]

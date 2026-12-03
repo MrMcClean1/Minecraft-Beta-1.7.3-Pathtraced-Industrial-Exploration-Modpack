@@ -1,0 +1,38 @@
+{
+  "slug": "betapt-hardcore",
+  "name": "BetaPT-Hardcore",
+  "packmods": {
+    "preset": "Adventure",
+    "on": [],
+    "off": ["twilightforest", "tropicraft"]
+  },
+  "goals_file": "pack-mod/src/main/resources/goals/hardcore.json",
+  "eebalance_client": {
+    "difficulty": "off",
+    "bonusChest": "false",
+    "deathChest": "true",
+    "deathChestKeepPercent": "50",
+    "goals": "true",
+    "goalsPreset": "hardcore",
+    "worldgenMobs": "1.5"
+  },
+  "server_properties": {
+    "bonus-chest": "false",
+    "death-chest": "true",
+    "death-chest-keep-percent": "50",
+    "goals": "true",
+    "goals-preset": "hardcore",
+    "spawn-monsters": "true",
+    "worldgen-mobs": "1.5"
+  },
+  "bots": {
+    "enabled": "true",
+    "autoSpawn": "1",
+    "maxBotsPerPlayer": "1"
+  },
+  "tracer": {
+    "look.realism": "0.75",
+    "nights.dark": "true",
+    "fx.godRays": "true"
+  }
+}

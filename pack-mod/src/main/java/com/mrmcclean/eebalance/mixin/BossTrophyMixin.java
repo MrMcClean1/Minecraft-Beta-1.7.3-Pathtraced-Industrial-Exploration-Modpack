@@ -13,6 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class BossTrophyMixin {
     @Inject(method = "onKilledBy", at = @At("HEAD"))
     private void eebalance$trophy(Entity adversary, CallbackInfo ci) {
-        EndGame.bossDied((LivingEntity) (Object) this);
+        LivingEntity self = (LivingEntity) (Object) this;
+        EndGame.bossDied(self);
+        com.mrmcclean.eebalance.endgame.Goals.onKill(adversary, self);
     }
 }

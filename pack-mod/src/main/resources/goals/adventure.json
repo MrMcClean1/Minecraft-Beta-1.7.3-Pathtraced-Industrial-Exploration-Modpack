@@ -1,0 +1,24 @@
+[
+  { "id": "table", "title": "First shelter: a crafting table", "kind": "item", "targets": ["tile.workbench"], "reward": "tile.torch:8", "stage": "Early" },
+  { "id": "iron", "title": "Smelt iron: an iron ingot", "kind": "item", "targets": ["item.ingotIron"], "reward": "item.coal:8", "stage": "Early" },
+  { "id": "irongear", "title": "Adventure kit: an iron sword or bow", "kind": "item", "targets": ["item.swordIron", "item.bow"], "reward": "item.bread:4", "stage": "Early" },
+  { "id": "deep", "title": "Into the deep: reach Y <= 16", "kind": "height", "targets": ["<=16"], "reward": "tile.torch:16", "stage": "Early" },
+  { "id": "diamond", "title": "Find diamonds", "kind": "item", "targets": ["item.emerald"], "reward": "item.ingotIron:8", "stage": "Early" },
+  { "id": "golem", "title": "Conquer a Battle Tower: defeat a Golem", "kind": "kill", "targets": ["BattleTowerGolem", "EntityGolem", "Golem"], "reward": "item.appleGold:1", "stage": "Early" },
+  { "id": "nether", "title": "Enter the Nether", "kind": "dimension", "targets": ["-1", "nether"], "reward": "item.appleGold:1", "stage": "Early" },
+
+  { "id": "aether_dim", "title": "Ascend to the Aether", "kind": "dimension", "targets": ["2", "aether"], "reward": "item.appleGold:1", "stage": "Mid" },
+  { "id": "ambrosium", "title": "Aether light: Ambrosium Shard", "kind": "item", "targets": ["item.aether.ambrosium"], "reward": "item.appleGold:1", "stage": "Mid" },
+  { "id": "zanite", "title": "Aether tools: Zanite Gemstone", "kind": "item", "targets": ["item.aether.zanite"], "reward": "item.appleGold:2", "stage": "Mid" },
+  { "id": "gravitite", "title": "Sky metal: Enchanted Gravitite", "kind": "item", "targets": ["tile.aether.enchanted_gravitite", "item.aether.pick_gravitite", "item.aether.sword_gravitite"], "reward": "item.emerald:2", "stage": "Mid" },
+  { "id": "slider_kill", "title": "Bronze Dungeon: defeat the Slider", "kind": "kill", "targets": ["EntitySlider", "Slider"], "reward": "item.emerald:3", "stage": "Mid" },
+  { "id": "tropicraft_dim", "title": "Sail to the Tropics (Tropicraft)", "kind": "dimension", "targets": ["tropicraft", "-127"], "reward": "item.appleGold:2", "stage": "Mid" },
+  { "id": "twilight_dim", "title": "Step into the Twilight Forest", "kind": "dimension", "targets": ["7", "twilight"], "reward": "item.appleGold:2", "stage": "Mid" },
+  { "id": "party_base", "title": "Build a party outpost (2 bot buildings)", "kind": "town", "targets": ["town"], "count": 2, "reward": "tile.torch:32", "stage": "Mid" },
+
+  { "id": "valkyrie_kill", "title": "Silver Dungeon: defeat the Valkyrie Queen", "kind": "kill", "targets": ["EntityValkyrie", "ValkyrieQueen"], "reward": "item.emerald:6", "stage": "Late" },
+  { "id": "sun_kill", "title": "Gold Dungeon: defeat the Sun Spirit", "kind": "kill", "targets": ["EntityFireMonster", "SunSpirit"], "reward": "tile.blockDiamond:2", "stage": "Late" },
+  { "id": "bronze", "title": "Claim the Bronze Boss Trophy", "kind": "item", "targets": ["item.eebalance.bronze_trophy"], "reward": "item.emerald:3", "stage": "Late" },
+  { "id": "silver", "title": "Claim the Silver Boss Trophy", "kind": "item", "targets": ["item.eebalance.silver_trophy"], "reward": "item.emerald:6", "stage": "Late" },
+  { "id": "gold", "title": "Claim the Gold Boss Trophy", "kind": "item", "targets": ["item.eebalance.gold_trophy"], "reward": "tile.blockDiamond:3", "stage": "Late" }
+]
