@@ -3,23 +3,24 @@
   "name": "BetaPT-Hardcore",
   "packmods": {
     "preset": "Adventure",
-    "on": [],
-    "off": ["twilightforest", "tropicraft"]
+    "on": ["hardcore"],
+    "off": ["twilightforest"]
   },
+  "enable_optional_jars": ["hardcore-1.0.1-babric.jar"],
   "goals_file": "pack-mod/src/main/resources/goals/hardcore.json",
   "eebalance_client": {
     "difficulty": "off",
     "bonusChest": "false",
-    "deathChest": "true",
-    "deathChestKeepPercent": "50",
+    "deathChest": "false",
+    "deathChestKeepPercent": "0",
     "goals": "true",
     "goalsPreset": "hardcore",
     "worldgenMobs": "1.5"
   },
   "server_properties": {
     "bonus-chest": "false",
-    "death-chest": "true",
-    "death-chest-keep-percent": "50",
+    "death-chest": "false",
+    "death-chest-keep-percent": "0",
     "goals": "true",
     "goals-preset": "hardcore",
     "spawn-monsters": "true",
@@ -33,6 +34,12 @@
   "tracer": {
     "look.realism": "0.75",
     "nights.dark": "true",
-    "fx.godRays": "true"
+    "fx.godRays": "true",
+    "dim.2.name": "The Aether",
+    "dim.2.look.realism": "0.55",
+    "dim.2.brightness": "1.0",
+    "dim.-1.name": "The Nether",
+    "dim.-1.look.realism": "0.75",
+    "dim.-1.brightness": "0.9"
   }
 }

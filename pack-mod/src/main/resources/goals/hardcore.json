@@ -4,7 +4,7 @@
   { "id": "bread", "title": "Real food: bake bread", "kind": "item", "targets": ["item.bread"], "reward": "item.wheat:4", "stage": "Early" },
   { "id": "iron", "title": "Smelt iron", "kind": "item", "targets": ["item.ingotIron"], "reward": "tile.torch:8", "stage": "Early" },
   { "id": "ironarmor", "title": "Iron armour (any piece)", "kind": "item", "targets": ["item.helmetIron", "item.chestplateIron", "item.leggingsIron", "item.bootsIron"], "reward": "item.bread:4", "stage": "Mid" },
-  { "id": "hunt_night", "title": "Survive the night: slay 10 monsters", "kind": "kill", "targets": ["ZombieEntity", "SkeletonEntity", "CreeperEntity", "SpiderEntity"], "count": 10, "reward": "item.ingotIron:4", "stage": "Mid" },
+  { "id": "hunt_night", "title": "Survive the night: slay 10 monsters", "kind": "kill", "targets": ["Zombie", "Skeleton", "Creeper", "Spider"], "count": 10, "reward": "item.ingotIron:4", "stage": "Mid" },
   { "id": "deep", "title": "Deep mine: reach Y <= 16", "kind": "height", "targets": ["<=16"], "reward": "tile.torch:16", "stage": "Mid" },
   { "id": "diamond", "title": "Find diamonds", "kind": "item", "targets": ["item.emerald"], "reward": "item.ingotIron:8", "stage": "Mid" },
   { "id": "nether", "title": "Enter the Nether", "kind": "dimension", "targets": ["-1", "nether"], "reward": "item.appleGold:1", "stage": "Late" },

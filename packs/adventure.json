@@ -7,6 +7,9 @@
     "off": []
   },
   "goals_file": "pack-mod/src/main/resources/goals/adventure.json",
+  "extra_files": {
+    "packs/mocreatures-adventure.yml": "config/mocreatures/MocreaturesCFG.yml"
+  },
   "eebalance_client": {
     "difficulty": "off",
     "deathChest": "true",
@@ -31,6 +34,19 @@
   "tracer": {
     "look.realism": "0.35",
     "fx.godRays": "true",
-    "nights.dark": "false"
+    "nights.dark": "false",
+    "dim.2.name": "The Aether",
+    "dim.2.look.realism": "0.25",
+    "dim.2.brightness": "1.1",
+    "dim.2.fx.godRays": "true",
+    "dim.2.cloudShadows": "0.35",
+    "dim.7.name": "Twilight Forest",
+    "dim.7.look.realism": "0.55",
+    "dim.7.brightness": "0.9",
+    "dim.7.fx.rainHaze": "true",
+    "dim.7.fx.godRays": "true",
+    "dim.-1.name": "The Nether",
+    "dim.-1.look.realism": "0.5",
+    "dim.-1.brightness": "1.0"
   }
 }
