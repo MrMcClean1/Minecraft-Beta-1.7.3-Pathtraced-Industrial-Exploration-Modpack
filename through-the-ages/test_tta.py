@@ -13,12 +13,14 @@ import tempfile
 
 from chapters import (
     CHAPTERS,
+    list_optional_mods,
     load_chapter_states,
     load_roster,
     render_html,
     set_chapter_done,
     set_freeplay,
     sync_multimc_group,
+    toggle_optional_mod,
     write_properties,
 )
 
@@ -89,7 +91,17 @@ def main():
         page = render_html(tta)
         assert "Through the Ages" in page and "Tess" in page and "The Space Age" in page
 
-    print("PASS test_tta.py: all 6 Through the Ages end-to-end checks passed")
+        # 7. Optional mods toggle round-trip across eras
+        tk_mods = mmc / "instances" / "TekkitSMP-J25" / ".minecraft" / "mods"
+        tk_mods.mkdir(parents=True, exist_ok=True)
+        (tk_mods / "Clumps-3.1.2.jar").write_bytes(b"jar")
+        ok1, msg1 = toggle_optional_mod("tekkit", "clumps", mmc)
+        assert ok1 and (tk_mods / "Clumps-3.1.2.jar.disabled").is_file(), f"toggle off failed: {msg1}"
+        ok2, msg2 = toggle_optional_mod("tekkit", "clumps", mmc)
+        assert ok2 and (tk_mods / "Clumps-3.1.2.jar").is_file(), f"toggle on failed: {msg2}"
+        assert any(x["id"] == "clumps" and x["enabled"] for x in list_optional_mods("tekkit", mmc))
+
+    print("PASS test_tta.py: all 7 Through the Ages end-to-end checks passed")
 
 
 if __name__ == "__main__":

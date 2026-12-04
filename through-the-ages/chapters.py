@@ -12,6 +12,7 @@ from pathlib import Path
 import html
 import json
 import os
+import struct
 import subprocess
 from typing import Dict, List, Optional, Tuple
 
@@ -256,6 +257,137 @@ def launch_chapter(key: str, multimc_dir: Optional[Path] = None) -> Tuple[bool, 
         return False, f"Instance '{ch.instance}' not found in {root / 'instances'}"
     subprocess.Popen([str(exe), "-l", ch.instance])
     return True, f"Launching Chapter {ch.number} ({ch.title} / {ch.era}) in MultiMC..."
+
+
+# ------------------------------------------------------------------ optional mods toggle manager
+
+OPTIONAL_MODS: Dict[str, List[Dict[str, str]]] = {
+    "alpha": [
+        {"id": "alternate_current", "name": "Alternate Current (Redstone)", "prefix": "alternate-current-", "note": "Faster non-locational redstone dust"},
+        {"id": "win_priority", "name": "Windows Priority Boost", "prefix": "WindowsPriorityBoost-", "note": "Registers Minecraft as a Windows game for steadier frame pacing"},
+        {"id": "legacyfix", "name": "LegacyFix (Legacy Patches)", "prefix": "legacyfix-", "note": "Legacy JVM/audio technical fixes"},
+    ],
+    "beta": [
+        {"id": "book_and_quill", "name": "Book and Quill", "prefix": "BookAndQuill-", "note": "Craftable written books and journals"},
+        {"id": "modern_sounds", "name": "Modern Sounds for Beta", "prefix": "Modern Sounds for Beta-", "note": "Adds missing modern sound effects"},
+        {"id": "mining_parity", "name": "Mining Delay Parity", "prefix": "mp_mining_parity-", "note": "Responsive click-mining on multiplayer servers"},
+        {"id": "screenshot_meta", "name": "Screenshot Metadata", "prefix": "screenshotmetadata-", "note": "Embeds seed/coords/world into PNG metadata"},
+        {"id": "betalan", "name": "BetaLAN (Open to LAN)", "prefix": "BetaLAN-", "note": "Open singleplayer worlds to LAN"},
+        {"id": "win_priority", "name": "Windows Priority Boost", "prefix": "WindowsPriorityBoost-", "note": "Windows Game Mode scheduling"},
+        {"id": "release_tweaks", "name": "Release Tweaks (Top Slabs)", "prefix": "release-tweaks-", "note": "Upside-down stairs and top slabs"},
+        {"id": "hardcore", "name": "Hardcore Mode (1 life)", "prefix": "hardcore-", "note": "True 1-life hardcore worlds"},
+    ],
+    "tekkit": [
+        {"id": "clumps", "name": "Clumps (XP Orb Merging)", "prefix": "Clumps-", "note": "Merges nearby XP orbs to reduce farm lag"},
+        {"id": "packet_fixer", "name": "Packet Fixer", "prefix": "PacketFixer-", "note": "Prevents large-NBT packet disconnects"},
+        {"id": "patchouli", "name": "Patchouli (Chapter 5 Handbook)", "prefix": "Patchouli-", "note": "In-game Through the Ages Chapter 5 guidebook"},
+        {"id": "cherished_worlds", "name": "Cherished Worlds", "prefix": "cherishedworlds-", "note": "Pin favorite worlds to the top of singleplayer"},
+        {"id": "ambientsounds", "name": "AmbientSounds 3", "prefix": "AmbientSounds_", "note": "Dynamic biome and weather soundscapes (paired with CreativeCore)"},
+    ],
+}
+
+
+def list_optional_mods(era: str, multimc_dir: Optional[Path] = None) -> List[Dict]:
+    ch = next((c for c in CHAPTERS if c.key == era), None)
+    if ch is None or era not in OPTIONAL_MODS:
+        return []
+    root = multimc_dir or default_multimc_dir()
+    mods_dir = root / "instances" / ch.instance / ".minecraft" / "mods"
+    files = list(mods_dir.iterdir()) if mods_dir.is_dir() else []
+    out: List[Dict] = []
+    for spec in OPTIONAL_MODS[era]:
+        pref = spec["prefix"]
+        found = None
+        for f in files:
+            if f.is_file() and f.name.startswith(pref) and (f.name.endswith(".jar") or f.name.endswith(".jar.disabled")):
+                found = f
+                break
+        out.append({
+            **spec,
+            "era": era,
+            "instance": ch.instance,
+            "present": found is not None,
+            "enabled": found is not None and found.name.endswith(".jar"),
+            "file": found,
+        })
+    return out
+
+
+def toggle_optional_mod(era: str, mod_id: str, multimc_dir: Optional[Path] = None) -> Tuple[bool, str]:
+    items = list_optional_mods(era, multimc_dir)
+    item = next((x for x in items if x["id"] == mod_id), None)
+    if item is None:
+        return False, f"Unknown optional mod '{mod_id}' for era '{era}'."
+    f: Optional[Path] = item["file"]
+    if f is None:
+        return False, f"{item['name']} is not installed in {item['instance']}."
+    if f.name.endswith(".jar.disabled"):
+        target = f.with_name(f.name[:-len(".disabled")])
+        f.rename(target)
+        return True, f"Enabled {item['name']} ({target.name})"
+    target = f.with_name(f.name + ".disabled")
+    f.rename(target)
+    return True, f"Disabled {item['name']} ({target.name})"
+
+
+# ------------------------------------------------------------------ museum gallery & PNG metadata reader
+
+def read_png_text_chunks(png_path: Path) -> Dict[str, str]:
+    """Reads standard PNG tEXt metadata chunks (e.g. ScreenshotMetadata) with zero external deps."""
+    meta: Dict[str, str] = {}
+    try:
+        with png_path.open("rb") as fp:
+            if fp.read(8) != b"\x89PNG\r\n\x1a\n":
+                return meta
+            while True:
+                hdr = fp.read(8)
+                if len(hdr) < 8:
+                    break
+                length, ctype = struct.unpack(">I4s", hdr)
+                data = fp.read(length)
+                fp.read(4)  # CRC
+                if ctype == b"tEXt" and b"\x00" in data:
+                    k, v = data.split(b"\x00", 1)
+                    meta[k.decode("latin-1", "ignore")] = v.decode("latin-1", "ignore")
+                elif ctype == b"IEND":
+                    break
+    except OSError:
+        pass
+    return meta
+
+
+def discover_museum_shots(multimc_dir: Optional[Path] = None, workspace_root: Optional[Path] = None, limit: int = 24) -> List[Dict[str, str]]:
+    """Finds vanilla vs path-traced Museum captures and recent era screenshots."""
+    root = multimc_dir or default_multimc_dir()
+    ws = workspace_root or Path(__file__).resolve().parent.parent.parent
+    candidates: List[Tuple[str, Path]] = [
+        ("Museum", ws / "tekkitsmp-pt" / "tools" / "museum"),
+    ]
+    for ch in CHAPTERS:
+        inst_mc = root / "instances" / ch.instance / ".minecraft"
+        candidates.append((ch.era, inst_mc / "classicpt-test"))
+        candidates.append((ch.era, inst_mc / "screenshots"))
+    shots: List[Dict[str, str]] = []
+    seen = set()
+    for era_label, folder in candidates:
+        if not folder.is_dir():
+            continue
+        pngs = sorted(folder.glob("*.png"), key=lambda p: p.stat().st_mtime, reverse=True)
+        for p in pngs[:6]:
+            key = str(p.resolve())
+            if key in seen:
+                continue
+            seen.add(key)
+            meta = read_png_text_chunks(p)
+            shots.append({
+                "era": era_label,
+                "name": p.name,
+                "path": str(p),
+                "meta": ", ".join(f"{k}={v}" for k, v in list(meta.items())[:4]) if meta else "",
+            })
+            if len(shots) >= limit:
+                return shots
+    return shots
 
 
 def render_html(tta_dir: Optional[Path] = None, packs_dir: Optional[Path] = None) -> str:
