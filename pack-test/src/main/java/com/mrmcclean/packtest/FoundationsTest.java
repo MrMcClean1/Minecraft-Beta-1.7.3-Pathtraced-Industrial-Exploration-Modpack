@@ -1,5 +1,6 @@
 package com.mrmcclean.packtest;
 
+import com.mrmcclean.eebalance.Extras;
 import com.mrmcclean.eebalance.bots.BotConfig;
 import com.mrmcclean.eebalance.bots.BotEntity;
 import com.mrmcclean.eebalance.bots.BotRoster;
@@ -7,6 +8,7 @@ import com.mrmcclean.eebalance.bots.Bots;
 import com.mrmcclean.eebalance.endgame.EndGame;
 import com.mrmcclean.eebalance.endgame.Goals;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.block.entity.ChestBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.item.ItemStack;
@@ -120,6 +122,56 @@ final class FoundationsTest {
             check(false, "BotRoster round-trip threw: " + e);
         } finally {
             BotConfig.rosterFile = prevRoster;
+        }
+
+        // 4. Death chest rules: softcore 100% vs Hardcore disabled
+        boolean prevDc = Extras.deathChest;
+        int prevPct = Extras.deathChestKeepPercent;
+        ItemStack[] savedMain = mc.player.inventory.main.clone();
+        ItemStack[] savedArmor = mc.player.inventory.armor.clone();
+        try {
+            java.util.Arrays.fill(mc.player.inventory.main, null);
+            java.util.Arrays.fill(mc.player.inventory.armor, null);
+            mc.player.inventory.main[0] = new ItemStack(278, 1, 0);
+            mc.player.inventory.main[1] = new ItemStack(264, 4, 0);
+            mc.player.inventory.main[2] = new ItemStack(50, 16, 0);
+            mc.player.inventory.main[3] = new ItemStack(297, 8, 0);
+
+            // Hardcore rule: deathChest=false leaves items un-chested
+            Extras.deathChest = false;
+            Extras.deathChestKeepPercent = 0;
+            boolean hcPlaced = Extras.deathChest(mc.player);
+            check(!hcPlaced && mc.player.inventory.main[0] != null,
+                    "Hardcore death rule (deathChest=false) does not create a death chest");
+
+            // Softcore rule: deathChest=true, 100% keeps every stack in a placed chest
+            Extras.deathChest = true;
+            Extras.deathChestKeepPercent = 100;
+            int px = (int) Math.floor(mc.player.x), py = (int) Math.floor(mc.player.boundingBox.minY + 0.01), pz = (int) Math.floor(mc.player.z);
+            boolean scPlaced = Extras.deathChest(mc.player);
+            int foundStacks = 0;
+            int chestX = 0, chestY = 0, chestZ = 0;
+            for (int dx = -2; dx <= 2; dx++) for (int dy = 0; dy <= 3; dy++) for (int dz = -2; dz <= 2; dz++) {
+                if (mc.world.getBlockId(px + dx, py + dy, pz + dz) == 54
+                        && mc.world.getBlockEntity(px + dx, py + dy, pz + dz) instanceof ChestBlockEntity c) {
+                    int cnt = 0;
+                    for (int i = 0; i < c.size(); i++) if (c.getStack(i) != null) cnt++;
+                    if (cnt == 4) { foundStacks = cnt; chestX = px + dx; chestY = py + dy; chestZ = pz + dz; }
+                }
+            }
+            check(scPlaced && foundStacks == 4, "Softcore death chest keeps 100% of items (4/4 stacks)");
+            if (foundStacks == 4) {
+                if (mc.world.getBlockEntity(chestX, chestY, chestZ) instanceof ChestBlockEntity c)
+                    for (int i = 0; i < c.size(); i++) c.setStack(i, null);
+                mc.world.setBlock(chestX, chestY, chestZ, 0);
+            }
+        } catch (Exception e) {
+            check(false, "Death chest rule test threw: " + e);
+        } finally {
+            Extras.deathChest = prevDc;
+            Extras.deathChestKeepPercent = prevPct;
+            System.arraycopy(savedMain, 0, mc.player.inventory.main, 0, savedMain.length);
+            System.arraycopy(savedArmor, 0, mc.player.inventory.armor, 0, savedArmor.length);
         }
     }
 
