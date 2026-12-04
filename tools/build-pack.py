@@ -114,10 +114,119 @@ def _hash_file_cached(p: Path, cache: dict) -> tuple:
     return s1, s512, st.st_size
 
 
+VALID_PRESETS = ("All Mods", "Adventure", "Science")
+VALID_STAGES = ("Early", "Mid", "Late")
+VALID_GOAL_KINDS = ("item", "kill", "dimension", "height", "town")
+
+
+def _validate_safe_single_name(value, field: str) -> None:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"Pack spec '{field}' must be a non-empty string")
+    if value in (".", "..") or any(ch in value for ch in ("/", "\\", ":", "\x00")):
+        raise ValueError(f"Pack spec '{field}' contains unsafe path characters: {value!r}")
+
+
+def _validate_safe_rel_dest(dst_rel, label: str) -> None:
+    if not isinstance(dst_rel, str) or not dst_rel.strip():
+        raise ValueError(f"{label} destination must be a non-empty relative path")
+    if "\x00" in dst_rel or ":" in dst_rel or dst_rel.startswith(("/", "\\")):
+        raise ValueError(f"{label} destination is unsafe: {dst_rel!r}")
+    norm = dst_rel.replace("\\", "/")
+    parts = norm.split("/")
+    if any(p in ("", ".", "..") for p in parts):
+        raise ValueError(f"{label} destination contains traversal or empty segment: {dst_rel!r}")
+    virtual_root = Path("virtual_mc_root").resolve()
+    resolved = (virtual_root / norm).resolve()
+    if virtual_root not in resolved.parents:
+        raise ValueError(f"{label} destination escapes target directory: {dst_rel!r}")
+
+
+def _resolve_contained_source(repo_root: Path, rel_path, label: str) -> Path:
+    if not isinstance(rel_path, str) or not rel_path.strip() or "\x00" in rel_path:
+        raise ValueError(f"{label} must be a valid relative path string")
+    root_res = repo_root.resolve()
+    p = (root_res / rel_path).resolve()
+    if p != root_res and root_res not in p.parents:
+        raise ValueError(f"{label} escapes repository root: {rel_path!r}")
+    if not p.is_file():
+        raise ValueError(f"{label} does not exist: {rel_path!r}")
+    return p
+
+
+def validate_pack_spec(spec: dict, repo_root: Path) -> None:
+    if not isinstance(spec, dict):
+        raise ValueError("Pack spec must be a JSON object")
+    for req in ("slug", "name", "packmods"):
+        if req not in spec:
+            raise ValueError(f"Pack spec missing required key '{req}'")
+    _validate_safe_single_name(spec["slug"], "slug")
+    _validate_safe_single_name(spec["name"], "name")
+
+    packmods = spec["packmods"]
+    if not isinstance(packmods, dict):
+        raise ValueError("Pack spec 'packmods' must be a JSON object")
+    preset = packmods.get("preset")
+    if preset not in VALID_PRESETS:
+        raise ValueError(f"Invalid packmods preset {preset!r}; expected one of {VALID_PRESETS}")
+    for list_key in ("on", "off"):
+        val = packmods.get(list_key, [])
+        if not isinstance(val, list) or not all(isinstance(x, str) for x in val):
+            raise ValueError(f"packmods.{list_key} must be a list of strings")
+
+    opt_jars = spec.get("enable_optional_jars", [])
+    if not isinstance(opt_jars, list) or not all(isinstance(x, str) and x.strip() for x in opt_jars):
+        raise ValueError("enable_optional_jars must be a list of non-empty strings")
+
+    goals_src = spec.get("goals_file")
+    if goals_src is not None:
+        gpath = _resolve_contained_source(repo_root, goals_src, "goals_file")
+        try:
+            goals = json.loads(gpath.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ValueError(f"goals_file is not valid JSON: {exc}") from exc
+        if not isinstance(goals, list) or not goals:
+            raise ValueError("goals_file must be a non-empty JSON array")
+        seen_ids = set()
+        for g in goals:
+            if not isinstance(g, dict):
+                raise ValueError("Each goal entry must be an object")
+            gid = g.get("id")
+            if not isinstance(gid, str) or not gid.strip() or gid in seen_ids:
+                raise ValueError(f"Goal has missing or duplicate id: {gid!r}")
+            seen_ids.add(gid)
+            if g.get("stage") not in VALID_STAGES:
+                raise ValueError(f"Goal '{gid}' has invalid stage {g.get('stage')!r}")
+            if g.get("kind", "item") not in VALID_GOAL_KINDS:
+                raise ValueError(f"Goal '{gid}' has invalid kind {g.get('kind')!r}")
+            cnt = g.get("count", 1)
+            if isinstance(cnt, bool) or not isinstance(cnt, int) or cnt < 1:
+                raise ValueError(f"Goal '{gid}' has invalid count {cnt!r}")
+
+    extra_files = spec.get("extra_files", {})
+    if not isinstance(extra_files, dict):
+        raise ValueError("extra_files must be a JSON object mapping src_rel -> dst_rel")
+    for src_rel, dst_rel in extra_files.items():
+        _resolve_contained_source(repo_root, src_rel, f"extra_files source ({src_rel})")
+        _validate_safe_rel_dest(dst_rel, f"extra_files ({src_rel})")
+
+
+def verify_pack(pack_file: Path, repo_root: Path) -> int:
+    try:
+        spec = json.loads(pack_file.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Could not read pack spec {pack_file}: {exc}") from exc
+    validate_pack_spec(spec, repo_root)
+    client_src = repo_root / "client" / "instance"
+    if not client_src.is_dir():
+        raise ValueError(f"Missing client template directory: {client_src}")
+    plan, _ = _collect_client_plan(client_src, spec, repo_root)
+    return len(plan)
+
+
 def _collect_client_plan(client_src: Path, spec: dict, repo_root: Path):
     """Builds a virtual file plan {rel_posix: Path | bytes} for the client MultiMC instance without copying to disk."""
     name = spec["name"]
-    enable_set = set(spec.get("enable_optional_jars", []))
+    enable_set = set(spec.get("enable_optional_jars") or [])
     plan = {}
 
     for root, _, files in os.walk(client_src):
@@ -145,13 +254,13 @@ def _collect_client_plan(client_src: Path, spec: dict, repo_root: Path):
             existing = cur.decode("utf-8", errors="replace")
         plan[rel_path] = _merge_properties_text(existing, updates, header).encode("utf-8")
 
-    packmods = spec.get("packmods", {})
+    packmods = spec.get("packmods") or {}
     pm_props = None
     if packmods:
         pm_props = {
             "preset": packmods.get("preset", "All Mods"),
-            "on": ",".join(packmods.get("on", [])),
-            "off": ",".join(packmods.get("off", [])),
+            "on": ",".join(packmods.get("on") or []),
+            "off": ",".join(packmods.get("off") or []),
             "disabledFiles": "",
         }
         overlay_props(".minecraft/config/packmods.properties", pm_props, "# Generated by build-pack.py")
@@ -169,7 +278,7 @@ def _collect_client_plan(client_src: Path, spec: dict, repo_root: Path):
         if gpath.is_file():
             plan[".minecraft/config/eebalance-goals.json"] = gpath
 
-    for src_rel, dst_rel in spec.get("extra_files", {}).items():
+    for src_rel, dst_rel in (spec.get("extra_files") or {}).items():
         sp = (repo_root / src_rel).resolve()
         if sp.is_file():
             plan[".minecraft/" + dst_rel.replace("\\", "/")] = sp
@@ -237,6 +346,7 @@ def write_mrpack_from_plan(plan: dict, out_mrpack: Path, spec: dict, slim: bool 
 
 def build_pack(pack_file: Path, out_dir: Path, repo_root: Path, also_mrpack: bool = False, slim_mrpack: bool = False, skip_server: bool = False):
     spec = json.loads(pack_file.read_text(encoding="utf-8"))
+    validate_pack_spec(spec, repo_root)
     slug = spec["slug"]
     name = spec["name"]
     pack_out = out_dir / slug
@@ -309,8 +419,17 @@ def main():
     ap.add_argument("--out", type=Path, default=Path("dist"), help="Output directory")
     ap.add_argument("--mrpack", action="store_true", help="Also export an offline Prism/Modrinth .mrpack archive")
     ap.add_argument("--mrpack-slim", action="store_true", help="Export a slim .mrpack resolving Modrinth jars to download URLs")
+    ap.add_argument("--verify-only", action="store_true", help="Validate pack spec and plan without creating --out or writing files")
     args = ap.parse_args()
     repo_root = Path(__file__).resolve().parent.parent
+    if args.verify_only:
+        try:
+            planned = verify_pack(args.pack, repo_root)
+            print(f"[build-pack] Verified {args.pack.name}: {planned} client files planned.")
+            return 0
+        except ValueError as exc:
+            print(f"[build-pack] INVALID: {exc}", file=__import__("sys").stderr)
+            raise SystemExit(1)
     build_pack(args.pack, args.out, repo_root, also_mrpack=args.mrpack, slim_mrpack=args.mrpack_slim)
 
 

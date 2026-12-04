@@ -503,6 +503,136 @@ def install_built_packs(packs_dir: Path, multimc_dir: Optional[Path] = None) -> 
     return installed
 
 
+def export_progress_snapshot(
+    tta_dir: Optional[Path] = None,
+    multimc_dir: Optional[Path] = None,
+    out_json: Optional[Path] = None,
+) -> Dict:
+    """Exports a deterministic JSON snapshot of chapter states, traveling bot roster, and optional mods."""
+    states = load_chapter_states(tta_dir)
+    roster = load_roster(tta_dir)
+    chapters_list: List[Dict] = []
+    for s in states:
+        ch: Chapter = s["chapter"]
+        chapters_list.append({
+            "key": ch.key,
+            "number": ch.number,
+            "title": ch.title,
+            "goals": s["goals"],
+            "total": s["total"],
+            "completed": s["completed"],
+            "unlocked": s["unlocked"],
+        })
+    opt_mods: Dict[str, List[Dict]] = {}
+    enabled_mods = 0
+    for era in sorted(OPTIONAL_MODS.keys()):
+        era_items: List[Dict] = []
+        for item in list_optional_mods(era, multimc_dir):
+            if item["enabled"]:
+                enabled_mods += 1
+            era_items.append({
+                "id": item["id"],
+                "name": item["name"],
+                "present": bool(item["present"]),
+                "enabled": bool(item["enabled"]),
+                "file": item["file"].name if item["file"] is not None else None,
+            })
+        opt_mods[era] = era_items
+
+    completed_count = sum(1 for c in chapters_list if c["completed"])
+    snapshot = {
+        "chapters": chapters_list,
+        "roster": roster,
+        "optional_mods": opt_mods,
+        "summary": {
+            "completed_chapters": completed_count,
+            "total_chapters": len(chapters_list),
+            "bot_count": len(roster),
+            "enabled_optional_mods": enabled_mods,
+        },
+    }
+    if out_json is not None:
+        out_path = Path(out_json)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(snapshot, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    return snapshot
+
+
+def import_progress_snapshot(snapshot_path: Path, tta_dir: Optional[Path] = None) -> int:
+    """Validates a snapshot JSON completely before atomically updating chapters.properties. Returns completed count."""
+    try:
+        raw_text = Path(snapshot_path).read_text(encoding="utf-8")
+        data = json.loads(raw_text)
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise ValueError(f"Invalid snapshot file: {exc}") from exc
+
+    if not isinstance(data, dict):
+        raise ValueError("Snapshot root must be a JSON object")
+    ch_entries = data.get("chapters")
+    if not isinstance(ch_entries, list) or not ch_entries:
+        raise ValueError("Snapshot must contain a non-empty 'chapters' list")
+
+    by_key = {c.key: c for c in CHAPTERS}
+    seen_keys = set()
+    validated: List[Tuple[Chapter, int, int, bool]] = []
+    for entry in ch_entries:
+        if not isinstance(entry, dict):
+            raise ValueError("Each chapter entry must be a JSON object")
+        key = entry.get("key")
+        if not isinstance(key, str) or key not in by_key:
+            raise ValueError(f"Unknown chapter key: {key!r}")
+        if key in seen_keys:
+            raise ValueError(f"Duplicate chapter key: {key!r}")
+        seen_keys.add(key)
+        ch = by_key[key]
+
+        has_completed = "completed" in entry
+        has_goals = "goals" in entry
+        if not has_completed and not has_goals:
+            raise ValueError(f"Chapter '{key}' must specify 'completed' or 'goals'")
+
+        goals = 0
+        if has_goals:
+            g_val = entry["goals"]
+            if isinstance(g_val, bool) or not isinstance(g_val, int) or g_val < 0:
+                raise ValueError(f"Chapter '{key}' has invalid 'goals': {g_val!r}")
+            goals = g_val
+
+        total = ch.total_goals
+        if "total" in entry:
+            t_val = entry["total"]
+            if isinstance(t_val, bool) or not isinstance(t_val, int) or t_val <= 0:
+                raise ValueError(f"Chapter '{key}' has invalid 'total': {t_val!r}")
+            total = t_val
+
+        if has_completed:
+            c_val = entry["completed"]
+            if not isinstance(c_val, bool):
+                raise ValueError(f"Chapter '{key}' has non-boolean 'completed': {c_val!r}")
+            if not c_val and goals >= ch.unlock_goals:
+                raise ValueError(f"Chapter '{key}' has completed=false but goals={goals} >= unlock_goals={ch.unlock_goals}")
+            completed = c_val
+        else:
+            completed = goals >= ch.unlock_goals
+
+        validated.append((ch, goals, total, completed))
+
+    base = tta_dir or default_tta_dir()
+    prop_path = base / "chapters.properties"
+    props = read_properties(prop_path)
+    completed_count = 0
+    for ch, goals, total, completed in validated:
+        props[f"{ch.key}.done"] = "true" if completed else "false"
+        props[f"{ch.key}.goals"] = str(max(goals, ch.unlock_goals) if completed else goals)
+        props[f"{ch.key}.goalCount"] = str(total)
+        if f"{ch.key}.total" in props:
+            props[f"{ch.key}.total"] = str(total)
+        if completed:
+            completed_count += 1
+    write_properties(prop_path, props, "Through the Ages chapter progress")
+    return completed_count
+
+
 def render_html(tta_dir: Optional[Path] = None, packs_dir: Optional[Path] = None) -> str:
     states = load_chapter_states(tta_dir)
     bots = load_roster(tta_dir)
