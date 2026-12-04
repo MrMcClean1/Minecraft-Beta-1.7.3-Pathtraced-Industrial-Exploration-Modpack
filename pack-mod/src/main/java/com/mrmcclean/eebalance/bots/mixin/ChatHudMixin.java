@@ -37,6 +37,7 @@ public abstract class ChatHudMixin extends DrawContext {
     @Inject(method = "render", at = @At("TAIL"))
     private void classicbots$multiplayerBotList(float tickDelta, boolean screenOpen, int mouseX, int mouseY, CallbackInfo ci) {
         Minecraft mc = this.minecraft;
+        com.mrmcclean.eebalance.endgame.AdventureHud.render(mc, this);
         if (mc == null || mc.world == null || mc.player == null || !mc.world.isRemote || mc.currentScreen != null) return;
         if (!BotConfig.tabList || !Keyboard.isKeyDown(Keyboard.KEY_TAB)) return;
         List<BotsClient.RemoteBot> bots = BotsClient.remoteBots(mc.world);

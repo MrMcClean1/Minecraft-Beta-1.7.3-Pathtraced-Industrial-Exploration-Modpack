@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import shutil
+import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -42,30 +43,80 @@ def write_properties(path: Path, updates: dict, header: str = None):
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
-def write_mrpack(client_dst: Path, out_mrpack: Path, spec: dict):
-    """Exports a standard Modrinth/Prism Launcher .mrpack archive with overrides."""
+def _lookup_modrinth_hashes(sha1_list: list) -> dict:
+    """Batch-resolves SHA-1 hashes against Modrinth API v2; returns {sha1: version_obj}."""
+    if not sha1_list:
+        return {}
+    try:
+        payload = json.dumps({"hashes": sha1_list, "algorithm": "sha1"}).encode("utf-8")
+        req = urllib.request.Request(
+            "https://api.modrinth.com/v2/version_files",
+            data=payload,
+            headers={"Content-Type": "application/json", "User-Agent": "MinecraftRaytracingPackBuilder/1.0"},
+        )
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return {}
+
+
+def write_mrpack(client_dst: Path, out_mrpack: Path, spec: dict, slim: bool = False):
+    """Exports a standard Modrinth/Prism Launcher .mrpack archive. If slim=True, resolves Modrinth jars to download URLs."""
+    mc_dir = client_dst / ".minecraft"
+    mods_dir = mc_dir / "mods"
+    resolved_files = []
+    skip_rel_paths = set()
+
+    if slim and mods_dir.is_dir():
+        jar_info = {}
+        for p in mods_dir.iterdir():
+            if p.is_file() and p.name.endswith(".jar"):
+                data = p.read_bytes()
+                s1 = hashlib.sha1(data).hexdigest()
+                s512 = hashlib.sha512(data).hexdigest()
+                jar_info[s1] = (p, len(data), s512)
+        lookup = _lookup_modrinth_hashes(list(jar_info.keys()))
+        for s1, ver in lookup.items():
+            if s1 not in jar_info:
+                continue
+            p, size, s512 = jar_info[s1]
+            fentry = next((x for x in ver.get("files", []) if x.get("hashes", {}).get("sha1") == s1), None)
+            if not fentry or not fentry.get("url"):
+                continue
+            rel = "mods/" + p.name
+            resolved_files.append({
+                "path": rel,
+                "hashes": {"sha1": s1, "sha512": s512},
+                "env": {"client": "required", "server": "optional"},
+                "downloads": [fentry["url"]],
+                "fileSize": size,
+            })
+            skip_rel_paths.add(rel)
+
     index = {
         "formatVersion": 1,
         "game": "minecraft",
         "versionId": spec.get("version", "1.0.0"),
         "name": spec["name"],
         "summary": spec.get("description", "Beta 1.7.3 Path-Traced Modpack"),
-        "files": [],
+        "files": resolved_files,
         "dependencies": {
             "minecraft": "b1.7.3",
         },
     }
-    mc_dir = client_dst / ".minecraft"
     with zipfile.ZipFile(out_mrpack, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("modrinth.index.json", json.dumps(index, indent=2) + "\n")
         for root, _, files in os.walk(mc_dir):
             for fn in files:
                 full = Path(root) / fn
-                arc = "overrides/" + full.relative_to(mc_dir).as_posix()
-                zf.write(full, arc)
+                rel = full.relative_to(mc_dir).as_posix()
+                if rel in skip_rel_paths:
+                    continue
+                zf.write(full, "overrides/" + rel)
+    return len(resolved_files)
 
 
-def build_pack(pack_file: Path, out_dir: Path, repo_root: Path, also_mrpack: bool = False):
+def build_pack(pack_file: Path, out_dir: Path, repo_root: Path, also_mrpack: bool = False, slim_mrpack: bool = False):
     spec = json.loads(pack_file.read_text(encoding="utf-8"))
     slug = spec["slug"]
     name = spec["name"]
@@ -172,10 +223,11 @@ def build_pack(pack_file: Path, out_dir: Path, repo_root: Path, also_mrpack: boo
 
     print(f"[build-pack] Built {name}:")
     print(f"  Client zip: {zip_path} ({zip_path.stat().st_size:,} bytes)")
-    if also_mrpack:
-        mrpack_path = pack_out / f"{slug}.mrpack"
-        write_mrpack(client_dst, mrpack_path, spec)
-        print(f"  Modrinth .mrpack: {mrpack_path} ({mrpack_path.stat().st_size:,} bytes)")
+    if also_mrpack or slim_mrpack:
+        mrpack_path = pack_out / f"{slug}{'-slim' if slim_mrpack else ''}.mrpack"
+        resolved = write_mrpack(client_dst, mrpack_path, spec, slim=slim_mrpack)
+        extra = f", {resolved} Modrinth URLs resolved" if slim_mrpack else ""
+        print(f"  Modrinth .mrpack: {mrpack_path} ({mrpack_path.stat().st_size:,} bytes{extra})")
     print(f"  Server dir: {server_dst}")
 
 
@@ -183,10 +235,11 @@ def main():
     ap = argparse.ArgumentParser(description="Build a Beta 1.7.3 modpack release from a pack JSON definition.")
     ap.add_argument("pack", type=Path, help="Path to pack JSON file (e.g. packs/adventure.json)")
     ap.add_argument("--out", type=Path, default=Path("dist"), help="Output directory")
-    ap.add_argument("--mrpack", action="store_true", help="Also export a Prism/Modrinth .mrpack archive")
+    ap.add_argument("--mrpack", action="store_true", help="Also export an offline Prism/Modrinth .mrpack archive")
+    ap.add_argument("--mrpack-slim", action="store_true", help="Export a slim .mrpack resolving Modrinth jars to download URLs")
     args = ap.parse_args()
     repo_root = Path(__file__).resolve().parent.parent
-    build_pack(args.pack, args.out, repo_root, also_mrpack=args.mrpack)
+    build_pack(args.pack, args.out, repo_root, also_mrpack=args.mrpack, slim_mrpack=args.mrpack_slim)
 
 
 if __name__ == "__main__":

@@ -101,7 +101,13 @@ def main():
         assert ok2 and (tk_mods / "Clumps-3.1.2.jar").is_file(), f"toggle on failed: {msg2}"
         assert any(x["id"] == "clumps" and x["enabled"] for x in list_optional_mods("tekkit", mmc))
 
-    print("PASS test_tta.py: all 7 Through the Ages end-to-end checks passed")
+        # 8. Integer done=N format compatibility from Java BotRoster.recordChapter
+        tta_int = Path(tmp) / "tta_int"
+        write_properties(tta_int / "chapters.properties", {"classic.done": "4", "classic.total": "5"}, "test")
+        si = load_chapter_states(tta_int)
+        assert si[0]["goals"] == 4 and si[0]["completed"] and si[1]["unlocked"], "integer done=4 should unlock Indev"
+
+    print("PASS test_tta.py: all 8 Through the Ages end-to-end checks passed")
 
 
 if __name__ == "__main__":
