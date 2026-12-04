@@ -793,6 +793,99 @@ def prop_20_optional_mod_toggle_involution():
     return check_property("20_optional_mod_toggle_involution", gen, check, trials=150)
 
 
+def prop_21_snapshot_roundtrip_and_atomicity():
+    """Ablation recurring failures: snapshot round-trip, stale .total sync, OSError->ValueError, completed/goals consistency."""
+    def gen(rng: random.Random):
+        states = {}
+        for ch in chapters.CHAPTERS:
+            done = rng.choice([True, False])
+            goals = rng.randint(ch.unlock_goals, ch.total_goals + 3) if done else rng.randint(0, ch.unlock_goals - 1)
+            states[ch.key] = (done, goals)
+        extra_key = "custom:" + rand_str(rng, "abc=12 ", 1, 6)
+        extra_val = rand_str(rng, "xyz=:\\ ", 1, 8)
+        return (states, extra_key, extra_val)
+
+    def check(sample):
+        states, extra_key, extra_val = sample
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            src_tta, dst_tta, mmc = root / "src", root / "dst", root / "mmc"
+            src_tta.mkdir()
+            dst_tta.mkdir()
+            raw = {}
+            for k, (done, goals) in states.items():
+                raw[f"{k}.done"] = str(goals) if done else "false"
+                raw[f"{k}.goals"] = str(goals)
+            chapters.write_properties(src_tta / "chapters.properties", raw)
+            snap_file = root / "snap.json"
+            snap = chapters.export_progress_snapshot(src_tta, mmc, snap_file)
+            # Pre-seed dst with freeplay, stale .total, and escaped key
+            chapters.write_properties(dst_tta / "chapters.properties", {
+                "freeplay": "true",
+                "classic.total": "999",
+                extra_key: extra_val,
+            })
+            n_done = chapters.import_progress_snapshot(snap_file, dst_tta)
+            assert n_done == snap["summary"]["completed_chapters"]
+            restored = chapters.read_properties(dst_tta / "chapters.properties")
+            assert restored["freeplay"] == "true"
+            assert restored[extra_key] == extra_val
+            assert restored["classic.total"] == str(chapters.CHAPTERS[0].total_goals)
+
+            # Missing file -> ValueError (never raw OSError)
+            before_bytes = (dst_tta / "chapters.properties").read_bytes()
+            for bad_case in ("missing", "inconsistent", "empty_entry"):
+                raised = False
+                try:
+                    if bad_case == "missing":
+                        chapters.import_progress_snapshot(root / "does_not_exist.json", dst_tta)
+                    elif bad_case == "inconsistent":
+                        bp = root / "inc.json"
+                        bp.write_text(json.dumps({"chapters": [{"key": "classic", "completed": False, "goals": 5}]}), encoding="utf-8")
+                        chapters.import_progress_snapshot(bp, dst_tta)
+                    else:
+                        bp = root / "emp.json"
+                        bp.write_text(json.dumps({"chapters": [{"key": "classic"}]}), encoding="utf-8")
+                        chapters.import_progress_snapshot(bp, dst_tta)
+                except ValueError:
+                    raised = True
+                assert raised, f"failed to raise ValueError for {bad_case}"
+                assert (dst_tta / "chapters.properties").read_bytes() == before_bytes
+
+    return check_property("21_snapshot_roundtrip_and_atomicity", gen, check, trials=100)
+
+
+def prop_22_pack_spec_null_and_traversal_defense():
+    """Ablation recurring failures: source/dest repo containment, null fields, slug='.', invalid goal counts."""
+    import importlib.util
+    spec_m = importlib.util.spec_from_file_location("bp_pbt", REPO_ROOT / "tools" / "build-pack.py")
+    bp = importlib.util.module_from_spec(spec_m)
+    spec_m.loader.exec_module(bp)
+
+    def gen(rng: random.Random):
+        return rng.choice([
+            ("slug_dot", {"slug": ".", "name": "Ok", "packmods": {"preset": "Adventure"}}),
+            ("slug_slash", {"slug": "../evil", "name": "Ok", "packmods": {"preset": "Adventure"}}),
+            ("null_extra", {"slug": "ok", "name": "Ok", "packmods": {"preset": "Adventure"}, "extra_files": None}),
+            ("null_opt", {"slug": "ok", "name": "Ok", "packmods": {"preset": "Adventure"}, "enable_optional_jars": None}),
+            ("src_escape", {"slug": "ok", "name": "Ok", "packmods": {"preset": "Adventure"}, "goals_file": "../HANDOFF.md"}),
+            ("dst_escape", {"slug": "ok", "name": "Ok", "packmods": {"preset": "Adventure"}, "extra_files": {"packs/mocreatures-adventure.yml": "../../pwn.yml"}}),
+            ("dst_drive", {"slug": "ok", "name": "Ok", "packmods": {"preset": "Adventure"}, "extra_files": {"packs/mocreatures-adventure.yml": "C:/pwn.yml"}}),
+            ("dst_nul", {"slug": "ok", "name": "Ok", "packmods": {"preset": "Adventure"}, "extra_files": {"packs/mocreatures-adventure.yml": "a\x00b.yml"}}),
+        ])
+
+    def check(sample):
+        label, bad_spec = sample
+        raised = False
+        try:
+            bp.validate_pack_spec(bad_spec, REPO_ROOT)
+        except ValueError:
+            raised = True
+        assert raised, f"validate_pack_spec accepted {label}"
+
+    return check_property("22_pack_spec_null_and_traversal_defense", gen, check, trials=80)
+
+
 ALL_TESTS = [
     prop_01_properties_roundtrip,
     prop_02_chapter_unlock_monotonicity,
@@ -814,6 +907,8 @@ ALL_TESTS = [
     prop_18_compass_bearing_projection,
     prop_19_pack_specs_valid_json_and_catalog,
     prop_20_optional_mod_toggle_involution,
+    prop_21_snapshot_roundtrip_and_atomicity,
+    prop_22_pack_spec_null_and_traversal_defense,
 ]
 
 
