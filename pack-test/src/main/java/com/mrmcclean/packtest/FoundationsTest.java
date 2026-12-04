@@ -173,6 +173,20 @@ final class FoundationsTest {
             System.arraycopy(savedMain, 0, mc.player.inventory.main, 0, savedMain.length);
             System.arraycopy(savedArmor, 0, mc.player.inventory.armor, 0, savedArmor.length);
         }
+
+        // 5. Hardcore Hall of Fame record & read round-trip
+        try {
+            Path tmpHof = Files.createTempFile("eebalance-hof-", ".properties");
+            Files.deleteIfExists(tmpHof);
+            com.mrmcclean.eebalance.endgame.HardcoreHall.record(tmpHof,
+                    new com.mrmcclean.eebalance.endgame.HardcoreHall.Entry("TestHero", 12, 8, 12, "Hardcore 1-Life", "2026-12-03T00:00:00Z"));
+            var hof = com.mrmcclean.eebalance.endgame.HardcoreHall.read(tmpHof);
+            check(hof.size() == 1 && "TestHero".equals(hof.get(0).player()) && hof.get(0).goalsDone() == 8,
+                    "Hardcore Hall of Fame records and reads finished runs");
+            Files.deleteIfExists(tmpHof);
+        } catch (Exception e) {
+            check(false, "HardcoreHall test threw: " + e);
+        }
     }
 
     private static boolean hasModMatching(String... needles) {

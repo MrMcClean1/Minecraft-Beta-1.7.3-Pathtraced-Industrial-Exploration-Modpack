@@ -98,7 +98,12 @@ public final class Bots {
         if (msg != null) lastTyped = msg;
         init();
         String m = msg.trim();
-        if (m.toLowerCase(Locale.ROOT).startsWith("/bot")) { command(p, m.substring(4).trim()); return true; }
+        String ml = m.toLowerCase(Locale.ROOT);
+        if (ml.equals("/hof") || ml.equals("/halloffame")) {
+            for (String line : com.mrmcclean.eebalance.endgame.HardcoreHall.summaryLines(false, 10)) tell(p, line);
+            return true;
+        }
+        if (ml.startsWith("/bot")) { command(p, m.substring(4).trim()); return true; }
         if (!BotConfig.enabled || p == null) return false;
         List<BotEntity> mine = bots(p.world);
         if (mine.isEmpty()) return false;
@@ -315,6 +320,31 @@ public final class Bots {
                 String t = a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "";
                 if (t.equals("on") || t.equals("off")) { BotConfig.machineDoctor = t.equals("on"); BotConfig.save(); }
                 tell(p, "Machine help is " + (BotConfig.machineDoctor ? "on: look at a furnace and ask a bot \"why isn't this working?\"" : "off (/bot doctor on)") + ".");
+                return;
+            }
+            case "party": { // Adventure party squad: 1 bodyguard following you, 1 base defender, 1 gatherer/crafter
+                if (!BotConfig.enabled) { tell(p, "Bots are off. /bot on first."); return; }
+                if (p == null) return;
+                List<BotEntity> mine = new ArrayList<>();
+                for (BotEntity b : bots(w)) if (b.owner.equals(p.name) || BotConfig.anyoneCommands) mine.add(b);
+                if (mine.isEmpty()) { tell(p, "No bots yet. Use /bot spawn first (up to 3 for a full adventure party)."); return; }
+                StringBuilder summary = new StringBuilder("Adventure party ready:");
+                for (int i = 0; i < mine.size(); i++) {
+                    BotEntity b = mine.get(i);
+                    if (i == 0) {
+                        b.brain.order(p, Orders.parse("follow me"), "follow me");
+                        summary.append(" ").append(b.botName()).append(" (bodyguard)");
+                    } else if (i == 1) {
+                        b.hasHome = true; b.homeX = (int) Math.floor(p.x); b.homeY = (int) Math.floor(p.y); b.homeZ = (int) Math.floor(p.z);
+                        b.brain.order(p, Orders.parse("guard"), "guard");
+                        summary.append(", ").append(b.botName()).append(" (base defender)");
+                    } else {
+                        b.brain.order(p, Orders.parse("do your own thing"), "do your own thing");
+                        summary.append(", ").append(b.botName()).append(" (gatherer)");
+                    }
+                }
+                BotState.save(w);
+                tell(p, summary.toString());
                 return;
             }
             case "town": { // optional bot towns: /bot town on|off|start|stop, or the status

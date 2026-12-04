@@ -23,6 +23,7 @@ from chapters import (
     default_multimc_dir,
     default_tta_dir,
     discover_museum_shots,
+    install_built_packs,
     launch_chapter,
     list_optional_mods,
     load_chapter_states,
@@ -124,9 +125,39 @@ def run_gui(tta_dir: Path, multimc_dir: Path):
     mods_frame = tk.Frame(tab_mods, bg="#11151c")
     mods_frame.pack(fill="both", expand=True)
 
-    museum_list = tk.Listbox(tab_museum, bg="#0d1117", fg="#e6edf3", selectbackground="#238636", font=("Consolas", 10))
-    museum_list.pack(fill="both", expand=True, pady=(0, 8))
+    museum_body = tk.Frame(tab_museum, bg="#11151c")
+    museum_body.pack(fill="both", expand=True, pady=(0, 8))
+    museum_list = tk.Listbox(museum_body, bg="#0d1117", fg="#e6edf3", selectbackground="#238636", font=("Consolas", 10), width=46)
+    museum_list.pack(side="left", fill="both", expand=True)
+    preview_box = tk.Frame(museum_body, bg="#1b222c", width=360, padx=8, pady=8)
+    preview_box.pack(side="right", fill="both", padx=(8, 0))
+    preview_label = tk.Label(preview_box, text="Select a capture to preview", fg="#8b949e", bg="#1b222c")
+    preview_label.pack(fill="both", expand=True)
+    preview_meta = tk.Label(preview_box, text="", fg="#79c0ff", bg="#1b222c", wraplength=340, justify="left", font=("Segoe UI", 9))
+    preview_meta.pack(fill="x", pady=(6, 0))
     museum_shots = []
+    preview_img_ref = [None]
+
+    def on_shot_select(_evt=None):
+        sel = museum_list.curselection()
+        if not sel or sel[0] >= len(museum_shots):
+            return
+        shot = museum_shots[sel[0]]
+        preview_meta.configure(text=f"{shot['era']} - {shot['name']}\n{shot['meta'] or 'No PNG metadata'}")
+        try:
+            img = tk.PhotoImage(file=shot["path"])
+            sx = max(1, img.width() // 320)
+            sy = max(1, img.height() // 220)
+            scale = max(sx, sy)
+            if scale > 1:
+                img = img.subsample(scale, scale)
+            preview_img_ref[0] = img
+            preview_label.configure(image=img, text="")
+        except Exception:
+            preview_img_ref[0] = None
+            preview_label.configure(image="", text="Click 'Open Selected Capture' to view full image")
+
+    museum_list.bind("<<ListboxSelect>>", on_shot_select)
 
     def open_selected_shot():
         sel = museum_list.curselection()
@@ -147,6 +178,11 @@ def run_gui(tta_dir: Path, multimc_dir: Path):
         p = sync_multimc_group(multimc_dir)
         status_var.set(f"Updated MultiMC group 'Through the Ages' in {p}")
 
+    def on_install_packs():
+        packs_dir = Path(__file__).resolve().parent.parent.parent / "packs-out"
+        added = install_built_packs(packs_dir, multimc_dir)
+        status_var.set("Installed into MultiMC: " + ", ".join(added) if added else f"All built packs already installed (checked {packs_dir})")
+
     def on_html():
         out = tta_dir / "through-the-ages-status.html"
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -155,6 +191,7 @@ def run_gui(tta_dir: Path, multimc_dir: Path):
 
     tk.Button(footer, text="Refresh", command=lambda: refresh_all(), bg="#21262d", fg="#e6edf3", relief="flat", padx=10).pack(side="left", padx=(0, 6))
     tk.Button(footer, text="Setup MultiMC Group", command=on_group, bg="#21262d", fg="#e6edf3", relief="flat", padx=10).pack(side="left", padx=(0, 6))
+    tk.Button(footer, text="Install Built Packs", command=on_install_packs, bg="#21262d", fg="#e6edf3", relief="flat", padx=10).pack(side="left", padx=(0, 6))
     tk.Button(footer, text="Export HTML Status", command=on_html, bg="#21262d", fg="#e6edf3", relief="flat", padx=10).pack(side="left", padx=(0, 6))
     tk.Label(footer, textvariable=status_var, fg="#8b949e", bg="#161b22").pack(side="right")
 
@@ -259,11 +296,17 @@ def main():
     ap.add_argument("--freeplay", action="store_true", help="Treat all chapters as unlocked")
     ap.add_argument("--launch", default="", help="Launch a chapter by key (classic|indev|alpha|beta|tekkit)")
     ap.add_argument("--setup-group", action="store_true", help="Add Through the Ages group to MultiMC instgroups.json")
+    ap.add_argument("--install-packs", default="", help="Unpack built pack zips from directory into MultiMC instances")
     ap.add_argument("--export-html", default="", help="Write standalone HTML dashboard")
     args = ap.parse_args()
 
     tta_dir = Path(args.tta_dir) if args.tta_dir else default_tta_dir()
     multimc_dir = Path(args.multimc) if args.multimc else default_multimc_dir()
+
+    if args.install_packs:
+        added = install_built_packs(Path(args.install_packs), multimc_dir)
+        print("Installed:" if added else "No new packs to install.", ", ".join(added))
+        return
 
     if args.toggle_mod:
         ok, msg = toggle_optional_mod(args.toggle_mod[0], args.toggle_mod[1], multimc_dir)

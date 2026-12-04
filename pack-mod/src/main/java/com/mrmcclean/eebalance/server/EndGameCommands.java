@@ -18,7 +18,7 @@ import java.util.Map;
 public final class EndGameCommands {
     private EndGameCommands() {}
 
-    public static boolean handles(String cmd) { return cmd.equals("goals") || cmd.equals("endgame") || cmd.equals("worldamounts"); }
+    public static boolean handles(String cmd) { return cmd.equals("goals") || cmd.equals("endgame") || cmd.equals("worldamounts") || cmd.equals("hof") || cmd.equals("halloffame"); }
 
     /** Server start: how the end game talks to players. */
     public static void start(MinecraftServer server) {
@@ -32,6 +32,10 @@ public final class EndGameCommands {
     public static void command(MinecraftServer server, ServerPlayerEntity p, String cmd, String[] a) {
         boolean op = server.playerManager.isOperator(p.name);
         switch (cmd) {
+            case "hof", "halloffame" -> {
+                for (String line : com.mrmcclean.eebalance.endgame.HardcoreHall.summaryLines(true, 10)) Chat.send(p, "§6" + line);
+                return;
+            }
             case "goals" -> {
                 if (!EndGame.goals) { Chat.send(p, "§eGoals are off on this server (goals in server.properties)"); return; }
                 if (a.length >= 2 && a[1].equalsIgnoreCase("export")) {

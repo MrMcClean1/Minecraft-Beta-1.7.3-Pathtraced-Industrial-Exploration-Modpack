@@ -141,13 +141,16 @@ def load_chapter_states(tta_dir: Optional[Path] = None, freeplay: Optional[bool]
     states: List[Dict] = []
     prev_done = True
     for ch in CHAPTERS:
-        done_flag = props.get(f"{ch.key}.done", "false").lower() == "true"
+        raw_done = props.get(f"{ch.key}.done", "false").strip().lower()
+        done_flag = raw_done == "true"
+        done_int = int(raw_done) if raw_done.isdigit() else 0
         try:
-            goals_done = int(props.get(f"{ch.key}.goals", "0"))
+            goals_done = max(int(props.get(f"{ch.key}.goals", "0")), done_int)
         except ValueError:
-            goals_done = 0
+            goals_done = done_int
         try:
-            goals_total = int(props.get(f"{ch.key}.goalCount", str(ch.total_goals)))
+            raw_tot = props.get(f"{ch.key}.goalCount", props.get(f"{ch.key}.total", str(ch.total_goals)))
+            goals_total = int(raw_tot)
         except ValueError:
             goals_total = ch.total_goals
         if goals_total <= 0:
@@ -215,6 +218,7 @@ def load_roster(tta_dir: Optional[Path] = None) -> List[Dict[str, str]]:
             "keepsake": props.get(pre + "keepsake", "none"),
             "chapters": props.get(pre + "chapters", ""),
             "diary": props.get(pre + "diary", ""),
+            "stats": props.get(pre + "stats", ""),
         })
     return bots
 
@@ -388,6 +392,31 @@ def discover_museum_shots(multimc_dir: Optional[Path] = None, workspace_root: Op
             if len(shots) >= limit:
                 return shots
     return shots
+
+
+def install_built_packs(packs_dir: Path, multimc_dir: Optional[Path] = None) -> List[str]:
+    """Unpacks any built MultiMC pack zips from packs_dir into MultiMC/instances/ (skips already-installed ones)."""
+    import zipfile
+    root = multimc_dir or default_multimc_dir()
+    inst_root = root / "instances"
+    inst_root.mkdir(parents=True, exist_ok=True)
+    installed: List[str] = []
+    if not packs_dir.is_dir():
+        return installed
+    for zp in sorted(packs_dir.rglob("*-client-multimc.zip")):
+        with zipfile.ZipFile(zp, "r") as zf:
+            names = [n for n in zf.namelist() if "/" in n]
+            if not names:
+                continue
+            top_dir = names[0].split("/", 1)[0]
+            dest = inst_root / top_dir
+            if dest.exists():
+                continue
+            zf.extractall(inst_root)
+            installed.append(top_dir)
+    if installed:
+        sync_multimc_group(root)
+    return installed
 
 
 def render_html(tta_dir: Optional[Path] = None, packs_dir: Optional[Path] = None) -> str:

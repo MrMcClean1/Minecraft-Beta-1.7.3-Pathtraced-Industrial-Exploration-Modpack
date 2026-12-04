@@ -33,6 +33,10 @@ public final class EndGame {
     public static boolean bossTrophies = false;
     /** Goals: reaching one gives its reward (and on a server, tells everyone). */
     public static boolean goals = true, goalsAnnounce = true;
+    /** Pinned subtle 1-line "Next Goal" HUD tracker (toggleable in Options > Pack Options > End game). */
+    public static boolean goalsHud = true;
+    /** Top-center Boss Health Bar near Battle Tower / Aether / Twilight bosses (toggleable). */
+    public static boolean bossBar = true;
     /** Goals give their reward items (off: goals are only a checklist). */
     public static boolean goalRewards = false;
     /** Goals list preset when config/eebalance-goals.json is absent: auto, default, adventure, hardcore. */
@@ -57,6 +61,8 @@ public final class EndGame {
         bossTrophies = bool(p, "bossTrophies", false);
         goals = bool(p, "goals", true);
         goalsAnnounce = bool(p, "goalsAnnounce", true);
+        goalsHud = bool(p, "goalsHud", true);
+        bossBar = bool(p, "bossBar", true);
         goalRewards = bool(p, "goalRewards", false);
         goalsPreset = p.getProperty(key("goalsPreset"), "auto").trim().toLowerCase(Locale.ROOT);
         twilightTreasure = bool(p, "twilightTreasure", true);
@@ -80,8 +86,8 @@ public final class EndGame {
 
     public static String configLines() {
         return "# End game: bossTrophies (the Aether's bosses drop trophies the end game machines and armour need), goals (rewards\n"
-                + "# for big steps), goalsPreset (auto, default, adventure, hardcore; overridden by config/eebalance-goals.json), twilightTreasure (better hollow hill loot).\n"
-                + "bossTrophies=" + bossTrophies + "\ngoals=" + goals + "\ngoalRewards=" + goalRewards + "\ngoalsPreset=" + goalsPreset + "\ntwilightTreasure=" + twilightTreasure + "\n";
+                + "# for big steps), goalsHud (pinned next-goal line), bossBar (boss HP bar), goalsPreset (auto, default, adventure, hardcore; overridden by config/eebalance-goals.json), twilightTreasure (better hollow hill loot).\n"
+                + "bossTrophies=" + bossTrophies + "\ngoals=" + goals + "\ngoalsHud=" + goalsHud + "\nbossBar=" + bossBar + "\ngoalRewards=" + goalRewards + "\ngoalsPreset=" + goalsPreset + "\ntwilightTreasure=" + twilightTreasure + "\n";
     }
 
     // ------------------------------------------------------------------ items by translation key (numbers differ between installs)

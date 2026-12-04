@@ -16,6 +16,9 @@ public abstract class DeathChestMixin {
 
     @Inject(method = "dropInventory", at = @At("HEAD"), cancellable = true)
     private void eebalance$deathChest(CallbackInfo ci) {
-        if (player != null && Extras.deathChest(player)) ci.cancel();
+        if (player != null) {
+            com.mrmcclean.eebalance.endgame.HardcoreHall.recordDeath(player);
+            if (Extras.deathChest(player)) ci.cancel();
+        }
     }
 }
