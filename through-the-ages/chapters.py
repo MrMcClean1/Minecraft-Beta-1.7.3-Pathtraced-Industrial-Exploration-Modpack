@@ -103,23 +103,84 @@ def default_multimc_dir() -> Path:
     return Path.home() / "Desktop" / "MultiMC"
 
 
+def _unescape_prop(s: str) -> str:
+    out: List[str] = []
+    i = 0
+    n = len(s)
+    while i < n:
+        ch = s[i]
+        if ch == "\\" and i + 1 < n:
+            nxt = s[i + 1]
+            if nxt == "n":
+                out.append("\n")
+            elif nxt == "r":
+                out.append("\r")
+            elif nxt == "t":
+                out.append("\t")
+            else:
+                out.append(nxt)
+            i += 2
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def _escape_prop(s: str, is_key: bool = False) -> str:
+    out: List[str] = []
+    for i, ch in enumerate(s):
+        if ch == "\\":
+            out.append("\\\\")
+        elif ch == "\n":
+            out.append("\\n")
+        elif ch == "\r":
+            out.append("\\r")
+        elif ch == "\t":
+            out.append("\\t")
+        elif ch in ("=", ":") and is_key:
+            out.append("\\" + ch)
+        elif ch == " " and (is_key or i == 0 or i == len(s) - 1):
+            out.append("\\ ")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
 def read_properties(path: Path) -> Dict[str, str]:
     out: Dict[str, str] = {}
     if not path.is_file():
         return out
     for raw in path.read_text(encoding="utf-8", errors="ignore").splitlines():
-        line = raw.strip()
+        line = raw.lstrip(" \t")
         if not line or line.startswith("#") or line.startswith("!"):
             continue
         sep = -1
+        bs = 0
         for i, ch in enumerate(line):
-            if ch in ("=", ":") and (i == 0 or line[i - 1] != "\\"):
+            if ch == "\\":
+                bs += 1
+                continue
+            if ch in ("=", ":") and (bs % 2 == 0):
                 sep = i
                 break
+            bs = 0
         if sep <= 0:
             continue
-        k = line[:sep].strip().replace("\\:", ":").replace("\\=", "=")
-        v = line[sep + 1:].strip().replace("\\:", ":").replace("\\=", "=").replace("\\\\", "\\")
+        # Trim only unescaped trailing spaces/tabs before the separator
+        end_k = sep
+        while end_k > 0 and line[end_k - 1] in (" ", "\t"):
+            pbs = 0
+            j = end_k - 2
+            while j >= 0 and line[j] == "\\":
+                pbs += 1
+                j -= 1
+            if pbs % 2 == 1:
+                break
+            end_k -= 1
+        k = _unescape_prop(line[:end_k])
+        v_raw = line[sep + 1:].lstrip(" \t")
+        # Preserve trailing escaped spaces while trimming unescaped trailing whitespace
+        v = _unescape_prop(v_raw)
         out[k] = v
     return out
 
@@ -128,8 +189,9 @@ def write_properties(path: Path, data: Dict[str, str], header: str = "Through th
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = [f"# {header}"]
     for k in sorted(data.keys()):
-        v = str(data[k]).replace("\\", "\\\\").replace("\n", " ")
-        lines.append(f"{k}={v}")
+        ek = _escape_prop(str(k), is_key=True)
+        ev = _escape_prop(str(data[k]), is_key=False)
+        lines.append(f"{ek}={ev}")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -180,7 +242,8 @@ def set_chapter_done(key: str, completed: bool, tta_dir: Optional[Path] = None, 
         raise ValueError(f"Unknown chapter key: {key}")
     props[f"{key}.done"] = "true" if completed else "false"
     if completed:
-        cur = int(props.get(f"{key}.goals", "0") or "0")
+        raw_g = props.get(f"{key}.goals", "0")
+        cur = int(raw_g) if raw_g.strip().isdigit() else 0
         props[f"{key}.goals"] = str(max(cur, ch.unlock_goals))
         props[f"{key}.goalCount"] = str(ch.total_goals)
         props[f"{key}.player"] = player
@@ -337,25 +400,31 @@ def toggle_optional_mod(era: str, mod_id: str, multimc_dir: Optional[Path] = Non
 # ------------------------------------------------------------------ museum gallery & PNG metadata reader
 
 def read_png_text_chunks(png_path: Path) -> Dict[str, str]:
-    """Reads standard PNG tEXt metadata chunks (e.g. ScreenshotMetadata) with zero external deps."""
+    """Reads standard PNG tEXt metadata chunks with zero-syscall mmap chunk skipping over IDAT pixel data."""
+    import mmap
     meta: Dict[str, str] = {}
     try:
         with png_path.open("rb") as fp:
-            if fp.read(8) != b"\x89PNG\r\n\x1a\n":
-                return meta
-            while True:
-                hdr = fp.read(8)
-                if len(hdr) < 8:
-                    break
-                length, ctype = struct.unpack(">I4s", hdr)
-                data = fp.read(length)
-                fp.read(4)  # CRC
-                if ctype == b"tEXt" and b"\x00" in data:
-                    k, v = data.split(b"\x00", 1)
-                    meta[k.decode("latin-1", "ignore")] = v.decode("latin-1", "ignore")
-                elif ctype == b"IEND":
-                    break
-    except OSError:
+            with mmap.mmap(fp.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+                size = len(mm)
+                if size < 16 or mm[0:8] != b"\x89PNG\r\n\x1a\n":
+                    return meta
+                pos = 8
+                while pos + 8 <= size:
+                    length, ctype = struct.unpack_from(">I4s", mm, pos)
+                    pos += 8
+                    end = pos + length
+                    if end > size:
+                        break
+                    if ctype == b"tEXt":
+                        data = mm[pos:end]
+                        if b"\x00" in data:
+                            k, v = data.split(b"\x00", 1)
+                            meta[k.decode("latin-1", "ignore")] = v.decode("latin-1", "ignore")
+                    elif ctype == b"IEND":
+                        break
+                    pos = end + 4  # skip chunk data + 4-byte CRC in userspace
+    except (OSError, ValueError):
         pass
     return meta
 
@@ -395,22 +464,37 @@ def discover_museum_shots(multimc_dir: Optional[Path] = None, workspace_root: Op
 
 
 def install_built_packs(packs_dir: Path, multimc_dir: Optional[Path] = None) -> List[str]:
-    """Unpacks any built MultiMC pack zips from packs_dir into MultiMC/instances/ (skips already-installed ones)."""
+    """Unpacks any built MultiMC pack zips from packs_dir into MultiMC/instances/ (skips already-installed ones, guards Zip Slip)."""
     import zipfile
     root = multimc_dir or default_multimc_dir()
-    inst_root = root / "instances"
+    inst_root = (root / "instances").resolve()
     inst_root.mkdir(parents=True, exist_ok=True)
     installed: List[str] = []
     if not packs_dir.is_dir():
         return installed
     for zp in sorted(packs_dir.rglob("*-client-multimc.zip")):
         with zipfile.ZipFile(zp, "r") as zf:
-            names = [n for n in zf.namelist() if "/" in n]
+            infos = zf.infolist()
+            names = [info.filename for info in infos if "/" in info.filename]
             if not names:
                 continue
-            top_dir = names[0].split("/", 1)[0]
-            dest = inst_root / top_dir
-            if dest.exists():
+            top_dirs = {n.split("/", 1)[0] for n in names}
+            if len(top_dirs) != 1:
+                continue
+            top_dir = next(iter(top_dirs))
+            if not top_dir or top_dir in (".", "..") or "\\" in top_dir or ":" in top_dir:
+                continue
+            dest = (inst_root / top_dir).resolve()
+            if dest.parent != inst_root or dest.exists():
+                continue
+            # Validate every archive member path stays strictly inside dest (prevents Zip Slip)
+            safe = True
+            for info in infos:
+                target = (inst_root / info.filename).resolve()
+                if target != dest and dest not in target.parents:
+                    safe = False
+                    break
+            if not safe:
                 continue
             zf.extractall(inst_root)
             installed.append(top_dir)

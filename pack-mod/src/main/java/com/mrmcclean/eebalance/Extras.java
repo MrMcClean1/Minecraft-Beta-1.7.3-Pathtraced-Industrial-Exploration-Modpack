@@ -93,7 +93,7 @@ public final class Extras {
         if (t > 600 && t % 200 == 0) tfRefills(w);
         if (t < 20 || t > 600 || done.containsKey(w)) return;
         done.put(w, true);
-        boolean chosen = newWorldPreset > 0;
+        boolean chosen = newWorldPreset > 0 && newWorldPreset < PRESET_ITEMS.length;
         boolean off = chosen ? PRESET_ITEMS[newWorldPreset].isEmpty() : !bonusChest;
         try {
             List<ItemStack> items = off ? new ArrayList<>() : parse(chosen ? PRESET_ITEMS[newWorldPreset] : bonusItems);
@@ -135,18 +135,22 @@ public final class Extras {
      */
     private static void tfRefills(World w) {
         int sx = w.getProperties().getSpawnX(), sz = w.getProperties().getSpawnZ();
-        for (int x = sx - 9; x <= sx + 9; x++) for (int z = sz - 9; z <= sz + 9; z++) {
-            if (!w.isRegionLoaded(x, 64, z, x, 64, z)) continue;
-            for (int y = 40; y <= 127; y++) {
-                if (w.getBlockId(x, y, z) != 54 || !(w.getBlockEntity(x, y, z) instanceof ChestBlockEntity c) || c.size() < 8) continue;
-                ItemStack a = c.getStack(0), f = c.getStack(5), h = c.getStack(7);
-                if (a == null || a.itemId != 322 || f == null || f.count != 14 || h == null || h.count != 64) continue;
-                for (int i = 0; i < 8; i++) c.setStack(i, null);
-                boolean empty = true;
-                for (int i = 0; i < c.size(); i++) if (c.getStack(i) != null) { empty = false; break; }
-                if (empty) w.setBlock(x, y, z, 0);
-                EEBalance.LOG.info("The Twilight Forest made its supply chest again at {} {} {}: its items taken out{}", x, y, z, empty ? ", chest removed" : "");
+        List<ChestBlockEntity> candidates = new ArrayList<>();
+        for (Object o : w.blockEntities) {
+            if (!(o instanceof ChestBlockEntity c)) continue;
+            if (Math.abs(c.x - sx) <= 9 && Math.abs(c.z - sz) <= 9 && c.y >= 40 && c.y <= 127 && c.size() >= 8) {
+                candidates.add(c);
             }
+        }
+        for (ChestBlockEntity c : candidates) {
+            if (w.getBlockId(c.x, c.y, c.z) != 54) continue;
+            ItemStack a = c.getStack(0), f = c.getStack(5), h = c.getStack(7);
+            if (a == null || a.itemId != 322 || f == null || f.count != 14 || h == null || h.count != 64) continue;
+            for (int i = 0; i < 8; i++) c.setStack(i, null);
+            boolean empty = true;
+            for (int i = 0; i < c.size(); i++) if (c.getStack(i) != null) { empty = false; break; }
+            if (empty) w.setBlock(c.x, c.y, c.z, 0);
+            EEBalance.LOG.info("The Twilight Forest made its supply chest again at {} {} {}: its items taken out{}", c.x, c.y, c.z, empty ? ", chest removed" : "");
         }
     }
 
@@ -157,12 +161,12 @@ public final class Extras {
      */
     private static ChestBlockEntity supplyChest(World w, int[] at) {
         int sx = w.getProperties().getSpawnX(), sz = w.getProperties().getSpawnZ();
-        for (int x = sx - 9; x <= sx + 9; x++) for (int z = sz - 9; z <= sz + 9; z++) {
-            for (int y = 40; y <= 127; y++) // (not just the surface: something may have been built over it)
-                if (w.getBlockId(x, y, z) == 54 && w.getBlockEntity(x, y, z) instanceof ChestBlockEntity c) {
-                    for (int i = 0; i < c.size(); i++)
-                        if (c.getStack(i) != null && c.getStack(i).itemId == 322) { at[0] = x; at[1] = y; at[2] = z; return c; } // its golden apple
-                }
+        for (Object o : w.blockEntities) {
+            if (!(o instanceof ChestBlockEntity c)) continue;
+            if (Math.abs(c.x - sx) > 9 || Math.abs(c.z - sz) > 9 || c.y < 40 || c.y > 127) continue;
+            if (w.getBlockId(c.x, c.y, c.z) != 54) continue;
+            for (int i = 0; i < c.size(); i++)
+                if (c.getStack(i) != null && c.getStack(i).itemId == 322) { at[0] = c.x; at[1] = c.y; at[2] = c.z; return c; } // its golden apple
         }
         return null;
     }
@@ -240,8 +244,18 @@ public final class Extras {
                         ensureSafeBase(w, cx + second[0], cy, cz + second[1]);
                         w.setBlock(cx + second[0], cy, cz + second[1], 54);
                     }
-                    if (!(w.getBlockEntity(cx, cy, cz) instanceof ChestBlockEntity c1)) continue;
+                    if (!(w.getBlockEntity(cx, cy, cz) instanceof ChestBlockEntity c1)) {
+                        w.setBlock(cx, cy, cz, 0);
+                        if (second != null) w.setBlock(cx + second[0], cy, cz + second[1], 0);
+                        continue;
+                    }
                     ChestBlockEntity c2 = second == null ? null : w.getBlockEntity(cx + second[0], cy, cz + second[1]) instanceof ChestBlockEntity c ? c : null;
+                    int cap = c1.size() + (c2 != null ? c2.size() : 0);
+                    if (cap < all.size()) {
+                        w.setBlock(cx, cy, cz, 0);
+                        if (second != null) w.setBlock(cx + second[0], cy, cz + second[1], 0);
+                        continue;
+                    }
                     int n1 = 0, n2 = 0;
                     for (ItemStack s : all) {
                         if (n1 < c1.size()) c1.setStack(n1++, s);

@@ -19,3 +19,6 @@ pack-test/.gradle/
 pack-test/run/
 # the pack's patched copy of Inventory Tweaks (MIT; pack-mod/tools/PatchInvTweaks.java)
 !client/instance/.minecraft/mods/InvTweaks-1.31-betapt.zip
+
+__pycache__/
+*.pyc
