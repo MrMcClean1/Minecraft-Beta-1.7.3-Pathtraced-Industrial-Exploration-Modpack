@@ -52,9 +52,16 @@ mod | betterf3 | BetterF3 | comfort | betterf3- |
 mod | blockhelper | Block Helper | comfort | BlockHelper- |
 mod | appleslices | Apple Slices | comfort | appleslices- |
 mod | nametag | Farn's Name Tag | comfort | farn_name_tag- |
+mod | bookandquill | Book and Quill | comfort | BookAndQuill- |
+mod | modernsounds | Modern Sounds for Beta | comfort | Modern Sounds for Beta- |
+mod | miningparity | Mining Delay Parity | comfort | mp_mining_parity- |
+mod | screenshotmeta | Screenshot Metadata | comfort | screenshotmetadata- |
+mod | betalan | BetaLAN (Open to LAN) | comfort | BetaLAN- |
 mod | unitweaks | UniTweaks | comfort | UniTweaks- |
 mod | smoothbeta | SmoothBeta | comfort | SmoothBeta- |
 mod | worldbackup | Legacy World Backup | comfort | legacy_world_backup- |
 mod | scoring | What Are You Scoring | comfort | WhatAreYouScoring- |
 
 mod | hardcore | Hardcore Mode (1 life) | optional | hardcore- |
+mod | winpriority | Windows Priority Boost | optional | WindowsPriorityBoost- |
+mod | releasetweaks | Release Tweaks (Top Slabs) | optional | release-tweaks- |

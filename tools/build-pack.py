@@ -11,6 +11,7 @@ Usage:
   python tools/build-pack.py packs/all-mods.json --out dist/
 """
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -41,7 +42,30 @@ def write_properties(path: Path, updates: dict, header: str = None):
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
-def build_pack(pack_file: Path, out_dir: Path, repo_root: Path):
+def write_mrpack(client_dst: Path, out_mrpack: Path, spec: dict):
+    """Exports a standard Modrinth/Prism Launcher .mrpack archive with overrides."""
+    index = {
+        "formatVersion": 1,
+        "game": "minecraft",
+        "versionId": spec.get("version", "1.0.0"),
+        "name": spec["name"],
+        "summary": spec.get("description", "Beta 1.7.3 Path-Traced Modpack"),
+        "files": [],
+        "dependencies": {
+            "minecraft": "b1.7.3",
+        },
+    }
+    mc_dir = client_dst / ".minecraft"
+    with zipfile.ZipFile(out_mrpack, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("modrinth.index.json", json.dumps(index, indent=2) + "\n")
+        for root, _, files in os.walk(mc_dir):
+            for fn in files:
+                full = Path(root) / fn
+                arc = "overrides/" + full.relative_to(mc_dir).as_posix()
+                zf.write(full, arc)
+
+
+def build_pack(pack_file: Path, out_dir: Path, repo_root: Path, also_mrpack: bool = False):
     spec = json.loads(pack_file.read_text(encoding="utf-8"))
     slug = spec["slug"]
     name = spec["name"]
@@ -148,6 +172,10 @@ def build_pack(pack_file: Path, out_dir: Path, repo_root: Path):
 
     print(f"[build-pack] Built {name}:")
     print(f"  Client zip: {zip_path} ({zip_path.stat().st_size:,} bytes)")
+    if also_mrpack:
+        mrpack_path = pack_out / f"{slug}.mrpack"
+        write_mrpack(client_dst, mrpack_path, spec)
+        print(f"  Modrinth .mrpack: {mrpack_path} ({mrpack_path.stat().st_size:,} bytes)")
     print(f"  Server dir: {server_dst}")
 
 
@@ -155,9 +183,10 @@ def main():
     ap = argparse.ArgumentParser(description="Build a Beta 1.7.3 modpack release from a pack JSON definition.")
     ap.add_argument("pack", type=Path, help="Path to pack JSON file (e.g. packs/adventure.json)")
     ap.add_argument("--out", type=Path, default=Path("dist"), help="Output directory")
+    ap.add_argument("--mrpack", action="store_true", help="Also export a Prism/Modrinth .mrpack archive")
     args = ap.parse_args()
     repo_root = Path(__file__).resolve().parent.parent
-    build_pack(args.pack, args.out, repo_root)
+    build_pack(args.pack, args.out, repo_root, also_mrpack=args.mrpack)
 
 
 if __name__ == "__main__":

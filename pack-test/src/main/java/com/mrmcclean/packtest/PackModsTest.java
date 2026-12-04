@@ -39,7 +39,8 @@ final class PackModsTest {
         check(none.isEmpty(), "every listed mod has its file in mods" + (none.isEmpty() ? "" : " (none for: " + none + ")"));
 
         p.choose("All Mods");
-        check(p.offIds().equals(Set.of("hardcore")), "All Mods: everything on except optional Hardcore Mode (off: " + p.offIds() + ")");
+        Set<String> optOff = Set.of("hardcore", "winpriority", "releasetweaks");
+        check(p.offIds().equals(optOff), "All Mods: everything on except optional mods (off: " + p.offIds() + ")");
         p.choose("Adventure");
         Set<String> adv = p.offIds();
         check(adv.contains("ic2") && adv.contains("buildcraft") && adv.contains("ee") && adv.contains("hardcore")
