@@ -153,7 +153,10 @@ public final class Goals {
             String kind = str(o, "kind", "item").toLowerCase(Locale.ROOT);
             String reward = str(o, "reward", "");
             String stage = normalizeStage(str(o, "stage", "Early"));
-            int count = o.has("count") && o.get("count").isJsonPrimitive() ? Math.max(1, o.get("count").getAsInt()) : 1;
+            int count = 1;
+            if (o.has("count") && o.get("count").isJsonPrimitive()) {
+                try { count = Math.max(1, o.get("count").getAsInt()); } catch (NumberFormatException ignored) {}
+            }
             String[] targets = parseTargets(o.has("targets") ? o.get("targets") : o.get("items"));
             out.add(new Goal(id, title, kind, targets, count, reward, stage));
         }
@@ -249,16 +252,19 @@ public final class Goals {
         }
     }
 
-    private static boolean matchesKill(String entityId, String simpleName, String fullName, String[] targets) {
+    static boolean matchesKill(String entityId, String simpleName, String fullName, String[] targets) {
         String idl = entityId == null ? "" : entityId.toLowerCase(Locale.ROOT);
-        String sl = simpleName.toLowerCase(Locale.ROOT), fl = fullName.toLowerCase(Locale.ROOT);
+        String sl = simpleName == null ? "" : simpleName.toLowerCase(Locale.ROOT);
+        String fl = fullName == null ? "" : fullName.toLowerCase(Locale.ROOT);
         for (String t : targets) {
-            String tl = t.toLowerCase(Locale.ROOT);
+            if (t == null) continue;
+            String tl = t.trim().toLowerCase(Locale.ROOT);
+            if (tl.isEmpty()) continue;
             String core = tl;
             if (core.length() > 6 && core.endsWith("entity")) core = core.substring(0, core.length() - 6);
             else if (core.length() > 6 && core.startsWith("entity")) core = core.substring(6);
-            if (!idl.isEmpty() && (idl.equals(tl) || idl.contains(tl) || idl.equals(core) || idl.contains(core))) return true;
-            if (sl.equals(tl) || sl.contains(tl) || fl.endsWith("." + tl)) return true;
+            if (!idl.isEmpty() && (idl.equals(tl) || idl.equals(core) || (tl.length() >= 4 && idl.contains(tl)) || (core.length() >= 4 && idl.contains(core)))) return true;
+            if (sl.equals(tl) || (tl.length() >= 4 && sl.contains(tl)) || fl.endsWith("." + tl)) return true;
         }
         return false;
     }

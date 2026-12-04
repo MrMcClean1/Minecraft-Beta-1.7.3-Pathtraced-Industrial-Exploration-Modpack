@@ -41,13 +41,13 @@ public final class PackModFixes {
         deferredLeaves[deferredCount++] = packPos(x, y, z);
     }
 
-    private static long packPos(int x, int y, int z) {
+    static long packPos(int x, int y, int z) {
         return (((long) (x & 0x3FFFFFF)) << 38) | (((long) (z & 0x3FFFFFF)) << 12) | (y & 0xFFF);
     }
 
-    private static int unpackX(long p) { int v = (int) (p >> 38); return v >= 0x2000000 ? v - 0x4000000 : v; }
-    private static int unpackZ(long p) { int v = (int) ((p >> 12) & 0x3FFFFFFL); return v >= 0x2000000 ? v - 0x4000000 : v; }
-    private static int unpackY(long p) { return (int) (p & 0xFFFL); }
+    static int unpackX(long p) { return (int) (p >> 38); }
+    static int unpackZ(long p) { int v = (int) ((p >> 12) & 0x3FFFFFFL); return v >= 0x2000000 ? v - 0x4000000 : v; }
+    static int unpackY(long p) { return (int) (p & 0xFFFL); }
 
     private static boolean ensureNctLeafProps() {
         if (!nctLeafLookupDone) {
@@ -72,89 +72,158 @@ public final class PackModFixes {
         return res;
     }
 
+    /** Zero-boxing open-addressing long -> byte(1..7) table + 7-bucket level-order BFS for NCT leaves. */
+    private static long[] htKeys = new long[2048];
+    private static byte[] htVals = new byte[2048];
+    private static int[] htUsed = new int[2048];
+    private static final int[][] buckets = new int[8][256];
+    private static final int[] bucketLen = new int[8];
+
+    private static int htMask(int cap) { return cap - 1; }
+    private static int htHash(long k) {
+        k ^= (k >>> 33);
+        k *= 0xff51afd7ed558ccdL;
+        k ^= (k >>> 33);
+        return (int) k;
+    }
+
+    private static int htPut(long key, byte val, int mask) {
+        int slot = htHash(key) & mask;
+        while (true) {
+            byte cur = htVals[slot];
+            if (cur == 0) {
+                htKeys[slot] = key;
+                htVals[slot] = val;
+                return slot;
+            }
+            if (htKeys[slot] == key) return -1;
+            slot = (slot + 1) & mask;
+        }
+    }
+
+    private static int htFind(long key, int mask) {
+        int slot = htHash(key) & mask;
+        while (true) {
+            byte cur = htVals[slot];
+            if (cur == 0) return -1;
+            if (htKeys[slot] == key) return slot;
+            slot = (slot + 1) & mask;
+        }
+    }
+
+    private static void pushBucket(int d, int slot) {
+        int len = bucketLen[d];
+        int[] arr = buckets[d];
+        if (len >= arr.length) {
+            arr = java.util.Arrays.copyOf(arr, arr.length * 2);
+            buckets[d] = arr;
+        }
+        arr[len] = slot;
+        bucketLen[d] = len + 1;
+    }
+
     /**
-     * Single-pass multi-source BFS for all NCT leaves placed during chunk decoration.
-     * Avoids thousands of redundant recursive/queued updateDistance calls per tree while setting exact distances (1..7).
+     * Single-pass multi-source 7-bucket level-order BFS for all NCT leaves placed during chunk decoration.
+     * Zero boxing allocations; every leaf is relaxed at most once in strict ascending distance order (1..6).
      */
     private static void flushNctLeaves(net.minecraft.world.World world) {
         int count = deferredCount;
         deferredCount = 0;
         if (world == null || count == 0 || !ensureNctLeafProps()) return;
-        java.util.HashMap<Long, Integer> distMap = new java.util.HashMap<>(count * 2);
-        long[] queue = new long[count];
-        int qHead = 0, qTail = 0;
-        // Collect unique non-persistent NCT leaves and seed distance from adjacent logs or already-settled leaves
+
+        int cap = 16;
+        while (cap < count * 2) cap <<= 1;
+        if (htKeys.length < cap) {
+            htKeys = new long[cap];
+            htVals = new byte[cap];
+            htUsed = new int[cap];
+        }
+        int mask = htMask(cap);
+        int usedCount = 0;
+        for (int d = 1; d <= 6; d++) bucketLen[d] = 0;
+
+        // Collect unique non-persistent NCT leaves
         for (int i = 0; i < count; i++) {
             long key = deferredLeaves[i];
-            if (distMap.containsKey(key)) continue;
+            if (htFind(key, mask) >= 0) continue;
             int x = unpackX(key), y = unpackY(key), z = unpackZ(key);
             if (!world.isPosLoaded(x, y, z)) continue;
             net.modificationstation.stationapi.api.block.BlockState st = world.getBlockState(x, y, z);
             if (!nctLeavesClass.isInstance(st.getBlock())) continue;
             if (Boolean.TRUE.equals(st.get(nctPersistentProp))) continue;
-            distMap.put(key, 7);
+            int slot = htPut(key, (byte) 7, mask);
+            if (slot >= 0) htUsed[usedCount++] = slot;
         }
-        if (distMap.isEmpty()) return;
-        for (java.util.Map.Entry<Long, Integer> e : distMap.entrySet()) {
-            long key = e.getKey();
-            int x = unpackX(key), y = unpackY(key), z = unpackZ(key);
-            int best = 7;
-            for (int[] d : DIRS6) {
-                int nx = x + d[0], ny = y + d[1], nz = z + d[2];
-                if (ny < 0 || ny > 127) continue;
-                long nKey = packPos(nx, ny, nz);
-                if (distMap.containsKey(nKey)) continue; // deferred leaf: resolved by BFS
-                if (!world.isPosLoaded(nx, ny, nz)) continue;
-                net.modificationstation.stationapi.api.block.BlockState nSt = world.getBlockState(nx, ny, nz);
-                if (isLogState(nSt)) {
-                    best = 1;
-                    break;
-                }
-                if (nctLeavesClass.isInstance(nSt.getBlock())) {
-                    int nd = nSt.get(nctDistanceProp);
-                    if (nd >= 1 && nd + 1 < best) best = nd + 1;
-                }
-            }
-            if (best < 7) {
-                e.setValue(best);
-                if (qTail >= queue.length) queue = java.util.Arrays.copyOf(queue, queue.length * 2);
-                queue[qTail++] = key;
-            }
-        }
-        // BFS outward through deferred leaves (levels 1..6)
-        while (qHead < qTail) {
-            long key = queue[qHead++];
-            int cur = distMap.get(key);
-            if (cur >= 6) continue;
-            int nextD = cur + 1;
-            int x = unpackX(key), y = unpackY(key), z = unpackZ(key);
-            for (int[] d : DIRS6) {
-                int nx = x + d[0], ny = y + d[1], nz = z + d[2];
-                if (ny < 0 || ny > 127) continue;
-                long nKey = packPos(nx, ny, nz);
-                Integer prev = distMap.get(nKey);
-                if (prev != null && prev > nextD) {
-                    distMap.put(nKey, nextD);
-                    if (qTail >= queue.length) queue = java.util.Arrays.copyOf(queue, queue.length * 2);
-                    queue[qTail++] = nKey;
-                }
-            }
-        }
-        // Write final distances once with relighting suppressed
-        boolean prevNoRelight = noRelight;
-        noRelight = true;
+        if (usedCount == 0) return;
+
         try {
-            for (java.util.Map.Entry<Long, Integer> e : distMap.entrySet()) {
-                long key = e.getKey();
-                int finalDist = e.getValue();
+            // Seed distances from adjacent logs or already-settled leaves into distance buckets 1..6
+            for (int i = 0; i < usedCount; i++) {
+                int slot = htUsed[i];
+                long key = htKeys[slot];
                 int x = unpackX(key), y = unpackY(key), z = unpackZ(key);
-                net.modificationstation.stationapi.api.block.BlockState st = world.getBlockState(x, y, z);
-                if (nctLeavesClass.isInstance(st.getBlock()) && st.get(nctDistanceProp) != finalDist) {
-                    world.setBlockStateWithoutNotifyingNeighbors(x, y, z, st.with(nctDistanceProp, finalDist));
+                int best = 7;
+                for (int[] d : DIRS6) {
+                    int nx = x + d[0], ny = y + d[1], nz = z + d[2];
+                    if (ny < 0 || ny > 255) continue;
+                    long nKey = packPos(nx, ny, nz);
+                    if (htFind(nKey, mask) >= 0) continue;
+                    if (!world.isPosLoaded(nx, ny, nz)) continue;
+                    net.modificationstation.stationapi.api.block.BlockState nSt = world.getBlockState(nx, ny, nz);
+                    if (isLogState(nSt)) { best = 1; break; }
+                    if (nctLeavesClass.isInstance(nSt.getBlock())) {
+                        int nd = nSt.get(nctDistanceProp);
+                        if (nd >= 1 && nd + 1 < best) best = nd + 1;
+                    }
                 }
+                if (best < 7) {
+                    htVals[slot] = (byte) best;
+                    pushBucket(best, slot);
+                }
+            }
+
+            // Strict level-order BFS across buckets 1..5 -> relaxing into bucket d+1
+            for (int curD = 1; curD <= 5; curD++) {
+                int nextD = curD + 1;
+                int[] b = buckets[curD];
+                int bLen = bucketLen[curD];
+                for (int bi = 0; bi < bLen; bi++) {
+                    int slot = b[bi];
+                    if (htVals[slot] != curD) continue;
+                    long key = htKeys[slot];
+                    int x = unpackX(key), y = unpackY(key), z = unpackZ(key);
+                    for (int[] d : DIRS6) {
+                        int nx = x + d[0], ny = y + d[1], nz = z + d[2];
+                        if (ny < 0 || ny > 255) continue;
+                        int nSlot = htFind(packPos(nx, ny, nz), mask);
+                        if (nSlot >= 0 && htVals[nSlot] > nextD) {
+                            htVals[nSlot] = (byte) nextD;
+                            pushBucket(nextD, nSlot);
+                        }
+                    }
+                }
+            }
+
+            // Write final distances once with relighting suppressed
+            boolean prevNoRelight = noRelight;
+            noRelight = true;
+            try {
+                for (int i = 0; i < usedCount; i++) {
+                    int slot = htUsed[i];
+                    long key = htKeys[slot];
+                    int finalDist = htVals[slot];
+                    int x = unpackX(key), y = unpackY(key), z = unpackZ(key);
+                    net.modificationstation.stationapi.api.block.BlockState st = world.getBlockState(x, y, z);
+                    if (nctLeavesClass.isInstance(st.getBlock()) && st.get(nctDistanceProp) != finalDist) {
+                        world.setBlockStateWithoutNotifyingNeighbors(x, y, z, st.with(nctDistanceProp, finalDist));
+                    }
+                }
+            } finally {
+                noRelight = prevNoRelight;
             }
         } finally {
-            noRelight = prevNoRelight;
+            // Clear only touched slots in O(usedCount)
+            for (int i = 0; i < usedCount; i++) htVals[htUsed[i]] = 0;
         }
     }
 

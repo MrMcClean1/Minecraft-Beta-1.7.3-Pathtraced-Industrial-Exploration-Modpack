@@ -65,7 +65,8 @@ public final class BotRoster {
             String chapters = mergeChapter(row.getOrDefault("chapters", ""), ERA_NAME);
             row.put("chapters", chapters);
             long worldDays = Math.max(1L, (w.getTime() / 24000L) + 1L);
-            int townBldgs = Town.buildingCount(w, p.name);
+            String townOwner = p != null ? p.name : b.owner;
+            int townBldgs = townOwner == null || townOwner.isEmpty() ? 0 : Town.buildingCount(w, townOwner);
             String stats = "days=" + worldDays + ",buildings=" + townBldgs + ",entries=" + b.brain.diary.size();
             row.put("stats", stats);
         }
