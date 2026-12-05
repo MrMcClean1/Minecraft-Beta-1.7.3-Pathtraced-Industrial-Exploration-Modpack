@@ -105,6 +105,26 @@ def check_modpack_repo(repo: pathlib.Path) -> List[str]:
             for src_rel in spec.get("extra_files", {}):
                 if not (repo / src_rel).is_file():
                     errs.append(f"L07_PACK_SPEC: {pf.name} missing extra_file {src_rel}")
+
+    # L11: pack-mod mixin registration parity & critical Beta Pi invariant guards
+    pm_root = repo / "pack-mod" / "src" / "main"
+    mj = pm_root / "resources" / "eebalance.mixins.json"
+    if mj.is_file():
+        cfg = json.loads(mj.read_text(encoding="utf-8"))
+        reg = set(cfg.get("mixins", []) + cfg.get("client", []) + cfg.get("server", []))
+        mdir = pm_root / "java" / "com" / "mrmcclean" / "eebalance" / "mixin"
+        if mdir.is_dir():
+            top_mixins = {p.stem for p in mdir.glob("*.java")}
+            for unreg in sorted(top_mixins - reg):
+                errs.append(f"L11_UNREGISTERED_MIXIN: {unreg}.java not in eebalance.mixins.json")
+            for missing in sorted(reg - top_mixins):
+                errs.append(f"L11_MISSING_MIXIN_FILE: {missing} in eebalance.mixins.json has no file")
+        sm = mdir / "SmeltingCacheMixin.java"
+        if sm.is_file() and ").copy()" not in sm.read_text(encoding="utf-8"):
+            errs.append("L11_SMELT_DEFENSIVE_COPY: SmeltingCacheMixin must return defensive ItemStack.copy()")
+        ear = mdir / "ServerEntityEarMixin.java"
+        if ear.is_file() and "BotEntity" not in ear.read_text(encoding="utf-8"):
+            errs.append("L11_EAR_BOT_EXEMPTION: ServerEntityEarMixin must exempt BotEntity and bosses")
     return errs
 
 
@@ -238,7 +258,7 @@ def main() -> int:
         if len(errors) > 50:
             print(f"  ... and {len(errors) - 50} more")
         return 1
-    print("REPO LINT PASSED: 0 violations across all mechanical checks (L01-L10).")
+    print("REPO LINT PASSED: 0 violations across all mechanical checks (L01-L11).")
     return 0
 
 

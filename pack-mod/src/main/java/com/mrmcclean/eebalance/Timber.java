@@ -82,10 +82,6 @@ public final class Timber {
         return player != null && player.getHand() != null && player.getHand().getItem() instanceof net.minecraft.item.ShearsItem;
     }
 
-    public static boolean isNctLeafBlock(Block b) {
-        return b != null && "io.github.GlacialSkyfarer.notcoppertools.block.NCTLeavesBlock".equals(b.getClass().getName());
-    }
-
     public static boolean isModdedLeafDropBlock(Block b) {
         if (b == null) return false;
         String n = b.getClass().getName();
@@ -169,12 +165,28 @@ public final class Timber {
             "pipe", "crate", "box", "barrel", "frame", "ladder", "button", "plate", "lever", "torch", "bookshelf", "jukebox", "note",
             "planks", "board", "beam", "machine", "engine", "tank", "workbench", "furnace"};
 
+    private static volatile Block[] cachedBlocks;
+    private static volatile byte[] logCache;
+
     /** A tree's trunk: Beta's log, or a modded block of wood whose name says log or wood (IC2's rubber wood, the Twilight Forest's logs). */
     public static boolean isLog(int id) {
         if (id == Block.LOG.id) return true;
-        if (id == Block.PLANKS.id) return false; // Beta calls its planks "wood"
-        Block b = id > 0 && id < Block.BLOCKS.length ? Block.BLOCKS[id] : null;
-        if (b == null || b.material != Material.WOOD) return false;
+        if (id == Block.PLANKS.id || id <= 0 || id >= Block.BLOCKS.length) return false;
+        Block b = Block.BLOCKS[id];
+        if (b == null) return false;
+        Block[] cb = cachedBlocks;
+        byte[] lc = logCache;
+        if (cb != null && lc != null && id < lc.length && cb[id] == b) {
+            byte state = lc[id];
+            if (state != 0) return state == 2;
+        }
+        boolean res = computeIsLog(b);
+        cacheLogResult(id, b, res);
+        return res;
+    }
+
+    private static boolean computeIsLog(Block b) {
+        if (b.material != Material.WOOD) return false;
         String name = b.getTranslationKey();
         if (name == null) return false;
         name = name.toLowerCase(Locale.ROOT);
@@ -182,6 +194,16 @@ public final class Timber {
         if (!(name.contains("log") || name.contains("wood") || name.contains("trunk") || cls.contains("log"))) return false;
         for (String n : NOT_LOGS) if (name.contains(n)) return false;
         return true;
+    }
+
+    private static synchronized void cacheLogResult(int id, Block b, boolean res) {
+        int len = Block.BLOCKS.length;
+        if (logCache == null || logCache.length < len) {
+            logCache = new byte[len];
+            cachedBlocks = new Block[len];
+        }
+        cachedBlocks[id] = b;
+        logCache[id] = (byte) (res ? 2 : 1);
     }
 
     private static boolean isLeaves(int id) {
@@ -271,25 +293,78 @@ public final class Timber {
      * fronds) breaks with its normal drops: saplings, apples, a modded tree's own saplings, and hanging coconuts.
      */
     private static void dropLeaves(World world, List<int[]> logs, boolean palm) {
+        if (logs.isEmpty()) return;
         int r = palm ? 5 : 4;
-        Set<Long> checked = new HashSet<>();
-        for (int[] l : logs)
-            for (int dx = -r; dx <= r; dx++) for (int dy = -3; dy <= 4; dy++) for (int dz = -r; dz <= r; dz++) {
-                int x = l[0] + dx, y = l[1] + dy, z = l[2] + dz;
-                if (y < 1 || y > 127 || !checked.add(pack(x, y, z))) continue;
-                int id = world.getBlockId(x, y, z);
-                boolean dropIt = isLeaves(id) || (palm && isCoconut(id));
-                if (!dropIt || logNear(world, x, y, z, r)) continue;
-                int m = world.getBlockMeta(x, y, z);
-                world.setBlock(x, y, z, 0);
-                Block.BLOCKS[id].dropStacks(world, x, y, z, m);
+        // 1. Compute bounding box of felled trunk once.
+        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE;
+        int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+        int minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
+        for (int[] l : logs) {
+            if (l[0] < minX) minX = l[0];
+            if (l[0] > maxX) maxX = l[0];
+            if (l[1] < minY) minY = l[1];
+            if (l[1] > maxY) maxY = l[1];
+            if (l[2] < minZ) minZ = l[2];
+            if (l[2] > maxZ) maxZ = l[2];
+        }
+        int cMinX = minX - r, cMaxX = maxX + r;
+        int cMinY = Math.max(1, minY - 3), cMaxY = Math.min(127, maxY + 4);
+        int cMinZ = minZ - r, cMaxZ = maxZ + r;
+
+        int sMinX = minX - 2 * r, sMaxX = maxX + 2 * r;
+        int sMinY = Math.max(1, minY - 7), sMaxY = Math.min(127, maxY + 8);
+        int sMinZ = minZ - 2 * r, sMaxZ = maxZ + 2 * r;
+
+        // 2. Single-pass scan with zero HashSet<Long> allocations: collect remaining logs & candidate leaves.
+        List<int[]> nearLogs = new ArrayList<>();
+        List<int[]> candidates = new ArrayList<>();
+        for (int x = sMinX; x <= sMaxX; x++) {
+            boolean inX = x >= cMinX && x <= cMaxX;
+            for (int z = sMinZ; z <= sMaxZ; z++) {
+                boolean inXZ = inX && z >= cMinZ && z <= cMaxZ;
+                for (int y = sMinY; y <= sMaxY; y++) {
+                    int id = world.getBlockId(x, y, z);
+                    if (id == 0) continue;
+                    if (id == Block.LOG.id || isLog(id)) {
+                        nearLogs.add(new int[]{x, y, z});
+                    } else if (inXZ && y >= cMinY && y <= cMaxY && (isLeaves(id) || (palm && isCoconut(id)))) {
+                        candidates.add(new int[]{x, y, z, id});
+                    }
+                }
             }
+        }
+
+        // 3. Drop candidate leaves/coconuts within (r, [-3..4], r) of felled trunk and > (r, 4, r) from remaining logs.
+        int logCount = nearLogs.size();
+        int felledCount = logs.size();
+        for (int i = 0; i < candidates.size(); i++) {
+            int[] c = candidates.get(i);
+            int x = c[0], y = c[1], z = c[2], id = c[3];
+            if (!withinFelledTrunk(logs, felledCount, x, y, z, r)) continue;
+            if (hasRemainingLogNear(nearLogs, logCount, x, y, z, r)) continue;
+            int m = world.getBlockMeta(x, y, z);
+            world.setBlock(x, y, z, 0);
+            Block.BLOCKS[id].dropStacks(world, x, y, z, m);
+        }
     }
 
-    private static boolean logNear(World world, int x, int y, int z, int r) {
-        for (int dx = -r; dx <= r; dx++) for (int dy = -4; dy <= 4; dy++) for (int dz = -r; dz <= r; dz++) {
-            int id = world.getBlockId(x + dx, y + dy, z + dz);
-            if (id == Block.LOG.id || (id != 0 && isLog(id))) return true;
+    private static boolean withinFelledTrunk(List<int[]> logs, int count, int x, int y, int z, int r) {
+        for (int i = 0; i < count; i++) {
+            int[] l = logs.get(i);
+            int dy = y - l[1];
+            if (dy >= -3 && dy <= 4 && Math.abs(x - l[0]) <= r && Math.abs(z - l[2]) <= r) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasRemainingLogNear(List<int[]> nearLogs, int count, int x, int y, int z, int r) {
+        for (int i = 0; i < count; i++) {
+            int[] nl = nearLogs.get(i);
+            if (Math.abs(nl[0] - x) <= r && Math.abs(nl[1] - y) <= 4 && Math.abs(nl[2] - z) <= r) {
+                return true;
+            }
         }
         return false;
     }

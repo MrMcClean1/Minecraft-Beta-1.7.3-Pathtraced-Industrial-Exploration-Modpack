@@ -28,6 +28,7 @@ public final class Watchdog {
     private static final long FIRST = 5_000_000_000L, AGAIN = 10_000_000_000L;
     private static final int MAX_REPORTS = 60;
     private static final long DEFAULT_BUDGET_MS = 15L;
+    private static final int DEFAULT_EAR = 32;
     private static final int MAX_SLICE_BLOCKS = 1024;
     private static final long TICK_HEADROOM_CAP_NS = 36_000_000L;
 
@@ -38,6 +39,7 @@ public final class Watchdog {
     private static volatile Throwable crashed;
     private static int reports;
     public static long budgetNanos = DEFAULT_BUDGET_MS * 1_000_000L;
+    public static int entityActivationRange = DEFAULT_EAR;
 
     /** Called when MinecraftServer.run catches an unexpected exception and stops ticking (ServerTickMixin). */
     public static void serverCrashed(MinecraftServer s, Throwable t) {
@@ -96,22 +98,24 @@ public final class Watchdog {
         if (main == null) {
             main = Thread.currentThread();
             server = s;
-            budgetNanos = readBudget() * 1_000_000L;
+            budgetNanos = readLongProp("lighting-budget-ms", DEFAULT_BUDGET_MS) * 1_000_000L;
+            entityActivationRange = (int) Math.max(0L, Math.min(128L, readLongProp("entity-activation-range", DEFAULT_EAR)));
             Thread t = new Thread(Watchdog::watch, "EE Balance server watchdog");
             t.setDaemon(true);
             t.start();
-            LOG.info("[EE Balance] Server watchdog on; lighting budget " + (budgetNanos > 0 ? budgetNanos / 1_000_000 + " ms a tick" : "off"));
+            LOG.info("[EE Balance] Server watchdog on; lighting budget " + (budgetNanos > 0 ? budgetNanos / 1_000_000 + " ms a tick" : "off")
+                    + "; entity-activation-range " + (entityActivationRange > 0 ? entityActivationRange + " blocks" : "off"));
         }
     }
 
-    private static long readBudget() {
+    private static long readLongProp(String key, long def) {
         try {
             java.util.Properties p = new java.util.Properties();
             java.nio.file.Path f = java.nio.file.Path.of("server.properties");
             if (java.nio.file.Files.exists(f)) try (var r = java.nio.file.Files.newBufferedReader(f)) { p.load(r); }
-            return Long.parseLong(p.getProperty("lighting-budget-ms", Long.toString(DEFAULT_BUDGET_MS)).trim());
+            return Long.parseLong(p.getProperty(key, Long.toString(def)).trim());
         } catch (Exception e) {
-            return DEFAULT_BUDGET_MS;
+            return def;
         }
     }
 
