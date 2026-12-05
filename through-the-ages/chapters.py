@@ -335,6 +335,7 @@ OPTIONAL_MODS: Dict[str, List[Dict[str, str]]] = {
         {"id": "legacyfix", "name": "LegacyFix (Legacy Patches)", "prefix": "legacyfix-", "note": "Legacy JVM/audio technical fixes"},
     ],
     "beta": [
+        {"id": "smoothbeta", "name": "SmoothBeta (Chunk & Render Perf)", "prefix": "SmoothBeta-", "note": "Faster chunk cache and OpenGL multidraw rendering (ON by default)"},
         {"id": "book_and_quill", "name": "Book and Quill", "prefix": "BookAndQuill-", "note": "Craftable written books and journals"},
         {"id": "modern_sounds", "name": "Modern Sounds for Beta", "prefix": "Modern Sounds for Beta-", "note": "Adds missing modern sound effects"},
         {"id": "mining_parity", "name": "Mining Delay Parity", "prefix": "mp_mining_parity-", "note": "Responsive click-mining on multiplayer servers"},
