@@ -71,7 +71,25 @@ public final class Timber {
         return Kind.OTHER;
     }
 
-    public static boolean enabled = true, vanilla = true, modded = true, needsAxe = true, shiftClickChests = true;
+    public static boolean enabled = true, vanilla = true, modded = true, needsAxe = true, shiftClickChests = true, nctLeafDrops = false;
+    /** True on the current thread while a player is breaking a block with shears (LeafDropsMixin). */
+    public static final ThreadLocal<Boolean> shearsBreaking = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    public static boolean holdingShears(PlayerEntity player) {
+        return player != null && player.getHand() != null && player.getHand().getItem() instanceof net.minecraft.item.ShearsItem;
+    }
+
+    public static boolean isNctLeafBlock(Block b) {
+        return b != null && "io.github.GlacialSkyfarer.notcoppertools.block.NCTLeavesBlock".equals(b.getClass().getName());
+    }
+
+    public static boolean isModdedLeafDropBlock(Block b) {
+        if (b == null) return false;
+        String n = b.getClass().getName();
+        return "io.github.GlacialSkyfarer.notcoppertools.block.NCTLeavesBlock".equals(n)
+                || "net.danygames2014.tropicraft.block.PalmLeavesBlock".equals(n)
+                || "net.danygames2014.tropicraft.block.FruitTreeLeavesBlock".equals(n);
+    }
     public static Mode mode = Mode.ALWAYS;
     /** Single player and client only: how loud mobs are (0 to 1), from the same Options screen (MobVolumeMixin). */
     public static float mobVolume = 1f;
@@ -98,6 +116,7 @@ public final class Timber {
         for (Kind k : Kind.values()) k.on = bool(p, key(k.key), k.byDefault); // and then each kind of them (the Twilight Forest's giants stand unless switched on)
         needsAxe = bool(p, key("timberNeedsAxe"), true);
         shiftClickChests = bool(p, key("shiftClickChests"), true);
+        nctLeafDrops = bool(p, key("nctLeafDrops"), false);
         try { mobVolume = Math.max(0f, Math.min(1f, Float.parseFloat(p.getProperty("mobVolume", "1").trim()))); } catch (NumberFormatException e) { mobVolume = 1f; }
         if (server && Files.exists(f) && p.getProperty(key("timber")) == null) {
             try {
@@ -108,11 +127,13 @@ public final class Timber {
                         + "# with modded trees on, each kind on its own (true or false)\n"
                         + "timber-ic2-trees=true\ntimber-aether-trees=true\ntimber-twilight-trees=false\ntimber-other-trees=true\n"
                         + "# shift-click moves items between your inventory and modded chests and backpacks too (true or false)\n"
-                        + "shift-click-chests=true\n", java.nio.file.StandardOpenOption.APPEND);
+                        + "shift-click-chests=true\n"
+                        + "# allow Copper Tools / modded leaves to drop leaf blocks without shears (false = shears only, like vanilla)\n"
+                        + "nct-leaf-drops=false\n", java.nio.file.StandardOpenOption.APPEND);
             } catch (Exception ignored) {}
         }
-        EEBalance.LOG.info("Timber: {} ({}, vanilla trees {}, modded trees {}, needs an axe {}); shift-click into modded chests {}",
-                enabled ? "on" : "off", mode.name().toLowerCase(Locale.ROOT), vanilla, modded, needsAxe, shiftClickChests);
+        EEBalance.LOG.info("Timber: {} ({}, vanilla trees {}, modded trees {}, needs an axe {}); shift-click into modded chests {}; copper leaf drops {}",
+                enabled ? "on" : "off", mode.name().toLowerCase(Locale.ROOT), vanilla, modded, needsAxe, shiftClickChests, nctLeafDrops);
     }
 
     /** server.properties spells keys with dashes (timber-mode), eebalance.properties as written (timberMode). */
@@ -129,6 +150,8 @@ public final class Timber {
                 + "timberIc2Trees=" + Kind.IC2.on + "\ntimberAetherTrees=" + Kind.AETHER.on + "\ntimberTwilightTrees=" + Kind.TWILIGHT.on + "\ntimberOtherTrees=" + Kind.OTHER.on + "\n"
                 + "# shift-click moves items between your inventory and modded chests and backpacks too (Beta does its own chest)\n"
                 + "shiftClickChests=" + shiftClickChests + "\n"
+                + "# allow Copper Tools / modded leaves to drop leaf blocks without shears (false = shears only, like vanilla)\n"
+                + "nctLeafDrops=" + nctLeafDrops + "\n"
                 + "# how loud mobs are, 0 (silent) to 1 (as loud as Beta makes them); also in Options > Pack Options\n"
                 + "mobVolume=" + mobVolume + "\n";
     }
