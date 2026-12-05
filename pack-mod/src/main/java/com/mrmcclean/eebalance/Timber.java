@@ -33,7 +33,9 @@ public final class Timber {
     /** Modded trees by where they come from, each switched on its own (Options > Pack Options > Modded trees...). */
     public enum Kind {
         IC2("IndustrialCraft rubber trees", "timberIc2Trees", true), AETHER("Aether trees", "timberAetherTrees", true),
-        TWILIGHT("Twilight Forest trees", "timberTwilightTrees", false), OTHER("Other mods' trees", "timberOtherTrees", true);
+        TWILIGHT("Twilight Forest trees", "timberTwilightTrees", false),
+        TROPICRAFT("Tropicraft palm trees", "timberTropicraftTrees", true),
+        OTHER("Other mods' trees", "timberOtherTrees", true);
         public final String label, key;
         public final boolean byDefault;
         public boolean on;
@@ -68,6 +70,7 @@ public final class Timber {
         if (where.contains("industrialcraft") || where.startsWith("ic2.")) return Kind.IC2;
         if (where.contains("aether")) return Kind.AETHER;
         if (where.contains("twilight") || b.getClass().getSimpleName().startsWith("BlockTF")) return Kind.TWILIGHT;
+        if (where.contains("tropicraft")) return Kind.TROPICRAFT;
         return Kind.OTHER;
     }
 
@@ -124,16 +127,16 @@ public final class Timber {
                         + "# who haven't picked their own with /timber always or /timber sneak (the pack's Options button does it for them):\n"
                         + "# always, or sneaking. Vanilla and modded trees on their own; timber-needs-axe: only with an axe or chainsaw.\n"
                         + "timber=true\ntimber-mode=always\ntimber-vanilla-trees=true\ntimber-modded-trees=false\ntimber-needs-axe=true\n"
-                        + "# with modded trees on, each kind on its own (true or false)\n"
-                        + "timber-ic2-trees=true\ntimber-aether-trees=true\ntimber-twilight-trees=false\ntimber-other-trees=true\n"
+                        + "# with modded trees on, each kind on its own (true or false); Tropicraft palm trees also have their own default-on toggle\n"
+                        + "timber-ic2-trees=true\ntimber-aether-trees=true\ntimber-twilight-trees=false\ntimber-tropicraft-trees=true\ntimber-other-trees=true\n"
                         + "# shift-click moves items between your inventory and modded chests and backpacks too (true or false)\n"
                         + "shift-click-chests=true\n"
                         + "# allow Copper Tools / modded leaves to drop leaf blocks without shears (false = shears only, like vanilla)\n"
                         + "nct-leaf-drops=false\n", java.nio.file.StandardOpenOption.APPEND);
             } catch (Exception ignored) {}
         }
-        EEBalance.LOG.info("Timber: {} ({}, vanilla trees {}, modded trees {}, needs an axe {}); shift-click into modded chests {}; copper leaf drops {}",
-                enabled ? "on" : "off", mode.name().toLowerCase(Locale.ROOT), vanilla, modded, needsAxe, shiftClickChests, nctLeafDrops);
+        EEBalance.LOG.info("Timber: {} ({}, vanilla trees {}, modded trees {}, tropicraft palms {}, needs an axe {}); shift-click into modded chests {}; copper leaf drops {}",
+                enabled ? "on" : "off", mode.name().toLowerCase(Locale.ROOT), vanilla, modded, Kind.TROPICRAFT.on, needsAxe, shiftClickChests, nctLeafDrops);
     }
 
     /** server.properties spells keys with dashes (timber-mode), eebalance.properties as written (timberMode). */
@@ -146,8 +149,9 @@ public final class Timber {
                 + "# while you sneak). Vanilla and modded trees can be switched on their own; timberNeedsAxe: only with an axe or chainsaw.\n"
                 + "timber=" + enabled + "\ntimberMode=" + mode.name().toLowerCase(Locale.ROOT) + "\ntimberVanillaTrees=" + vanilla
                 + "\ntimberModdedTrees=" + modded + "\ntimberNeedsAxe=" + needsAxe + "\n"
-                + "# with modded trees on, each kind on its own: IndustrialCraft's rubber trees, the Aether's, the Twilight Forest's, other mods'\n"
-                + "timberIc2Trees=" + Kind.IC2.on + "\ntimberAetherTrees=" + Kind.AETHER.on + "\ntimberTwilightTrees=" + Kind.TWILIGHT.on + "\ntimberOtherTrees=" + Kind.OTHER.on + "\n"
+                + "# with modded trees on, each kind on its own: IndustrialCraft's rubber trees, the Aether's, the Twilight Forest's, Tropicraft's palm trees, other mods'\n"
+                + "timberIc2Trees=" + Kind.IC2.on + "\ntimberAetherTrees=" + Kind.AETHER.on + "\ntimberTwilightTrees=" + Kind.TWILIGHT.on
+                + "\ntimberTropicraftTrees=" + Kind.TROPICRAFT.on + "\ntimberOtherTrees=" + Kind.OTHER.on + "\n"
                 + "# shift-click moves items between your inventory and modded chests and backpacks too (Beta does its own chest)\n"
                 + "shiftClickChests=" + shiftClickChests + "\n"
                 + "# allow Copper Tools / modded leaves to drop leaf blocks without shears (false = shears only, like vanilla)\n"
@@ -185,6 +189,11 @@ public final class Timber {
         return b != null && b.material == Material.LEAVES;
     }
 
+    private static boolean isCoconut(int id) {
+        Block b = id > 0 && id < Block.BLOCKS.length ? Block.BLOCKS[id] : null;
+        return b != null && "net.danygames2014.tropicraft.block.CoconutBlock".equals(b.getClass().getName());
+    }
+
     /** An axe, or anything else that cuts wood faster than a hand (chainsaws, Dark Matter axes, the Twilight Forest's). */
     private static boolean axe(ItemStack hand) {
         if (hand == null || hand.getItem() == null) return false;
@@ -201,9 +210,13 @@ public final class Timber {
         if (!enabled || world == null || player == null || world.isRemote) return;
         if (!isLog(id)) return;
         boolean isVanilla = overworldLog(id);
-        // the Twilight Forest builds its trees from Beta's own logs: in its dimension its switch decides too
+        Kind kind = kindOf(Block.BLOCKS[id]);
+        // the Twilight Forest builds its trees from Beta's own logs: in its dimension its switch decides too.
+        // Tropicraft palm trees have their own toggle (enabled by default) so they work even while general modded trees are off.
         boolean allowed = inTwilight(world) ? Kind.TWILIGHT.on && (isVanilla ? vanilla : modded)
-                : isVanilla ? vanilla : modded && kindOf(Block.BLOCKS[id]).on;
+                : isVanilla ? vanilla
+                : kind == Kind.TROPICRAFT ? Kind.TROPICRAFT.on
+                : modded && kind.on;
         if (!allowed) return;
         if (modeFor(player) == Mode.SNEAKING && !player.isSneaking()) return;
         if (needsAxe && !axe(player.getHand())) return;
@@ -249,30 +262,32 @@ public final class Timber {
             }
             done++;
         }
-        dropLeaves(world, logs);
+        dropLeaves(world, logs, kind == Kind.TROPICRAFT);
     }
 
     /**
      * The leaves the tree leaves behind fall at once instead of decaying over the next minutes: every leaf block near
-     * the felled logs with no log of any tree within 4 blocks (Beta's own decay rule, so a neighbouring tree keeps its
-     * leaves) breaks with its normal drops: saplings, apples, a modded tree's own saplings.
+     * the felled logs with no log of any tree within radius blocks (4 for regular trees, 5 for wide Tropicraft palm
+     * fronds) breaks with its normal drops: saplings, apples, a modded tree's own saplings, and hanging coconuts.
      */
-    private static void dropLeaves(World world, List<int[]> logs) {
+    private static void dropLeaves(World world, List<int[]> logs, boolean palm) {
+        int r = palm ? 5 : 4;
         Set<Long> checked = new HashSet<>();
         for (int[] l : logs)
-            for (int dx = -4; dx <= 4; dx++) for (int dy = -3; dy <= 4; dy++) for (int dz = -4; dz <= 4; dz++) {
+            for (int dx = -r; dx <= r; dx++) for (int dy = -3; dy <= 4; dy++) for (int dz = -r; dz <= r; dz++) {
                 int x = l[0] + dx, y = l[1] + dy, z = l[2] + dz;
                 if (y < 1 || y > 127 || !checked.add(pack(x, y, z))) continue;
                 int id = world.getBlockId(x, y, z);
-                if (!isLeaves(id) || logNear(world, x, y, z)) continue;
+                boolean dropIt = isLeaves(id) || (palm && isCoconut(id));
+                if (!dropIt || logNear(world, x, y, z, r)) continue;
                 int m = world.getBlockMeta(x, y, z);
                 world.setBlock(x, y, z, 0);
                 Block.BLOCKS[id].dropStacks(world, x, y, z, m);
             }
     }
 
-    private static boolean logNear(World world, int x, int y, int z) {
-        for (int dx = -4; dx <= 4; dx++) for (int dy = -4; dy <= 4; dy++) for (int dz = -4; dz <= 4; dz++) {
+    private static boolean logNear(World world, int x, int y, int z, int r) {
+        for (int dx = -r; dx <= r; dx++) for (int dy = -4; dy <= 4; dy++) for (int dz = -r; dz <= r; dz++) {
             int id = world.getBlockId(x + dx, y + dy, z + dz);
             if (id == Block.LOG.id || (id != 0 && isLog(id))) return true;
         }
