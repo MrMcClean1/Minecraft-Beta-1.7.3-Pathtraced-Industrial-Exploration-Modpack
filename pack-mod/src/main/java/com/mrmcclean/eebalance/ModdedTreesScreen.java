@@ -18,16 +18,18 @@ public class ModdedTreesScreen extends Screen {
     public void init() {
         this.buttons.clear();
         boolean remote = this.minecraft.world != null && this.minecraft.world.isRemote;
-        ButtonWidget all = new ButtonWidget(ALL, this.width / 2 - 100, this.height / 6, 200, 20, text(ALL));
+        int top = Math.min(this.height / 6, Math.max(24, this.height - 216));
+        ButtonWidget all = new ButtonWidget(ALL, this.width / 2 - 100, top, 200, 20, text(ALL));
         all.active = !remote;
         this.buttons.add(all);
         Timber.Kind[] kinds = Timber.Kind.values();
         for (int i = 0; i < kinds.length; i++) {
-            ButtonWidget b = new ButtonWidget(1 + i, this.width / 2 - 100, this.height / 6 + 30 + 24 * i, 200, 20, text(1 + i));
-            b.active = !remote && (Timber.modded || kinds[i] == Timber.Kind.TWILIGHT); // the Twilight Forest's trees are Beta logs: its switch works on its own
+            ButtonWidget b = new ButtonWidget(1 + i, this.width / 2 - 100, top + 28 + 24 * i, 200, 20, text(1 + i));
+            b.active = !remote && (Timber.modded || kinds[i] == Timber.Kind.TWILIGHT || kinds[i] == Timber.Kind.TROPICRAFT);
             this.buttons.add(b);
         }
-        this.buttons.add(new ButtonWidget(DONE, this.width / 2 - 100, this.height / 6 + 168, "Done"));
+        int doneY = Math.min(this.height - 24, top + 28 + 24 * kinds.length + 28);
+        this.buttons.add(new ButtonWidget(DONE, this.width / 2 - 100, doneY, "Done"));
     }
 
     private static String text(int id) {
@@ -50,10 +52,12 @@ public class ModdedTreesScreen extends Screen {
     public void render(int mouseX, int mouseY, float delta) {
         this.renderBackground();
         this.drawCenteredTextWithShadow(this.textRenderer, "Timber: modded trees", this.width / 2, 20, 0xFFFFFF);
-        this.drawCenteredTextWithShadow(this.textRenderer, "Twilight Forest: every tree in that dimension (they're Beta logs).", this.width / 2, this.height / 6 + 30 + 24 * Timber.Kind.values().length + 18, 0xA0A0A0);
+        int top = Math.min(this.height / 6, Math.max(24, this.height - 216));
+        int noteY = top + 28 + 24 * Timber.Kind.values().length + 4;
+        this.drawCenteredTextWithShadow(this.textRenderer, "Twilight Forest & Tropicraft palm trees can be switched on their own.", this.width / 2, noteY + 12, 0xA0A0A0);
         boolean remote = this.minecraft.world != null && this.minecraft.world.isRemote;
         this.drawCenteredTextWithShadow(this.textRenderer, remote ? "On a server, the server decides these." : "Off: that kind of tree comes down a log at a time.",
-                this.width / 2, this.height / 6 + 30 + 24 * Timber.Kind.values().length + 6, 0xA0A0A0);
+                this.width / 2, noteY, 0xA0A0A0);
         super.render(mouseX, mouseY, delta);
     }
 }

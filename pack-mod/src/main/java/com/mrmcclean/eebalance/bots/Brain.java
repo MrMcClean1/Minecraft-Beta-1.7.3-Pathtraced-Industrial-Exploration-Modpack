@@ -961,8 +961,15 @@ public class Brain {
             try {
                 if (!tc.getField("enabled").getBoolean(null)) return false;
                 boolean isVanilla = id == 17 || com.mrmcclean.eebalance.Timber.overworldLog(id);
+                com.mrmcclean.eebalance.Timber.Kind kind = com.mrmcclean.eebalance.Timber.kindOf(blk);
                 if (isVanilla && !tc.getField("vanilla").getBoolean(null)) return false;
-                if (!isVanilla && !tc.getField("modded").getBoolean(null)) return false;
+                if (!isVanilla) {
+                    if (kind == com.mrmcclean.eebalance.Timber.Kind.TROPICRAFT) {
+                        if (!kind.on) return false;
+                    } else if (!tc.getField("modded").getBoolean(null) || !kind.on) {
+                        return false;
+                    }
+                }
                 if (tc.getField("needsAxe").getBoolean(null) && !hasAxe(blk)) return false;
             } catch (Throwable ignored) {}
         }
@@ -1006,8 +1013,9 @@ public class Brain {
         while (!q.isEmpty()) {
             int[] c = q.poll();
             for (int[] d : dirs) {
-                int nid = b.world.getBlockId(c[0] + d[0], c[1] + d[1], c[2] + d[2]);
-                if (nid != 0 && nid != id && (BUILT.contains(nid) || b.world.getBlockEntity(c[0] + d[0], c[1] + d[1], c[2] + d[2]) != null)) return;
+                int nx = c[0] + d[0], ny = c[1] + d[1], nz = c[2] + d[2];
+                int nid = b.world.getBlockId(nx, ny, nz);
+                if (nid != 0 && nid != id && isBuiltBlock(nx, ny, nz, nid)) return;
             }
             for (int dx = -1; dx <= 1; dx++)
                 for (int dy = 0; dy <= 1; dy++)
@@ -1045,23 +1053,26 @@ public class Brain {
                 done++;
             }
         }
-        // 4. Drop orphaned leaves around the felled trunk (keep any leaves supported by a neighbouring tree)
+        // 4. Drop orphaned leaves (and hanging coconuts for palm trees) around the felled trunk
+        boolean palm = com.mrmcclean.eebalance.Timber.kindOf(blk) == com.mrmcclean.eebalance.Timber.Kind.TROPICRAFT;
+        int leafR = palm ? 5 : 4;
         Set<Long> checked = new HashSet<>();
         for (int[] l : logs)
-            for (int dx = -4; dx <= 4; dx++) for (int dy = -2; dy <= 4; dy++) for (int dz = -4; dz <= 4; dz++) {
+            for (int dx = -leafR; dx <= leafR; dx++) for (int dy = -2; dy <= 4; dy++) for (int dz = -leafR; dz <= leafR; dz++) {
                 int lx = l[0] + dx, ly = l[1] + dy, lz = l[2] + dz;
                 if (ly < 1 || ly > 126 || !checked.add(key(lx, ly, lz))) continue;
                 int lid = b.world.getBlockId(lx, ly, lz);
-                if (!isTimberLeaves(lid) || logNear(lx, ly, lz)) continue;
+                Block lb = Bots.block(lid);
+                boolean coconut = palm && lb != null && "net.danygames2014.tropicraft.block.CoconutBlock".equals(lb.getClass().getName());
+                if ((!isTimberLeaves(lid) && !coconut) || logNear(lx, ly, lz, leafR)) continue;
                 int lm = b.world.getBlockMeta(lx, ly, lz);
                 b.world.setBlock(lx, ly, lz, 0);
-                Block lb = Bots.block(lid);
                 if (lb != null) lb.dropStacks(b.world, lx, ly, lz, lm);
             }
     }
 
-    private boolean logNear(int x, int y, int z) {
-        for (int dx = -4; dx <= 4; dx++) for (int dy = -4; dy <= 4; dy++) for (int dz = -4; dz <= 4; dz++) {
+    private boolean logNear(int x, int y, int z, int r) {
+        for (int dx = -r; dx <= r; dx++) for (int dy = -4; dy <= 4; dy++) for (int dz = -r; dz <= r; dz++) {
             int nid = b.world.getBlockId(x + dx, y + dy, z + dz);
             if (nid != 0 && isTimberLog(nid)) return true;
         }
@@ -1070,14 +1081,86 @@ public class Brain {
 
     private static final Set<Integer> BUILT = new HashSet<>(Arrays.asList(4, 5, 20, 22, 23, 24, 25, 26, 27, 28, 29, 33, 34, 35, 41, 42, 43, 44, 45, 47, 50, 53, 54, 55, 57, 58, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 75, 76, 77, 85, 89, 91, 92, 93, 94, 96));
 
-    /** Natural blocks only (unless allowGrief), and never one holding a block entity (chests, machines). Cobblestone is fine underground. */
+    /** Natural blocks only (unless allowGrief), and never one holding a block entity (chests, machines) or player-built logs. Cobblestone is fine underground. */
     boolean mayBreak(int x, int y, int z, int id) {
         if (b.world.getBlockEntity(x, y, z) != null) return false;
         if (Town.protects(x, y, z, id)) return false; // a bot town's own blocks (optional feature)
         if (protectsBotBase(x, y, z, id)) return false; // another independent bot's base buildings/chest/farm
         if (BotConfig.allowGrief) return true;
         if (id == 4 && (y < b.world.getTopY(x, z) - 3 || want != null && want.mine.contains(4) && !nearBuilt(x, y, z))) return true;
-        return id > 0 && !BUILT.contains(id) && (id <= 96 || Bots.block(id) == null || natural(id));
+        if (id <= 0 || BUILT.contains(id) || (id > 96 && Bots.block(id) != null && !natural(id))) return false;
+        if (isTimberLog(id) && isProtectedBuiltLog(x, y, z, id)) return false;
+        return true;
+    }
+
+    /** True if this block is a constructed/placed structure block (vanilla or modded) or holds a block entity. */
+    private boolean isBuiltBlock(int x, int y, int z, int id) {
+        if (id <= 0) return false;
+        if (b.world.getBlockEntity(x, y, z) != null) return true;
+        if (BUILT.contains(id)) return true;
+        if (id <= 96) return false;
+        Block blk = Bots.block(id);
+        if (blk == null || natural(id)) return false;
+        net.minecraft.block.material.Material m = blk.material;
+        if (m == net.minecraft.block.material.Material.PLANT || m == net.minecraft.block.material.Material.LEAVES
+                || m == net.minecraft.block.material.Material.SNOW_LAYER || m == net.minecraft.block.material.Material.SNOW_BLOCK
+                || m == net.minecraft.block.material.Material.SOIL || m == net.minecraft.block.material.Material.SOLID_ORGANIC
+                || m == net.minecraft.block.material.Material.SAND || m == net.minecraft.block.material.Material.WATER
+                || m == net.minecraft.block.material.Material.LAVA) {
+            return false;
+        }
+        String k = Bots.key(id);
+        if (k.contains("coconut") || k.contains("flower") || k.contains("sapling") || k.contains("mushroom")
+                || k.contains("vine") || k.contains("beenest") || k.contains("nest") || k.contains("pineapple")
+                || k.contains("bamboo_shoot")) {
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Protects player-built logs (house corner pillars, log walls, cabins, decorative posts) from being chopped.
+     * A log is only considered a harvestable wild tree if its connected trunk touches zero built blocks and has
+     * a real leaf canopy (>= 3 leaves) attached.
+     */
+    private boolean isProtectedBuiltLog(int x, int y, int z, int id) {
+        int[][] dirs = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        // Fast O(1) check: if this log directly touches a built block (planks, torch, door, cobble, etc.), protect it.
+        for (int[] d : dirs) {
+            int nx = x + d[0], ny = y + d[1], nz = z + d[2];
+            int nid = b.world.getBlockId(nx, ny, nz);
+            if (nid != 0 && nid != id && isBuiltBlock(nx, ny, nz, nid)) return true;
+        }
+        // Bounded BFS over the connected trunk (up to 48 logs) to check built neighbors and leaf canopy.
+        Set<Long> seen = new HashSet<>();
+        ArrayDeque<int[]> q = new ArrayDeque<>();
+        q.add(new int[]{x, y, z});
+        seen.add(key(x, y, z));
+        int logs = 0, leaves = 0;
+        while (!q.isEmpty() && logs < 48) {
+            int[] c = q.poll();
+            logs++;
+            for (int[] d : dirs) {
+                int nx = c[0] + d[0], ny = c[1] + d[1], nz = c[2] + d[2];
+                if (ny < 1 || ny > 126) continue;
+                int nid = b.world.getBlockId(nx, ny, nz);
+                if (nid == 0) continue;
+                if (nid != id && isBuiltBlock(nx, ny, nz, nid)) return true;
+                if (isTimberLeaves(nid)) leaves++;
+            }
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dz = -1; dz <= 1; dz++) {
+                        if (dx == 0 && dy == 0 && dz == 0) continue;
+                        int nx = c[0] + dx, ny = c[1] + dy, nz = c[2] + dz;
+                        if (ny < 1 || ny > 126 || ny < y - 6 || ny > y + 18 || Math.abs(nx - x) > 6 || Math.abs(nz - z) > 6) continue;
+                        if (b.world.getBlockId(nx, ny, nz) == id && seen.add(key(nx, ny, nz))) {
+                            q.add(new int[]{nx, ny, nz});
+                        }
+                    }
+        }
+        // A real tree has a leaf canopy attached; pure-log walls, cabins, and pillars do not.
+        return leaves < 3;
     }
 
     /** Keeps independent bots from breaking structures, chests, torches or farms around any bot's base. */
@@ -1200,10 +1283,11 @@ public class Brain {
                 if (id <= 0 || id >= want.length || !want[id]) continue;
                 double d = dx * dx + dy * dy * 2.0 + dz * dz;
                 if (preferExposed && !(air(x + 1, y, z) || air(x - 1, y, z) || air(x, y + 1, z) || air(x, y, z + 1) || air(x, y, z - 1))) d = d * 2 + 100;
+                if (d >= bestD) continue;
                 if (preferExposed && liquidNext(x, y, z)) continue;
                 if (preferExposed && !mayBreak(x, y, z, id)) continue;
                 if (!skip.isEmpty() && skip.contains(key(x, y, z))) continue;
-                if (d < bestD) { bestD = d; best = new int[]{x, y, z}; }
+                bestD = d; best = new int[]{x, y, z};
             }
         }
         return best;
