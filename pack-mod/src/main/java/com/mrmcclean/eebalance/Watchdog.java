@@ -160,8 +160,16 @@ public final class Watchdog {
         if (!q.isEmpty() && now - lastLightNote > 30_000_000_000L) {
             lastLightNote = now;
             int id = w.dimension != null ? w.dimension.id : 0;
-            LOG.info("[EE Balance] Lighting in dimension " + id + " took over " + budgetNanos / 1_000_000 + " ms this tick; the rest carries on next tick ("
-                    + q.size() + " updates queued)");
+            long tickElapsedMs = Math.max(0L, now - tickStart) / 1_000_000L;
+            long lightMs = lightingUsedNanos / 1_000_000L;
+            if (lightingUsedNanos >= budgetNanos) {
+                LOG.info("[EE Balance] Lighting in dimension " + id + " took " + lightMs + " ms (budget "
+                        + budgetNanos / 1_000_000 + " ms, tick " + tickElapsedMs + " ms); the rest carries on next tick ("
+                        + q.size() + " updates queued)");
+            } else {
+                LOG.info("[EE Balance] Deferred " + q.size() + " lighting updates in dimension " + id
+                        + " to keep tick headroom (lighting " + lightMs + " ms, tick " + tickElapsedMs + " ms)");
+            }
         }
         return false;
     }
