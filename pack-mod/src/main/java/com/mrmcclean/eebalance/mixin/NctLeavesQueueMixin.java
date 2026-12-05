@@ -93,4 +93,16 @@ public class NctLeavesQueueMixin {
     private void eebalance$mark(World world, BlockPos pos, boolean decay, CallbackInfo ci) {
         if (eebalance$enter) { eebalance$enter = false; eebalance$running = true; }
     }
+
+    /** When Copper Tools leaf drops are explicitly enabled in Pack Options / server.properties, drop the leaf block without shears. */
+    @Inject(method = "method_1628", at = @At("TAIL"), remap = false, require = 0)
+    private void eebalance$optionalLeafDrop(World world, net.minecraft.entity.player.PlayerEntity player, int x, int y, int z, int meta, CallbackInfo ci) {
+        if (!com.mrmcclean.eebalance.Timber.nctLeafDrops || world == null || world.isRemote || com.mrmcclean.eebalance.Timber.holdingShears(player)) return;
+        net.minecraft.block.Block self = (net.minecraft.block.Block) (Object) this;
+        net.minecraft.item.Item item = self.asItem();
+        if (item == null) return;
+        net.minecraft.entity.ItemEntity drop = new net.minecraft.entity.ItemEntity(world, x + 0.5, y + 0.5, z + 0.5, new net.minecraft.item.ItemStack(item, 1));
+        drop.pickupDelay = 10;
+        world.spawnEntity(drop);
+    }
 }

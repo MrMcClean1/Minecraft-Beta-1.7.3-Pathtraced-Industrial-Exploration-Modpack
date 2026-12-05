@@ -22,10 +22,12 @@ public abstract class TimberServerMixin {
     private void eebalance$before(int x, int y, int z, CallbackInfoReturnable<Boolean> cir) {
         eebalance$id = world.getBlockId(x, y, z);
         eebalance$meta = world.getBlockMeta(x, y, z);
+        Timber.shearsBreaking.set(Timber.holdingShears(player));
     }
 
     @Inject(method = "tryBreakBlock", at = @At("RETURN"))
     private void eebalance$after(int x, int y, int z, CallbackInfoReturnable<Boolean> cir) {
+        Timber.shearsBreaking.set(Boolean.FALSE);
         if (cir.getReturnValueZ()) Timber.afterBreak(world, player, x, y, z, eebalance$id, eebalance$meta);
     }
 }

@@ -18,7 +18,7 @@ import java.util.logging.Logger;
  * The lighting budget: Beta's server works through all of a world's queued lighting updates every tick, however
  * long that takes. A newly generated dimension can queue enough to stop the server for longer than a client waits
  * (the Skylands dimension queued over 400,000 on a Raspberry Pi). Past lighting-budget-ms in one tick the rest
- * waits for the next ticks, so the server keeps answering. server.properties "lighting-budget-ms" (default 40,
+ * waits for the next ticks, so the server keeps answering. server.properties "lighting-budget-ms" (default 15,
  * 0 = Beta's way).
  */
 public final class Watchdog {
@@ -27,13 +27,17 @@ public final class Watchdog {
     private static final Logger LOG = Logger.getLogger("Minecraft");
     private static final long FIRST = 5_000_000_000L, AGAIN = 10_000_000_000L;
     private static final int MAX_REPORTS = 60;
+    private static final long DEFAULT_BUDGET_MS = 15L;
+    private static final int MAX_SLICE_BLOCKS = 1024;
+    private static final long TICK_HEADROOM_CAP_NS = 36_000_000L;
 
     private static volatile long tickStart;
+    private static long lightingUsedNanos;
     private static volatile Thread main;
     private static volatile MinecraftServer server;
     private static volatile Throwable crashed;
     private static int reports;
-    public static long budgetNanos = 40_000_000L;
+    public static long budgetNanos = DEFAULT_BUDGET_MS * 1_000_000L;
 
     /** Called when MinecraftServer.run catches an unexpected exception and stops ticking (ServerTickMixin). */
     public static void serverCrashed(MinecraftServer s, Throwable t) {
@@ -88,6 +92,7 @@ public final class Watchdog {
     /** The start of every server tick (ServerTickMixin). */
     public static void tick(MinecraftServer s) {
         tickStart = System.nanoTime();
+        lightingUsedNanos = 0L;
         if (main == null) {
             main = Thread.currentThread();
             server = s;
@@ -104,9 +109,9 @@ public final class Watchdog {
             java.util.Properties p = new java.util.Properties();
             java.nio.file.Path f = java.nio.file.Path.of("server.properties");
             if (java.nio.file.Files.exists(f)) try (var r = java.nio.file.Files.newBufferedReader(f)) { p.load(r); }
-            return Long.parseLong(p.getProperty("lighting-budget-ms", "40").trim());
+            return Long.parseLong(p.getProperty("lighting-budget-ms", Long.toString(DEFAULT_BUDGET_MS)).trim());
         } catch (Exception e) {
-            return 40;
+            return DEFAULT_BUDGET_MS;
         }
     }
 
@@ -117,8 +122,9 @@ public final class Watchdog {
     /**
      * Replaces the server tick's "while (world.doLightingUpdates());" test. Beta's version works through 500
      * updates a call (each up to 32,768 blocks) until none are left; this one takes them one at a time, cuts big
-     * ones into slices of at most 4,096 blocks, and stops when the tick's budget is spent. Returns false so the
-     * tick's loop ends after one call.
+     * ones into slices of at most 1,024 blocks, shares lighting-budget-ms across all dimensions in the tick, and
+     * leaves headroom inside the 50 ms tick so slow CPUs (Raspberry Pi) avoid "Can't keep up!" spikes. Returns false
+     * so the tick's loop ends after one call.
      */
     @SuppressWarnings("unchecked")
     public static boolean lighting(ServerWorld w) {
@@ -126,20 +132,31 @@ public final class Watchdog {
         java.util.List<Object> q;
         try { q = (java.util.List<Object>) ((com.mrmcclean.eebalance.mixin.WorldLightingAccessor) w).eebalance$lightingQueue(); }
         catch (Throwable t) { return w.doLightingUpdates(); }
-        long start = System.nanoTime(), end = start + budgetNanos;
+        if (q.isEmpty()) return false;
+        long start = System.nanoTime();
+        long remainingBudget = budgetNanos - lightingUsedNanos;
+        long tickCap = tickStart + Math.max(TICK_HEADROOM_CAP_NS, budgetNanos);
+        long end = Math.min(start + Math.max(0L, remainingBudget), tickCap);
+        // Always drain at least 1 small slice when the tick still has time, so no dimension starves.
+        boolean doneOne = false;
         while (!q.isEmpty()) {
+            if (doneOne && System.nanoTime() > end) break;
+            if (!doneOne && remainingBudget <= 0L && start > tickCap) break;
             net.minecraft.world.chunk.light.LightUpdate u = (net.minecraft.world.chunk.light.LightUpdate) q.remove(q.size() - 1);
             long sx = u.maxX - u.minX + 1L, sy = u.maxY - u.minY + 1L, sz = u.maxZ - u.minZ + 1L;
-            if (sx > 0 && sy > 1 && sz > 0 && sx * sy * sz > 4096) {
-                int rows = (int) Math.max(1, 4096 / (sx * sz));
+            int sliceCap = q.size() > 8000 ? MAX_SLICE_BLOCKS * 2 : MAX_SLICE_BLOCKS;
+            if (sx > 0 && sy > 1 && sz > 0 && sx * sy * sz > sliceCap) {
+                int rows = (int) Math.max(1, sliceCap / (sx * sz));
                 for (int y = u.minY + rows; y <= u.maxY; y += rows)
                     q.add(new net.minecraft.world.chunk.light.LightUpdate(u.lightType, u.minX, y, u.minZ, u.maxX, Math.min(u.maxY, y + rows - 1), u.maxZ));
                 u = new net.minecraft.world.chunk.light.LightUpdate(u.lightType, u.minX, u.minY, u.minZ, u.maxX, Math.min(u.maxY, u.minY + rows - 1), u.maxZ);
             }
             u.updateLight(w);
+            doneOne = true;
             if (System.nanoTime() > end) break;
         }
         long now = System.nanoTime();
+        lightingUsedNanos += Math.max(0L, now - start);
         if (!q.isEmpty() && now - lastLightNote > 30_000_000_000L) {
             lastLightNote = now;
             int id = w.dimension != null ? w.dimension.id : 0;

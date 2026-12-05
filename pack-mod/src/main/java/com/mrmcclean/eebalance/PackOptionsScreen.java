@@ -10,7 +10,7 @@ import net.minecraft.client.gui.widget.ButtonWidget;
  */
 public class PackOptionsScreen extends Screen {
     private final Screen parent;
-    private static final int TIMBER = 0, MODE = 1, VANILLA = 2, MODDED = 3, AXE = 4, SHIFT = 5, VOLUME = 6, ENDGAME = 7, CAVERNS = 8, MOCREATURES = 9, PACKMODS = 10, HUD = 11, DONE = 200;
+    private static final int TIMBER = 0, MODE = 1, VANILLA = 2, MODDED = 3, AXE = 4, SHIFT = 5, VOLUME = 6, ENDGAME = 7, CAVERNS = 8, MOCREATURES = 9, PACKMODS = 10, HUD = 11, NCT_LEAVES = 12, DONE = 200;
 
     public PackOptionsScreen(Screen parent) { this.parent = parent; }
 
@@ -20,15 +20,25 @@ public class PackOptionsScreen extends Screen {
         this.buttons.clear();
         boolean remote = this.minecraft.world != null && this.minecraft.world.isRemote;
         int last = MoCreaturesMobs.installed() ? MOCREATURES : CAVERNS;
+        int top = Math.min(this.height / 6, Math.max(24, this.height - 216));
         for (int i = 0; i <= last; i++) {
-            ButtonWidget b = new ButtonWidget(i, this.width / 2 - 155 + i % 2 * 160, this.height / 6 + 24 * (i >> 1), 150, 20, text(i));
+            ButtonWidget b = new ButtonWidget(i, this.width / 2 - 155 + i % 2 * 160, top + 24 * (i >> 1), 150, 20, text(i));
             if (remote && i != VOLUME && i != MODE && i != ENDGAME && i != MODDED) { b.active = false; } // the server decides these; your Timber mode and mob volume are yours
             this.buttons.add(b);
         }
-        this.buttons.add(new ButtonWidget(PACKMODS, this.width / 2 - 155 + (last + 1) % 2 * 160, this.height / 6 + 24 * ((last + 1) >> 1), 150, 20, "Pack Mods..."));
-        if (HudText.installed())
-            this.buttons.add(new ButtonWidget(HUD, this.width / 2 - 155 + (last + 2) % 2 * 160, this.height / 6 + 24 * ((last + 2) >> 1), 150, 20, "Top of screen: " + HudText.mode.label));
-        this.buttons.add(new ButtonWidget(DONE, this.width / 2 - 100, this.height / 6 + 168, "Done"));
+        int slot = last + 1;
+        ButtonWidget leafBtn = new ButtonWidget(NCT_LEAVES, this.width / 2 - 155 + slot % 2 * 160, top + 24 * (slot >> 1), 150, 20, text(NCT_LEAVES));
+        if (remote) leafBtn.active = false;
+        this.buttons.add(leafBtn);
+        slot++;
+        this.buttons.add(new ButtonWidget(PACKMODS, this.width / 2 - 155 + slot % 2 * 160, top + 24 * (slot >> 1), 150, 20, "Pack Mods..."));
+        slot++;
+        if (HudText.installed()) {
+            this.buttons.add(new ButtonWidget(HUD, this.width / 2 - 155 + slot % 2 * 160, top + 24 * (slot >> 1), 150, 20, "Top of screen: " + HudText.mode.label));
+            slot++;
+        }
+        int doneY = Math.max(top + 168, top + 24 * ((slot + 1) >> 1) + 4);
+        this.buttons.add(new ButtonWidget(DONE, this.width / 2 - 100, Math.min(this.height - 26, doneY), "Done"));
     }
 
     private static String onOff(boolean b) { return b ? "On" : "Off"; }
@@ -44,6 +54,7 @@ public class PackOptionsScreen extends Screen {
             case ENDGAME -> "End game...";
             case CAVERNS -> "Large caverns: " + onOff(LargeCaverns.enabled);
             case MOCREATURES -> "Mo' Creatures...";
+            case NCT_LEAVES -> "Copper leaf drops: " + onOff(Timber.nctLeafDrops);
             default -> "Mob volume: " + (Timber.mobVolume <= 0f ? "Off" : Math.round(Timber.mobVolume * 100) + "%");
         };
     }
@@ -64,6 +75,7 @@ public class PackOptionsScreen extends Screen {
             case MODDED -> Timber.modded = !Timber.modded;
             case AXE -> Timber.needsAxe = !Timber.needsAxe;
             case SHIFT -> Timber.shiftClickChests = !Timber.shiftClickChests;
+            case NCT_LEAVES -> Timber.nctLeafDrops = !Timber.nctLeafDrops;
             case VOLUME -> Timber.mobVolume = Timber.mobVolume <= 0f ? 1f : Math.max(0f, Math.round(Timber.mobVolume * 4 - 1) / 4f); // 100, 75, 50, 25, off
             case CAVERNS -> { LargeCaverns.enabled = !LargeCaverns.enabled; button.text = text(button.id); LargeCaverns.changed(); return; }
             default -> { return; }
