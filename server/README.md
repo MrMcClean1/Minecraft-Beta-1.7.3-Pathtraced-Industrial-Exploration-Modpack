@@ -40,9 +40,9 @@ chunks went from a peak of 991,000 queued updates to 189,000 (pre-merge 157,000)
 Players dropped after 60 s (2026-12-02), all fixed in EE Balance or the server copies, and the multiplayer test
 (new land, back to spawn, the Nether, the Aether, home) now runs to the end:
 - It's Not Copper Tools' geyser crashed the server (above), as did its falling blocks: they fall as an entity of its own
-  that it never set up for multiplayer. On a dedicated server they now drop straight to where they land, as Beta's
-  sand does when it falls instantly. A crashed server keeps running but stops ticking: the watchdog's "Server tick
-  stuck" lines follow an "Unexpected exception" in the log.
+  that it never set up for multiplayer. EE Balance (`NctFallingBlockSpawnMixin`) now syncs their spawns cleanly over
+  multiplayer using lossless 32-bit block-id encoding. A crashed server keeps running but stops ticking: the watchdog's
+  "Server tick stuck" lines follow an "Unexpected exception" in the log.
 - After a far teleport (/pt go, /home) with the server busy, the ground could never arrive: Beta's server sends a
   player chunks only when their movement packet arrives, and Beta's client sends none until the ground is there.
   EE Balance now sends the chunks to a player it hasn't heard move for a second (server.ChunkSender). With a busy
@@ -95,7 +95,9 @@ Also from EE Balance, written to `server.properties` on the first start:
 |---|---|
 | `timber=true` | Chop a tree's bottom log and the whole tree falls. **On by default** |
 | `timber-mode=always` | The mode for players who haven't picked their own: `always`, or `sneaking`. Each player picks theirs with `/timber always` or `/timber sneak` (the pack's Options button sends it); kept in `timber-players.properties` |
-| `timber-vanilla-trees=true`, `timber-modded-trees=false` | Which trees fall: vanilla on, modded (rubber trees, skyroot...) off until you set it to `true` |
+| `timber-vanilla-trees=true`, `timber-modded-trees=false`, `timber-tropicraft-trees=true` | Which trees fall: vanilla and Tropicraft palm trees on by default, other modded trees off until enabled |
+| `nct-leaf-drops=false` | Copper Tools / Tropicraft leaves require shears to drop leaf blocks (like vanilla) |
+| `entity-activation-range=32` | Throttles distant idle mob AI beyond 32 blocks (1/4 mobs, 1/8 squids; 0 = off; never throttles players, bots, or bosses) |
 | `timber-needs-axe=true` | Only with an axe or chainsaw |
 | `shift-click-chests=true` | Shift-click into modded chests and backpacks |
 | `worldgen-ores`, `worldgen-blocks`, `worldgen-structures`, `worldgen-loot`, `worldgen-mobs` | World amounts (1 = normal, 0 = none, 2 = twice as many) for a world that doesn't have its own yet (`<world>/data/eebalance-worldgen.dat`) |
@@ -141,8 +143,8 @@ heap and garbage collection figures, the Pi's free memory and swap, and each dim
 every 10 s until it moves. `grep -A50 "tick stuck" server.log` shows it.
 
 Beta works through every queued lighting update in one tick. A newly generated dimension can queue enough to stall
-a Pi, so EE Balance works through them one at a time (big ones in slices) and stops after 40 ms a tick, carrying on
-the next tick (`Lighting in dimension N took over` in the log). `lighting-budget-ms` in `server.properties` changes that (0 = Beta's way).
+a Pi, so EE Balance works through them one at a time (big ones in slices) and stops after `lighting-budget-ms`
+(default `15` ms a tick; `0` = Beta's way), carrying the rest onto the next tick.
 
 Stay out of the Skylands dimension (`/pt dim skylands`) on a Pi: nothing in the pack goes there, and its floating
 islands queued over 400,000 lighting updates, which kept the Pi busy for minutes after the player left.

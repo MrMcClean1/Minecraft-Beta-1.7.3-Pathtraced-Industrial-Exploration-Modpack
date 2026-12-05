@@ -1,6 +1,7 @@
 package com.mrmcclean.eebalance.mixin;
 
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import net.minecraft.item.Item;
@@ -15,11 +16,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.concurrent.ConcurrentHashMap;
-
 /**
- * Caches StationAPI's FuelRegistry.getFuelTime(ItemStack) by (itemId, damage), avoiding
- * Stream / IntStream / OptionalInt allocations on every furnace fuel lookup and shift-click.
+ * Caches StationAPI's FuelRegistry.getFuelTime(ItemStack) in a zero-boxing primitive
+ * Long2IntOpenHashMap keyed by (itemId, damage), avoiding Stream / IntStream / OptionalInt /
+ * boxed Long/Integer allocations on every furnace fuel lookup and shift-click.
  */
 @Mixin(value = FuelRegistry.class, remap = false)
 public abstract class FuelCacheMixin {
@@ -27,13 +27,20 @@ public abstract class FuelCacheMixin {
     @Shadow @Final private static Reference2ObjectMap<Item, Int2IntMap> ITEM_FUEL_TIME;
 
     @Unique
-    private static final ConcurrentHashMap<Long, Integer> eebalance$cache = new ConcurrentHashMap<>();
+    private static final int eebalance$MISS = Integer.MIN_VALUE;
 
     @Unique
-    private static volatile int eebalance$lastSize = -1;
+    private static final Long2IntOpenHashMap eebalance$cache = new Long2IntOpenHashMap(256);
 
     @Unique
-    private static void eebalance$syncSize() {
+    private static int eebalance$lastSize = -1;
+
+    static {
+        eebalance$cache.defaultReturnValue(eebalance$MISS);
+    }
+
+    @Unique
+    private static void eebalance$syncSizeLocked() {
         int sz = (TAG_FUEL_TIME == null ? 0 : TAG_FUEL_TIME.size()) + (ITEM_FUEL_TIME == null ? 0 : ITEM_FUEL_TIME.size());
         if (sz != eebalance$lastSize) {
             eebalance$cache.clear();
@@ -44,10 +51,13 @@ public abstract class FuelCacheMixin {
     @Inject(method = "getFuelTime", at = @At("HEAD"), cancellable = true, remap = false)
     private static void eebalance$fastFuel(ItemStack stack, CallbackInfoReturnable<Integer> cir) {
         if (stack == null || stack.getItem() == null) return;
-        eebalance$syncSize();
         long key = ((long) stack.itemId << 32) | (stack.getDamage() & 0xFFFFFFFFL);
-        Integer cached = eebalance$cache.get(key);
-        if (cached != null) {
+        int cached;
+        synchronized (eebalance$cache) {
+            eebalance$syncSizeLocked();
+            cached = eebalance$cache.get(key);
+        }
+        if (cached != eebalance$MISS) {
             cir.setReturnValue(cached);
         }
     }
@@ -55,9 +65,12 @@ public abstract class FuelCacheMixin {
     @Inject(method = "getFuelTime", at = @At("RETURN"), remap = false)
     private static void eebalance$storeFuel(ItemStack stack, CallbackInfoReturnable<Integer> cir) {
         if (stack == null || stack.getItem() == null) return;
-        if (eebalance$cache.size() >= 1024) eebalance$cache.clear();
-        long key = ((long) stack.itemId << 32) | (stack.getDamage() & 0xFFFFFFFFL);
         Integer val = cir.getReturnValue();
-        if (val != null) eebalance$cache.put(key, val);
+        if (val == null) return;
+        long key = ((long) stack.itemId << 32) | (stack.getDamage() & 0xFFFFFFFFL);
+        synchronized (eebalance$cache) {
+            if (eebalance$cache.size() >= 1024) eebalance$cache.clear();
+            eebalance$cache.put(key, val.intValue());
+        }
     }
 }

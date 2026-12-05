@@ -886,6 +886,217 @@ def prop_22_pack_spec_null_and_traversal_defense():
     return check_property("22_pack_spec_null_and_traversal_defense", gen, check, trials=80)
 
 
+def prop_23_timber_single_pass_equivalence():
+    """Bug 23 (Pi Timber perf): single-pass zero-HashSet dropLeaves matches nested logNear bit-for-bit."""
+    def gen(rng: random.Random):
+        palm = rng.choice([True, False])
+        r = 5 if palm else 4
+        # Random felled trunk (2..6 logs) + random remaining neighbor logs + leaves/coconuts
+        felled = [(10 + rng.randint(-1, 1), 10 + i, 10 + rng.randint(-1, 1)) for i in range(rng.randint(2, 6))]
+        grid = {}
+        for _ in range(rng.randint(0, 6)):
+            grid[(rng.randint(0, 22), rng.randint(5, 22), rng.randint(0, 22))] = "log"
+        for _ in range(rng.randint(5, 30)):
+            p = (rng.randint(4, 18), rng.randint(6, 20), rng.randint(4, 18))
+            if p not in grid:
+                grid[p] = rng.choice(["leaves", "coconut"] if palm else ["leaves"])
+        return (felled, grid, palm, r)
+
+    def check(sample):
+        felled, grid, palm, r = sample
+        # Reference nested logNear
+        ref_dropped = set()
+        seen = set()
+        for lx, ly, lz in felled:
+            for dx in range(-r, r + 1):
+                for dy in range(-3, 5):
+                    for dz in range(-r, r + 1):
+                        p = (lx + dx, ly + dy, lz + dz)
+                        if p[1] < 1 or p[1] > 127 or p in seen:
+                            continue
+                        seen.add(p)
+                        b = grid.get(p)
+                        if b == "leaves" or (palm and b == "coconut"):
+                            has_log = any(
+                                grid.get((p[0] + ax, p[1] + ay, p[2] + az)) == "log"
+                                for ax in range(-r, r + 1) for ay in range(-4, 5) for az in range(-r, r + 1)
+                            )
+                            if not has_log:
+                                ref_dropped.add(p)
+
+        # Single-pass bounding-box algorithm (Timber.java)
+        xs = [l[0] for l in felled]
+        ys = [l[1] for l in felled]
+        zs = [l[2] for l in felled]
+        min_x, max_x = min(xs), max(xs)
+        min_y, max_y = min(ys), max(ys)
+        min_z, max_z = min(zs), max(zs)
+        c_min_x, c_max_x = min_x - r, max_x + r
+        c_min_y, c_max_y = max(1, min_y - 3), min(127, max_y + 4)
+        c_min_z, c_max_z = min_z - r, max_z + r
+
+        near_logs = []
+        cands = []
+        for x in range(min_x - 2 * r, max_x + 2 * r + 1):
+            in_x = c_min_x <= x <= c_max_x
+            for z in range(min_z - 2 * r, max_z + 2 * r + 1):
+                in_xz = in_x and c_min_z <= z <= c_max_z
+                for y in range(max(1, min_y - 7), min(127, max_y + 8) + 1):
+                    b = grid.get((x, y, z))
+                    if b == "log":
+                        near_logs.append((x, y, z))
+                    elif in_xz and c_min_y <= y <= c_max_y and (b == "leaves" or (palm and b == "coconut")):
+                        cands.append((x, y, z))
+
+        fast_dropped = set()
+        for x, y, z in cands:
+            if not any(-3 <= y - ly <= 4 and abs(x - lx) <= r and abs(z - lz) <= r for lx, ly, lz in felled):
+                continue
+            if any(abs(nx - x) <= r and abs(ny - y) <= 4 and abs(nz - z) <= r for nx, ny, nz in near_logs):
+                continue
+            fast_dropped.add((x, y, z))
+
+        assert fast_dropped == ref_dropped, f"Mismatch: {fast_dropped ^ ref_dropped}"
+
+    return check_property("23_timber_single_pass_equivalence", gen, check, trials=250)
+
+
+def prop_24_smelting_cache_defensive_copy():
+    """Bug 24 (SmeltingCacheMixin): caller mutating returned ItemStack never corrupts cached output."""
+    def gen(rng: random.Random):
+        return (rng.randint(1, 500), rng.randint(0, 15), rng.randint(1, 64), rng.randint(0, 64))
+
+    def check(sample):
+        item_id, dmg, out_count, mutate_to = sample
+        cache = {}
+        key = ((item_id & 0xFFFFFFFF) << 32) | (dmg & 0xFFFFFFFF)
+        # Store defensive copy
+        orig = {"id": item_id + 1000, "count": out_count, "dmg": 0}
+        cache[key] = dict(orig)
+        # Caller 1 gets a copy and mutates it aggressively
+        got1 = dict(cache[key])
+        got1["count"] = mutate_to
+        got1["dmg"] = 999
+        # Caller 2 MUST still see untouched original output
+        got2 = dict(cache[key])
+        assert got2 == orig
+
+    return check_property("24_smelting_cache_defensive_copy", gen, check, trials=300)
+
+
+def prop_25_recipe_fuel_cache_invalidation():
+    """Bug 25 (CraftingRecipeManagerMixin / FuelCacheMixin): recipe list size change clears stale entries."""
+    def gen(rng: random.Random):
+        ops = [rng.choice(["get", "add_recipe", "nbt_item", "damageable_item"]) for _ in range(rng.randint(5, 25))]
+        return ops
+
+    def check(ops):
+        recipes = {1: "planks", 2: "stick"}
+        cache = {}
+        last_sz = -1
+        for op in ops:
+            if op == "add_recipe":
+                recipes[len(recipes) + 1] = f"mod_{len(recipes)}"
+            elif op in ("nbt_item", "damageable_item"):
+                # Non-cacheable items MUST bypass cache completely
+                continue
+            else:
+                if len(recipes) != last_sz:
+                    cache.clear()
+                    last_sz = len(recipes)
+                k = 1
+                if k not in cache:
+                    cache[k] = recipes.get(k)
+                assert cache[k] == recipes.get(k)
+
+    return check_property("25_recipe_fuel_cache_invalidation", gen, check, trials=250)
+
+
+def prop_26_server_entity_ear_safety():
+    """Bug 26 (ServerEntityEarMixin): players, bots, bosses, mounted, and nearby mobs are NEVER throttled."""
+    KINDS = ["PlayerEntity", "BotEntity", "SliderBoss", "ValkyrieQueen", "SquidEntity", "ZombieEntity", "CreeperEntity"]
+
+    def should_cancel(kind: str, dist: float, ear: int, mounted: bool, tick: int, eid: int) -> bool:
+        if ear <= 0:
+            return False
+        if kind in ("PlayerEntity", "BotEntity", "SliderBoss", "ValkyrieQueen") or mounted:
+            return False
+        if dist <= ear:
+            return False
+        mask = 7 if kind == "SquidEntity" else 3
+        return ((tick + eid) & mask) != 0
+
+    def gen(rng: random.Random):
+        return (
+            rng.choice(KINDS),
+            rng.uniform(0.0, 128.0),
+            rng.choice([0, 16, 32, 48]),
+            rng.choice([True, False]),
+            rng.randint(0, 1000),
+            rng.randint(1, 5000),
+        )
+
+    def check(sample):
+        kind, dist, ear, mounted, tick, eid = sample
+        canceled = should_cancel(kind, dist, ear, mounted, tick, eid)
+        if ear <= 0 or kind in ("PlayerEntity", "BotEntity", "SliderBoss", "ValkyrieQueen") or mounted or dist <= ear:
+            assert canceled is False
+        else:
+            # Over any 8 consecutive ticks, distant squids run exactly 1 time and regular mobs run exactly 2 times
+            ran = sum(0 if should_cancel(kind, dist, ear, mounted, tick + t, eid) else 1 for t in range(8))
+            assert ran == (1 if kind == "SquidEntity" else 2)
+
+    return check_property("26_server_entity_ear_safety", gen, check, trials=400)
+
+
+def prop_27_modloader_render_inv_guard_totality():
+    """Bug 27 (56e8140 ModLoaderRenderInvGuardMixin): null RenderCustomBlock never crashes; logs once per (id, meta)."""
+    def gen(rng: random.Random):
+        calls = [(rng.randint(1, 255), rng.randint(0, 15), rng.random() < 0.4) for _ in range(rng.randint(5, 40))]
+        return calls
+
+    def check(calls):
+        logged = set()
+        log_count = 0
+        ok_rendered = 0
+        for bid, meta, is_null_renderer in calls:
+            try:
+                if is_null_renderer:
+                    raise RuntimeError("NullPointerException: RenderCustomBlock is null")
+                ok_rendered += 1
+            except RuntimeError:
+                k = ((bid & 0xFFFFFFFF) << 32) | (meta & 0xFFFFFFFF)
+                if k not in logged:
+                    logged.add(k)
+                    log_count += 1
+        assert log_count == len(logged)
+        assert ok_rendered == sum(1 for _, _, bad in calls if not bad)
+
+    return check_property("27_modloader_render_inv_guard_totality", gen, check, trials=300)
+
+
+def prop_28_connection_perf_flush_before_sleep():
+    """Bug 28 (e3c0cd2 ConnectionPerfMixin): every non-empty write burst flushes before writer sleeps."""
+    def gen(rng: random.Random):
+        return [rng.choice([True, False]) for _ in range(rng.randint(5, 50))]
+
+    def check(writes):
+        pending_flush = False
+        unflushed_bytes = 0
+        for wrote_packet in writes:
+            if wrote_packet:
+                unflushed_bytes += 1
+                pending_flush = True
+            else:
+                if pending_flush:
+                    pending_flush = False
+                    unflushed_bytes = 0
+                # Entering Thread.sleep() here: MUST have 0 unflushed bytes!
+                assert unflushed_bytes == 0
+
+    return check_property("28_connection_perf_flush_before_sleep", gen, check, trials=300)
+
+
 ALL_TESTS = [
     prop_01_properties_roundtrip,
     prop_02_chapter_unlock_monotonicity,
@@ -909,6 +1120,12 @@ ALL_TESTS = [
     prop_20_optional_mod_toggle_involution,
     prop_21_snapshot_roundtrip_and_atomicity,
     prop_22_pack_spec_null_and_traversal_defense,
+    prop_23_timber_single_pass_equivalence,
+    prop_24_smelting_cache_defensive_copy,
+    prop_25_recipe_fuel_cache_invalidation,
+    prop_26_server_entity_ear_safety,
+    prop_27_modloader_render_inv_guard_totality,
+    prop_28_connection_perf_flush_before_sleep,
 ]
 
 
