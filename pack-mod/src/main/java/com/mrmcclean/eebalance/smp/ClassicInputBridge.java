@@ -9,20 +9,20 @@ import net.modificationstation.stationapi.api.network.packet.MessagePacket;
 import net.modificationstation.stationapi.api.registry.Registry;
 import net.modificationstation.stationapi.api.util.Identifier;
 
-import java.util.Collections;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Per-player keyboard state bridge for classic ModLoader/Forge mods (IC2 Jetpack / Quantum Suit
  * jump & boost keys, Equivalent Exchange charge/release/mode keys).
- * Uses only common Minecraft types so it loads cleanly on both client and server.
+ *
+ * Uses a single primitive 64-bit bitmask per player for LWJGL keycodes 0..63 (covering Space,
+ * LShift, LCtrl, M, V, R, C, G), giving single-cycle zero-boxing key checks.
  */
 public final class ClassicInputBridge {
     public static final Identifier KEY_STATE_PACKET = Identifier.of("eebalance:classic_key");
 
-    private static final Map<String, Set<Integer>> PRESSED_BY_PLAYER = new ConcurrentHashMap<>();
+    private static final Map<String, Long> MASK_BY_PLAYER = new ConcurrentHashMap<>();
     private static final ThreadLocal<String> CURRENT_PLAYER = new ThreadLocal<>();
 
     public static void setCurrentPlayer(String playerName) {
@@ -42,20 +42,21 @@ public final class ClassicInputBridge {
 
     /** Called by transcompiled server mods in place of org.lwjgl.input.Keyboard.isKeyDown(int). */
     public static boolean isKeyDown(int lwjglKeyCode) {
+        if (lwjglKeyCode < 0 || lwjglKeyCode >= 64) return false;
         String name = CURRENT_PLAYER.get();
         if (name == null) return false;
-        Set<Integer> keys = PRESSED_BY_PLAYER.get(name);
-        return keys != null && keys.contains(lwjglKeyCode);
+        Long mask = MASK_BY_PLAYER.get(name);
+        return mask != null && (mask & (1L << lwjglKeyCode)) != 0L;
     }
 
     public static boolean isKeyDownFor(String playerName, int lwjglKeyCode) {
-        if (playerName == null) return false;
-        Set<Integer> keys = PRESSED_BY_PLAYER.get(playerName);
-        return keys != null && keys.contains(lwjglKeyCode);
+        if (playerName == null || lwjglKeyCode < 0 || lwjglKeyCode >= 64) return false;
+        Long mask = MASK_BY_PLAYER.get(playerName);
+        return mask != null && (mask & (1L << lwjglKeyCode)) != 0L;
     }
 
     public static void clearPlayer(String playerName) {
-        if (playerName != null) PRESSED_BY_PLAYER.remove(playerName);
+        if (playerName != null) MASK_BY_PLAYER.remove(playerName);
     }
 
     @EventListener
@@ -69,9 +70,12 @@ public final class ClassicInputBridge {
             return;
         }
         int keyCode = pkt.ints[0];
+        if (keyCode < 0 || keyCode >= 64) return;
+        long bit = 1L << keyCode;
         boolean down = pkt.ints[1] != 0;
-        Set<Integer> set = PRESSED_BY_PLAYER.computeIfAbsent(player.name, k -> Collections.newSetFromMap(new ConcurrentHashMap<>()));
-        if (down) set.add(keyCode);
-        else set.remove(keyCode);
+        MASK_BY_PLAYER.compute(player.name, (k, prev) -> {
+            long m = prev == null ? 0L : prev;
+            return down ? (m | bit) : (m & ~bit);
+        });
     }
 }

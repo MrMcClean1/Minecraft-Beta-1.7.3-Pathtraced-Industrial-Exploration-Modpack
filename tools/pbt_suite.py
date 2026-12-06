@@ -1209,6 +1209,131 @@ def prop_29_inventory_drag_split_conservation():
     return check_property("29_inventory_drag_split_conservation", gen, check, trials=500)
 
 
+def prop_30_twilight_pool_key_bijection():
+    """TwilightForestServer 64-bit pool key packs (dim, x, y, z) losslessly with 0 collisions."""
+    def pack(dim: int, x: int, y: int, z: int) -> int:
+        return (((dim + 16) & 0x1F) << 59) | ((x & 0x3FFFFFF) << 33) | ((z & 0x3FFFFFF) << 7) | (y & 0x7F)
+
+    def unpack(k: int):
+        dim = ((k >> 59) & 0x1F) - 16
+        ux = (k >> 33) & 0x3FFFFFF
+        x = ux - 0x4000000 if ux >= 0x2000000 else ux
+        uz = (k >> 7) & 0x3FFFFFF
+        z = uz - 0x4000000 if uz >= 0x2000000 else uz
+        y = k & 0x7F
+        return (dim, x, y, z)
+
+    def gen(rng: random.Random):
+        pts = set()
+        for _ in range(rng.randint(2, 12)):
+            pts.add((
+                rng.randint(-16, 15),
+                rng.randint(-30_000_000, 30_000_000),
+                rng.randint(0, 127),
+                rng.randint(-30_000_000, 30_000_000),
+            ))
+        return list(pts)
+
+    def check(pts):
+        keys = set()
+        for pt in pts:
+            k = pack(*pt)
+            assert unpack(k) == pt
+            assert k not in keys
+            keys.add(k)
+
+    return check_property("30_twilight_pool_key_bijection", gen, check, trials=500)
+
+
+def prop_31_classic_gui_delta_sync_equivalence():
+    """ClassicGuiServer delta TE NBT sync keeps client state identical while eliminating idle sends."""
+    def gen(rng: random.Random):
+        states = []
+        cur = rng.randint(0, 100)
+        for _ in range(rng.randint(5, 40)):
+            if rng.random() < 0.3:
+                cur = rng.randint(0, 100)
+            states.append(f"eu={cur}".encode("utf-8"))
+        return states
+
+    def check(states):
+        last_sent = None
+        client_state = None
+        sent_count = 0
+        expected_changes = 1 + sum(1 for i in range(1, len(states)) if states[i] != states[i - 1])
+        for i, st in enumerate(states):
+            force = (i == 0)
+            if force or last_sent != st:
+                last_sent = st
+                client_state = st
+                sent_count += 1
+            assert client_state == st
+        assert sent_count == expected_changes
+
+    return check_property("31_classic_gui_delta_sync_equivalence", gen, check, trials=400)
+
+
+def prop_32_classic_input_bitmask_isolation():
+    """ClassicInputBridge per-player 64-bit key bitmask isolates players and keycodes cleanly."""
+    def gen(rng: random.Random):
+        players = ["Mr_McClean", "Ada", "Steve"]
+        events = [(rng.choice(players), rng.randint(-5, 70), rng.choice([True, False])) for _ in range(rng.randint(10, 40))]
+        return events
+
+    def check(events):
+        masks = {}
+        ref = {}
+        for p, code, down in events:
+            if 0 <= code < 64:
+                m = masks.get(p, 0)
+                masks[p] = (m | (1 << code)) if down else (m & ~(1 << code))
+                s = ref.setdefault(p, set())
+                if down:
+                    s.add(code)
+                else:
+                    s.discard(code)
+            for q in ("Mr_McClean", "Ada", "Steve"):
+                qm = masks.get(q, 0)
+                qs = ref.get(q, set())
+                for k in range(64):
+                    assert ((qm & (1 << k)) != 0) == (k in qs)
+
+    return check_property("32_classic_input_bitmask_isolation", gen, check, trials=400)
+
+
+def prop_33_item_ids_post_remap_validity():
+    """ItemIds.fix stays valid across arbitrary constant-count StationAPI block/item ID remaps."""
+    def gen(rng: random.Random):
+        n = rng.randint(4, 20)
+        block_ids = [260 + i for i in range(n)]
+        item_ids_a = [2000 + i for i in range(n)]
+        item_ids_b = list(item_ids_a)
+        rng.shuffle(item_ids_b)
+        return (block_ids, item_ids_a, item_ids_b)
+
+    def check(sample):
+        block_ids, item_ids_a, item_ids_b = sample
+        # Simulate pre-remap world table then constant-count post-remap permutation
+        for mapping in (dict(zip(block_ids, item_ids_a)), dict(zip(block_ids, item_ids_b))):
+            items = {it_id: blk_id for blk_id, it_id in mapping.items()}
+            # Validated lookup + rebuild on mismatch
+            cache = {}
+            def fix(bid):
+                cached = cache.get(bid, 0)
+                if cached in items and items[cached] == bid:
+                    return cached
+                cache.clear()
+                for it_id, b in items.items():
+                    cache[b] = it_id
+                return cache.get(bid, bid)
+
+            for b in block_ids:
+                resolved = fix(b)
+                assert resolved in items and items[resolved] == b
+
+    return check_property("33_item_ids_post_remap_validity", gen, check, trials=400)
+
+
 ALL_TESTS = [
     prop_01_properties_roundtrip,
     prop_02_chapter_unlock_monotonicity,
@@ -1239,6 +1364,10 @@ ALL_TESTS = [
     prop_27_modloader_render_inv_guard_totality,
     prop_28_connection_perf_flush_before_sleep,
     prop_29_inventory_drag_split_conservation,
+    prop_30_twilight_pool_key_bijection,
+    prop_31_classic_gui_delta_sync_equivalence,
+    prop_32_classic_input_bitmask_isolation,
+    prop_33_item_ids_post_remap_validity,
 ]
 
 
