@@ -29,7 +29,7 @@ if ($jdk21) {
   -XX:G1MaxNewSizePercent=40 `
   -XX:G1HeapRegionSize=8M `
   -XX:G1ReservePercent=20 `
-  -cp "libraries/*;minecraft_server.jar" `
-  -Dfabric.gameJarPath=minecraft_server.jar `
-  -Dmixin.ignoreRequired=true `
+  "-cp" "libraries/*;minecraft_server.jar" `
+  "-Dfabric.gameJarPath=minecraft_server.jar" `
+  "-Dmixin.ignoreRequired=true" `
   net.fabricmc.loader.impl.launch.knot.KnotServer nogui
