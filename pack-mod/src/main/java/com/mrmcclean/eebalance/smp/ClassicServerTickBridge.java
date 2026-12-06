@@ -1,5 +1,6 @@
 package com.mrmcclean.eebalance.smp;
 
+import net.minecraft.block.Block;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.Item;
@@ -51,8 +52,34 @@ public final class ClassicServerTickBridge {
     private static void ensureInit() {
         if (initialized) return;
         initialized = true;
+        auditBlockTickTable();
         initIc2();
         initEe();
+    }
+
+    /**
+     * Guards against stale Block.TICKS_RANDOMLY entries whose Block.BLOCKS[id] slot became null
+     * after StationAPI remaps legacy ModLoader block IDs when loading an existing world.
+     */
+    private static void auditBlockTickTable() {
+        try {
+            int len = Math.min(Block.BLOCKS.length, Block.BLOCKS_RANDOM_TICK.length);
+            int cleared = 0;
+            StringBuilder ids = new StringBuilder();
+            for (int i = 0; i < len; i++) {
+                if (Block.BLOCKS_RANDOM_TICK[i] && Block.BLOCKS[i] == null) {
+                    Block.BLOCKS_RANDOM_TICK[i] = false;
+                    if (cleared > 0) ids.append(", ");
+                    ids.append(i);
+                    cleared++;
+                }
+            }
+            if (cleared > 0) {
+                LOG.warn("ClassicServerTickBridge: cleared {} stale BLOCKS_RANDOM_TICK slot(s) with null Block.BLOCKS[id]: [{}]", cleared, ids);
+            }
+        } catch (Throwable t) {
+            LOG.warn("ClassicServerTickBridge: auditBlockTickTable failed: {}", t.toString());
+        }
     }
 
     private static void initIc2() {
@@ -78,24 +105,26 @@ public final class ClassicServerTickBridge {
 
             ic2Available = true;
             LOG.info("ClassicServerTickBridge: IC2 EnergyNet & equipment server tick active");
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
             ic2Available = false;
+            LOG.warn("ClassicServerTickBridge: IC2 tick init skipped ({})", t.toString());
         }
     }
 
     private static void initEe() {
         try {
             Class<?> modEe = Class.forName("net.minecraft.mod_EE");
-            eeDmHelm = readStaticItem(modEe, "dmHelm");
-            eeDmPlate = readStaticItem(modEe, "dmPlate");
-            eeDmLegs = readStaticItem(modEe, "dmLegs");
-            eeDmBoots = readStaticItem(modEe, "dmBoots");
+            eeDmHelm = readStaticItem(modEe, "darkMatterHelmet");
+            eeDmPlate = readStaticItem(modEe, "darkMatterArmor");
+            eeDmLegs = readStaticItem(modEe, "darkMatterGreaves");
+            eeDmBoots = readStaticItem(modEe, "darkMatterBoots");
             eeAvailable = (eeDmHelm != null || eeDmPlate != null || eeDmLegs != null || eeDmBoots != null);
             if (eeAvailable) {
                 LOG.info("ClassicServerTickBridge: Equivalent Exchange server armor tick active");
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
             eeAvailable = false;
+            LOG.warn("ClassicServerTickBridge: EE tick init skipped ({})", t.toString());
         }
     }
 
