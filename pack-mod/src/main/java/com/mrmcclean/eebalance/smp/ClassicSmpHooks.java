@@ -29,6 +29,13 @@ public final class ClassicSmpHooks {
         return new java.io.File(".");
     }
 
+    /** Called when a client changes a Wireless Redstone TileEntity frequency in SMP. */
+    public static void onWirelessFreqChanged(Object tileEntity, String freq) {
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().getEnvironmentType() == net.fabricmc.api.EnvType.CLIENT) {
+            ClassicGuiClient.sendWirelessFreq(tileEntity, freq);
+        }
+    }
+
     /**
      * Returns true when running on a Minecraft client whose current world is a multiplayer remote world
      * (World.isRemote == true). Used to stop single-player-only client tick loops (like Twilight Forest's

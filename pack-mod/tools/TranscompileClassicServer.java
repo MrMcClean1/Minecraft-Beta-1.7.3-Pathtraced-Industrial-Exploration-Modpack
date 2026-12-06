@@ -820,15 +820,27 @@ public class TranscompileClassicServer {
         }
     }
 
+    private String eraseClientOnlyFieldDesc(String desc) {
+        if (!descIsClientOnlyServer(desc)) return desc;
+        Type t = Type.getType(desc);
+        if (t.getSort() == Type.ARRAY) {
+            return "[".repeat(t.getDimensions()) + "Ljava/lang/Object;";
+        }
+        return "Ljava/lang/Object;";
+    }
+
     private void cleanServerClass(ClassNode cn) {
-        Set<String> removedFields = new HashSet<>();
-        cn.fields.removeIf(f -> {
+        // Rewrite client-only field types (e.g. KeyBinding, KeyBinding[]) to Object / Object[] instead of
+        // deleting them so array initializers like `keys = new KeyBinding[5]; keys[0] = null;` never NPE!
+        Map<String, String> erasedFields = new HashMap<>();
+        for (FieldNode f : cn.fields) {
             if (descIsClientOnlyServer(f.desc)) {
-                removedFields.add(f.name);
-                return true;
+                String newDesc = eraseClientOnlyFieldDesc(f.desc);
+                erasedFields.put(f.name, newDesc);
+                f.desc = newDesc;
+                f.signature = null;
             }
-            return false;
-        });
+        }
 
         cn.interfaces.removeIf(this::isClientOnlyServerClass);
 
@@ -845,7 +857,7 @@ public class TranscompileClassicServer {
                 continue;
             }
             if (m.instructions != null && m.instructions.size() > 0) {
-                cutClientOnlyInstructions(cn, m, removedFields);
+                cutClientOnlyInstructions(cn, m, erasedFields);
             }
         }
     }
@@ -1000,7 +1012,7 @@ public class TranscompileClassicServer {
         return name.equals("fKnockBack") || name.equals("sickness");
     }
 
-    private void cutClientOnlyInstructions(ClassNode cn, MethodNode m, Set<String> removedFields) {
+    private void cutClientOnlyInstructions(ClassNode cn, MethodNode m, Map<String, String> erasedFields) {
         InsnList l = m.instructions;
         for (AbstractInsnNode i = l.getFirst(); i != null; ) {
             AbstractInsnNode next = i.getNext();
@@ -1044,27 +1056,34 @@ public class TranscompileClassicServer {
                 l.insert(i, rep);
                 l.remove(i);
                 cutInsns++;
-            } else if (i instanceof FieldInsnNode fi && (isClientOnlyServerClass(fi.owner)
-                    || descIsClientOnlyServer(fi.desc)
-                    || (cn.name.equals(fi.owner) && removedFields.contains(fi.name))
-                    || isMissingServerVanillaMember(fi.owner, fi.name, fi.desc, false))) {
-                InsnList rep = new InsnList();
-                Type ft = Type.getType(fi.desc);
-                switch (fi.getOpcode()) {
-                    case Opcodes.GETSTATIC -> pushDefaultValue(rep, ft);
-                    case Opcodes.GETFIELD -> {
-                        rep.add(new InsnNode(Opcodes.POP));
-                        pushDefaultValue(rep, ft);
+            } else if (i instanceof FieldInsnNode fi) {
+                if (cn.name.equals(fi.owner) && erasedFields.containsKey(fi.name)) {
+                    fi.desc = erasedFields.get(fi.name);
+                } else if (!isClientOnlyServerClass(fi.owner) && descIsClientOnlyServer(fi.desc)
+                        && (modClassesClient.containsKey(fi.owner) || depClassesServer.containsKey(fi.owner))) {
+                    // Cross-class access to another kept mod class's erased client-only field
+                    fi.desc = eraseClientOnlyFieldDesc(fi.desc);
+                } else if (isClientOnlyServerClass(fi.owner)
+                        || descIsClientOnlyServer(fi.desc)
+                        || isMissingServerVanillaMember(fi.owner, fi.name, fi.desc, false)) {
+                    InsnList rep = new InsnList();
+                    Type ft = Type.getType(fi.desc);
+                    switch (fi.getOpcode()) {
+                        case Opcodes.GETSTATIC -> pushDefaultValue(rep, ft);
+                        case Opcodes.GETFIELD -> {
+                            rep.add(new InsnNode(Opcodes.POP));
+                            pushDefaultValue(rep, ft);
+                        }
+                        case Opcodes.PUTSTATIC -> rep.add(new InsnNode(ft.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
+                        case Opcodes.PUTFIELD -> {
+                            rep.add(new InsnNode(ft.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
+                            rep.add(new InsnNode(Opcodes.POP));
+                        }
                     }
-                    case Opcodes.PUTSTATIC -> rep.add(new InsnNode(ft.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
-                    case Opcodes.PUTFIELD -> {
-                        rep.add(new InsnNode(ft.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
-                        rep.add(new InsnNode(Opcodes.POP));
-                    }
+                    l.insert(i, rep);
+                    l.remove(i);
+                    cutInsns++;
                 }
-                l.insert(i, rep);
-                l.remove(i);
-                cutInsns++;
             } else if (i instanceof LdcInsnNode ldc && ldc.cst instanceof Type ty && typeIsClientOnlyServer(ty)) {
                 l.set(i, new InsnNode(Opcodes.ACONST_NULL));
                 cutInsns++;

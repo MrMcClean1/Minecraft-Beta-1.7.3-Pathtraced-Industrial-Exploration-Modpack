@@ -10,7 +10,7 @@
   "entrypoints": {
     "main": ["com.mrmcclean.eebalance.EEBalance"],
     "stationapi:event_bus": ["com.mrmcclean.eebalance.power.PowerListener", "com.mrmcclean.eebalance.endgame.EndGameItems", "com.mrmcclean.eebalance.blocks.PackBlocks", "com.mrmcclean.eebalance.bots.BotsStation", "com.mrmcclean.eebalance.smp.TwilightForestSmp", "com.mrmcclean.eebalance.smp.ClassicGuiBridge", "com.mrmcclean.eebalance.smp.ClassicEntityBridge", "com.mrmcclean.eebalance.smp.ClassicInputBridge"],
-    "stationapi:event_bus_client": ["com.mrmcclean.eebalance.endgame.EndGameTextures", "com.mrmcclean.eebalance.endgame.GoalsKey", "com.mrmcclean.eebalance.music.MusicKey"],
+    "stationapi:event_bus_client": ["com.mrmcclean.eebalance.endgame.EndGameTextures", "com.mrmcclean.eebalance.endgame.GoalsKey", "com.mrmcclean.eebalance.music.MusicKey", "com.mrmcclean.eebalance.smp.ClassicInputClient"],
     "alwaysmoreitems:plugin": ["com.mrmcclean.eebalance.ami.PackPlugin"],
     "spasm:transformer": ["com.mrmcclean.eebalance.FeatureCallTransformer", "com.mrmcclean.eebalance.smp.ClassicSmpTransformer"]
   },

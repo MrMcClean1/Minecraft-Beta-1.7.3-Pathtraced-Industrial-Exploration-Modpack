@@ -59,7 +59,30 @@ public class ClassicSmpTransformer implements ClassTransformer {
             return guardTwilightClientTicks(node);
         }
 
+        if ("net/minecraft/TileEntityRedstoneWireless".equals(name)) {
+            return hookWirelessSetFreq(node);
+        }
+
         return TransformationResult.PASS;
+    }
+
+    private TransformationResult hookWirelessSetFreq(ClassNode node) {
+        boolean changed = false;
+        for (MethodNode m : node.methods) {
+            if ("setFreq".equals(m.name) && "(Ljava/lang/String;)V".equals(m.desc)
+                    && m.instructions != null && m.instructions.size() > 0) {
+                InsnList prefix = new InsnList();
+                prefix.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                prefix.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                prefix.add(new MethodInsnNode(
+                    Opcodes.INVOKESTATIC, HOOKS, "onWirelessFreqChanged",
+                    "(Ljava/lang/Object;Ljava/lang/String;)V", false
+                ));
+                m.instructions.insert(prefix);
+                changed = true;
+            }
+        }
+        return changed ? TransformationResult.SUCCESS : TransformationResult.PASS;
     }
 
     private TransformationResult addSpawnProvider(ClassNode node, String iface, String idString) {
