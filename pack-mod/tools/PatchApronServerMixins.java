@@ -14,9 +14,15 @@ import java.util.zip.*;
  */
 public class PatchApronServerMixins {
     private static final Set<String> KEEP_CLIENT_ONLY = Set.of(
-        "client.eqex.mod_EEMixin",
         "client.ic2.RenderExplosiveBlockMixin",
         "client.ic2.RenderInventoryBlockMixin"
+    );
+
+    /** Client-only texture methods inside client.eqex.mod_EEMixin to drop so its 9 farmland-cancel hooks work on server. */
+    private static final Set<String> MOD_EE_CLIENT_METHODS = Set.of(
+        "apron$redirectBindTextureCalls",
+        "apron$redirectGetTextureCalls",
+        "stapi$fixTexture"
     );
 
     public static void main(String[] args) throws Exception {
@@ -95,7 +101,8 @@ public class PatchApronServerMixins {
             if (!path.endsWith(".class")) continue;
             String base = path.contains("$") ? path.substring(0, path.indexOf('$')) + ".class" : path;
             if (promotedPaths.contains(path) || promotedPaths.contains(base)) {
-                entries.put(path, stripClientEnvironmentAnnotation(entries.get(path)));
+                boolean isModEe = path.endsWith("/mod_EEMixin.class");
+                entries.put(path, stripClientEnvironmentAnnotation(entries.get(path), isModEe));
                 stripped++;
             }
         }
@@ -111,7 +118,7 @@ public class PatchApronServerMixins {
         return new Result(outBuf.toByteArray(), stripped);
     }
 
-    private static byte[] stripClientEnvironmentAnnotation(byte[] classBytes) {
+    private static byte[] stripClientEnvironmentAnnotation(byte[] classBytes, boolean stripModEeClientMethods) {
         ClassReader cr = new ClassReader(classBytes);
         ClassWriter cw = new ClassWriter(0);
         cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
@@ -135,6 +142,9 @@ public class PatchApronServerMixins {
             }
             @Override
             public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                if (stripModEeClientMethods && MOD_EE_CLIENT_METHODS.contains(name)) {
+                    return null;
+                }
                 MethodVisitor mv = super.visitMethod(access, name, descriptor, signature, exceptions);
                 return new MethodVisitor(Opcodes.ASM9, mv) {
                     @Override
