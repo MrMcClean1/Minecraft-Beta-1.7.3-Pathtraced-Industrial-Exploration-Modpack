@@ -77,15 +77,15 @@ public final class BuildTwilightServerZip {
         return cw.toByteArray();
     }
 
-    /** Emits: public class mod_TwilightForest extends BaseMod { public mod_TwilightForest() { super(); } public String Version() { return "1.4-smp"; } } */
+    /** Emits: public class mod_TwilightForest extends BaseModMp with matching client Version() and hasClientSide()=false. */
     private static byte[] emitModTwilightForestServer() {
         ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
-        cw.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, "mod_TwilightForest", null, "BaseMod", null);
+        cw.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, "mod_TwilightForest", null, "BaseModMp", null);
 
         MethodVisitor init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
         init.visitCode();
         init.visitVarInsn(Opcodes.ALOAD, 0);
-        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "BaseMod", "<init>", "()V", false);
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "BaseModMp", "<init>", "()V", false);
         registerEntity(init, "EntityTwilightBoar", "Wild Boar");
         registerEntity(init, "EntityTwilightBighorn", "Bighorn Sheep");
         registerEntity(init, "EntityTwilightDeer", "Wild Deer");
@@ -95,10 +95,17 @@ public final class BuildTwilightServerZip {
 
         MethodVisitor ver = cw.visitMethod(Opcodes.ACC_PUBLIC, "Version", "()Ljava/lang/String;", null, null);
         ver.visitCode();
-        ver.visitLdcInsn("1.4-smp");
+        ver.visitLdcInsn("0.01p3");
         ver.visitInsn(Opcodes.ARETURN);
         ver.visitMaxs(1, 1);
         ver.visitEnd();
+
+        MethodVisitor hc = cw.visitMethod(Opcodes.ACC_PUBLIC, "hasClientSide", "()Z", null, null);
+        hc.visitCode();
+        hc.visitInsn(Opcodes.ICONST_0);
+        hc.visitInsn(Opcodes.IRETURN);
+        hc.visitMaxs(1, 1);
+        hc.visitEnd();
 
         cw.visitEnd();
         return cw.toByteArray();

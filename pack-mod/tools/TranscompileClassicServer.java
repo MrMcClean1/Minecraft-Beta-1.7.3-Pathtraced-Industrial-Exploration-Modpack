@@ -426,6 +426,7 @@ public class TranscompileClassicServer {
             new ClassReader(data).accept(cn, ClassReader.EXPAND_FRAMES);
 
             // Pre-remap transforms (in clientOfficial space)
+            upgradeBaseModToBaseModMp(cn);
             rewriteGuiInstantiationsAndOpenGui(cn);
             rewriteTileEntityGetBlock(cn);
             rewriteKeyboardCalls(cn);
@@ -510,6 +511,25 @@ public class TranscompileClassicServer {
      *  3. Rewrites `getGui(...)L<GuiScreen>;` method declarations and call sites to return `Ljava/lang/Object;`
      *     so IC2 BlockMultiID / zAdvanced_Machines GUI dispatch works natively on the server!
      */
+    /**
+     * Apron's ModLoaderMp.handleModCheckResponse unconditionally casts every loaded server mod
+     * in ModLoader.getLoadedMods() to BaseModMp. Upgrading BaseMod -> BaseModMp prevents
+     * ClassCastException on player login while keeping all BaseMod hooks intact.
+     */
+    private void upgradeBaseModToBaseModMp(ClassNode cn) {
+        if (!"BaseMod".equals(cn.superName)) return;
+        cn.superName = "BaseModMp";
+        for (MethodNode m : cn.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode insn : m.instructions.toArray()) {
+                if (insn instanceof MethodInsnNode mi && mi.getOpcode() == Opcodes.INVOKESPECIAL
+                        && "BaseMod".equals(mi.owner)) {
+                    mi.owner = "BaseModMp";
+                }
+            }
+        }
+    }
+
     private void rewriteGuiInstantiationsAndOpenGui(ClassNode cn) {
         String guiScreenDesc = "L" + cGuiScreen + ";";
         String openGuiDesc = "(L" + cPlayer + ";" + guiScreenDesc + ")V";
