@@ -1,5 +1,6 @@
 package com.mrmcclean.eebalance.mixin;
 
+import com.mrmcclean.eebalance.MoCreaturesMobs;
 import com.mrmcclean.eebalance.Watchdog;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -26,10 +27,15 @@ public abstract class ServerEntityEarMixin extends Entity {
 
     @Inject(method = "tickLiving", at = @At("HEAD"), cancellable = true)
     private void eebalance$throttleDistantMobAi(CallbackInfo ci) {
+        World w = this.world;
+        if (w != null && !w.isRemote && MoCreaturesMobs.isBlocked(this)) {
+            this.markDead();
+            ci.cancel();
+            return;
+        }
         int range = Watchdog.entityActivationRange;
         if (range <= 0) return;
         if ((Object) this instanceof PlayerEntity || this.vehicle != null || this.passenger != null) return;
-        World w = this.world;
         if (w == null || w.isRemote || w.players == null || w.players.isEmpty()) return;
 
         // Never throttle AI bots or bosses
