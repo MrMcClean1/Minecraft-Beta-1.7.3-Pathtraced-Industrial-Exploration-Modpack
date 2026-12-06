@@ -1097,6 +1097,118 @@ def prop_28_connection_perf_flush_before_sleep():
     return check_property("28_connection_perf_flush_before_sleep", gen, check, trials=300)
 
 
+def prop_29_inventory_drag_split_conservation():
+    """InventoryDragSplit: deferred even split + minimal click encoder preserves exact item conservation."""
+    MODE_NONE, MODE_LEFT_ALL, MODE_LEFT_HALF_PLUS_RIGHT, MODE_RIGHT_ONLY = 0, 1, 2, 3
+
+    def plan_even_split(total_items, capacities):
+        n = len(capacities)
+        alloc = [0] * n
+        if n == 0 or total_items <= 0:
+            return alloc
+        rem_cap = [max(0, c) for c in capacities]
+        active = sum(1 for c in rem_cap if c > 0)
+        remaining = total_items
+        while remaining > 0 and active > 0:
+            share = remaining // active
+            if share <= 0:
+                break
+            capped_any = False
+            for i in range(n):
+                if 0 < rem_cap[i] < share:
+                    add = rem_cap[i]
+                    alloc[i] += add
+                    remaining -= add
+                    rem_cap[i] = 0
+                    active -= 1
+                    capped_any = True
+            if not capped_any:
+                for i in range(n):
+                    if rem_cap[i] > 0:
+                        alloc[i] += share
+                        remaining -= share
+                        rem_cap[i] -= share
+                        if rem_cap[i] == 0:
+                            active -= 1
+                break
+        return alloc
+
+    def plan_slot_clicks(cursor_count, want, slot_empty, vanilla_slot, slot_max):
+        clamped = min(want, cursor_count)
+        if clamped <= 0 or cursor_count <= 0:
+            return (MODE_NONE, 0)
+        if clamped == cursor_count and cursor_count <= slot_max:
+            return (MODE_LEFT_ALL, 0)
+        if slot_empty and vanilla_slot and cursor_count <= slot_max and cursor_count >= 6:
+            half_left = cursor_count // 2
+            if clamped >= half_left:
+                extra = clamped - half_left
+                if 2 + extra < clamped:
+                    return (MODE_LEFT_HALF_PLUS_RIGHT, extra)
+        return (MODE_RIGHT_ONLY, clamped)
+
+    def gen(rng: random.Random):
+        max_stack = rng.choice([16, 64])
+        total = rng.randint(1, max_stack)
+        n_slots = rng.randint(1, 12)
+        existing = [rng.randint(0, max_stack) if rng.random() < 0.35 else 0 for _ in range(n_slots)]
+        vanilla = [rng.random() < 0.85 for _ in range(n_slots)]
+        return (max_stack, total, existing, vanilla)
+
+    def check(sample):
+        max_stack, total, existing, vanilla = sample
+        caps = [max_stack - e for e in existing]
+        alloc = plan_even_split(total, caps)
+        assert len(alloc) == len(existing)
+        assert all(0 <= alloc[i] <= caps[i] for i in range(len(existing)))
+        assert sum(alloc) <= total
+
+        # Simulate exact Beta 1.7.3 ScreenHandler.onSlotClick on every planned click!
+        cursor = total
+        slots = list(existing)
+        total_clicks = 0
+        naive_clicks = sum(alloc)
+        for i, want in enumerate(alloc):
+            if want <= 0 or cursor <= 0:
+                continue
+            slot_empty = slots[i] == 0
+            mode, count = plan_slot_clicks(cursor, want, slot_empty, vanilla[i], max_stack)
+            if mode == MODE_LEFT_ALL:
+                place = min(cursor, max_stack - slots[i])
+                slots[i] += place
+                cursor -= place
+                total_clicks += 1
+            elif mode == MODE_LEFT_HALF_PLUS_RIGHT:
+                assert slot_empty and cursor <= max_stack
+                # Left-click places entire cursor
+                slots[i] = cursor
+                cursor = 0
+                # Right-click takes ceil(slot/2) onto empty cursor
+                take = (slots[i] + 1) // 2
+                slots[i] -= take
+                cursor = take
+                # Extra right-clicks place 1 each
+                for _ in range(count):
+                    assert cursor > 0 and slots[i] < max_stack
+                    slots[i] += 1
+                    cursor -= 1
+                total_clicks += 2 + count
+            elif mode == MODE_RIGHT_ONLY:
+                for _ in range(count):
+                    assert cursor > 0 and slots[i] < max_stack
+                    slots[i] += 1
+                    cursor -= 1
+                total_clicks += count
+
+        # Exact item conservation + exact target deposit per slot!
+        assert cursor + sum(slots) == total + sum(existing)
+        for i in range(len(existing)):
+            assert slots[i] == existing[i] + alloc[i]
+        assert total_clicks <= naive_clicks
+
+    return check_property("29_inventory_drag_split_conservation", gen, check, trials=500)
+
+
 ALL_TESTS = [
     prop_01_properties_roundtrip,
     prop_02_chapter_unlock_monotonicity,
@@ -1126,6 +1238,7 @@ ALL_TESTS = [
     prop_26_server_entity_ear_safety,
     prop_27_modloader_render_inv_guard_totality,
     prop_28_connection_perf_flush_before_sleep,
+    prop_29_inventory_drag_split_conservation,
 ]
 
 
