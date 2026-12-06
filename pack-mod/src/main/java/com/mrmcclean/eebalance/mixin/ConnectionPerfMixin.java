@@ -15,7 +15,6 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.net.Socket;
 import java.net.SocketException;
-import java.util.List;
 
 /**
  * Removes Beta 1.7.3's artificial 100-300 ms round-trip latency on small interactive packets
@@ -33,7 +32,6 @@ public abstract class ConnectionPerfMixin {
     @Shadow private Thread writer;
     @Shadow private boolean closed;
     @Shadow private boolean disconnected;
-    @Shadow private List sendQueue;
 
     @Unique private boolean eebalance$pendingFlush;
 
@@ -49,7 +47,7 @@ public abstract class ConnectionPerfMixin {
     private void eebalance$wakeWriter(Packet packet, CallbackInfo ci) {
         if (packet == null || packet.worldPacket || closed || disconnected) return;
         Thread w = this.writer;
-        if (w != null && this.sendQueue.size() == 1) {
+        if (w != null && w.getState() == Thread.State.TIMED_WAITING) {
             w.interrupt();
         }
     }
