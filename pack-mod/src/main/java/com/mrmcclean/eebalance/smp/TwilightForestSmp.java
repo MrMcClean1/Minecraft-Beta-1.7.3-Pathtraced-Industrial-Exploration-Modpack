@@ -66,11 +66,17 @@ public final class TwilightForestSmp {
         }
     }
 
+    private static final ClassValue<Boolean> IS_TF_MOB = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            String n = type.getSimpleName();
+            return "EntityTwilightDeer".equals(n) || "EntityTwilightBoar".equals(n) || "EntityTwilightBighorn".equals(n);
+        }
+    };
+
     @EventListener
     public void trackEntities(TrackEntityEvent event) {
-        if (event.entityToTrack == null) return;
-        String n = event.entityToTrack.getClass().getSimpleName();
-        if ("EntityTwilightDeer".equals(n) || "EntityTwilightBoar".equals(n) || "EntityTwilightBighorn".equals(n)) {
+        if (event.entityToTrack != null && IS_TF_MOB.get(event.entityToTrack.getClass())) {
             event.track(80, 3, true);
         }
     }

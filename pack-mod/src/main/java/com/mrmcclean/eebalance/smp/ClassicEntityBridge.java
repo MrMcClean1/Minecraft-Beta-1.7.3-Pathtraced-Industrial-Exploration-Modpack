@@ -16,18 +16,16 @@ import java.util.Map;
  * StationAPI SMP entity spawn & tracking bridge for all classic non-mob mod entities
  * (Elevator, WeaponMod, IndustrialCraft 2, Equivalent Exchange).
  *
- * Paired with {@link ClassicSmpTransformer}, which injects EntitySpawnDataProvider onto
- * each entity class at classload time so EntityTrackerEntry uses StationAPI custom spawn packets.
+ * Uses a JVM-intrinsic ClassValue<Boolean> cache so TrackEntityEvent performs O(1)
+ * zero-allocation classification on every entity spawn.
  */
 public final class ClassicEntityBridge {
     /** Runtime internal class name (slash form) -> StationAPI handler Identifier string. */
     public static final Map<String, String> CLASSIC_ENTITY_IDS = new LinkedHashMap<>();
 
     static {
-        // Elevator
         CLASSIC_ENTITY_IDS.put("net/minecraft/movingElevator", "eebalance:moving_elevator");
 
-        // Balkon's WeaponMod (8 projectiles)
         CLASSIC_ENTITY_IDS.put("net/minecraft/EntityBlowgunDart", "eebalance:wm_blowgun_dart");
         CLASSIC_ENTITY_IDS.put("net/minecraft/EntityCrossbowBolt", "eebalance:wm_crossbow_bolt");
         CLASSIC_ENTITY_IDS.put("net/minecraft/EntityDynamite", "eebalance:wm_dynamite");
@@ -37,12 +35,10 @@ public final class ClassicEntityBridge {
         CLASSIC_ENTITY_IDS.put("net/minecraft/EntityMusketBullet", "eebalance:wm_musket_bullet");
         CLASSIC_ENTITY_IDS.put("net/minecraft/EntitySpear", "eebalance:wm_spear");
 
-        // IndustrialCraft 2 (3 explosives/projectiles)
         CLASSIC_ENTITY_IDS.put("ic2/EntityDynamite", "eebalance:ic2_dynamite");
         CLASSIC_ENTITY_IDS.put("ic2/EntityIC2Explosive", "eebalance:ic2_explosive");
         CLASSIC_ENTITY_IDS.put("ic2/EntityMiningLaser", "eebalance:ic2_mining_laser");
 
-        // Equivalent Exchange 3.55 (8 projectiles/explosives)
         CLASSIC_ENTITY_IDS.put("net/minecraft/EntityGrimArrow", "eebalance:ee_grim_arrow");
         CLASSIC_ENTITY_IDS.put("net/minecraft/EntityHyperkinesis", "eebalance:ee_hyperkinesis");
         CLASSIC_ENTITY_IDS.put("net/minecraft/EntityLavaEssence", "eebalance:ee_lava_essence");
@@ -52,6 +48,13 @@ public final class ClassicEntityBridge {
         CLASSIC_ENTITY_IDS.put("net/minecraft/EntityWaterEssence", "eebalance:ee_water_essence");
         CLASSIC_ENTITY_IDS.put("net/minecraft/EntityWindEssence", "eebalance:ee_wind_essence");
     }
+
+    private static final ClassValue<Boolean> IS_CLASSIC_ENTITY = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return CLASSIC_ENTITY_IDS.containsKey(type.getName().replace('.', '/'));
+        }
+    };
 
     @EventListener
     public void registerEntityHandlers(EntityHandlerRegistryEvent event) {
@@ -84,10 +87,7 @@ public final class ClassicEntityBridge {
 
     @EventListener
     public void trackEntities(TrackEntityEvent event) {
-        if (event.entityToTrack == null) return;
-        String internal = event.entityToTrack.getClass().getName().replace('.', '/');
-        if (CLASSIC_ENTITY_IDS.containsKey(internal)) {
-            // Fast projectile/moving-platform tracking: range 64, interval 2 ticks, send velocity
+        if (event.entityToTrack != null && IS_CLASSIC_ENTITY.get(event.entityToTrack.getClass())) {
             event.track(64, 2, true);
         }
     }

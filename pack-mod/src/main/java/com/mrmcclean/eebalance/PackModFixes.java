@@ -11,6 +11,9 @@ public final class PackModFixes {
     /** While on, the world queues no relighting (mixin.NoRelightMixin; set by NctLeavesQueueMixin). */
     public static boolean noRelight;
 
+    /** While on, the world skips LightType.SKY queues while preserving LightType.BLOCK (Twilight Forest chunk decorate). */
+    public static boolean noSkyRelight;
+
     /** Depth of active chunk decoration (ChunkCacheFlatMixin / ServerChunkCacheFlatMixin); defers NCT leaf distance BFS. */
     public static int decoratingDepth;
     private static long[] deferredLeaves = new long[1024];

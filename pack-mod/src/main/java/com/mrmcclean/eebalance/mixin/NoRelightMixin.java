@@ -12,11 +12,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class NoRelightMixin {
     @Inject(method = "queueLightUpdate(Lnet/minecraft/world/LightType;IIIIIIZ)V", at = @At("HEAD"), cancellable = true)
     private void eebalance$skip(LightType type, int x1, int y1, int z1, int x2, int y2, int z2, boolean b, CallbackInfo ci) {
-        if (com.mrmcclean.eebalance.PackModFixes.noRelight) ci.cancel();
+        if (com.mrmcclean.eebalance.PackModFixes.noRelight
+                || (com.mrmcclean.eebalance.PackModFixes.noSkyRelight && type == LightType.SKY)) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "queueLightUpdate(Lnet/minecraft/world/LightType;IIIIII)V", at = @At("HEAD"), cancellable = true)
     private void eebalance$skip(LightType type, int x1, int y1, int z1, int x2, int y2, int z2, CallbackInfo ci) {
-        if (com.mrmcclean.eebalance.PackModFixes.noRelight) ci.cancel();
+        if (com.mrmcclean.eebalance.PackModFixes.noRelight
+                || (com.mrmcclean.eebalance.PackModFixes.noSkyRelight && type == LightType.SKY)) {
+            ci.cancel();
+        }
     }
 }
