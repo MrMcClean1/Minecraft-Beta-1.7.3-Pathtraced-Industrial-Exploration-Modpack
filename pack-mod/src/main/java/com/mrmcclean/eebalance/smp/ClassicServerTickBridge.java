@@ -1,11 +1,15 @@
 package com.mrmcclean.eebalance.smp;
 
+import com.mrmcclean.eebalance.ItemIds;
 import net.minecraft.block.Block;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.ServerWorld;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -13,6 +17,8 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Drives server-side per-tick logic for classic mods whose original OnTickInGame(Minecraft)
@@ -26,6 +32,7 @@ public final class ClassicServerTickBridge {
 
     private static boolean initialized = false;
     private static int tickCounter = 0;
+    private static final Set<Integer> LOGGED_BAD_ITEMS = ConcurrentHashMap.newKeySet();
 
     // IC2 reflective handles
     private static boolean ic2Available = false;
@@ -147,6 +154,39 @@ public final class ClassicServerTickBridge {
         }
         if (eeAvailable && (tickCounter % 5) == 0) {
             tickEe(server);
+        }
+        if ((tickCounter % 10) == 0) {
+            sanitizeWorldItemEntities(server);
+        }
+    }
+
+    /** Repairs or clears dropped ItemEntities with invalid/unmapped itemIds before pickup or chunk save. */
+    private static void sanitizeWorldItemEntities(MinecraftServer server) {
+        if (server.worlds == null) return;
+        for (ServerWorld w : server.worlds) {
+            if (w == null || w.entities == null) continue;
+            @SuppressWarnings("unchecked")
+            List<Entity> list = new ArrayList<>((List<Entity>) w.entities);
+            for (Entity e : list) {
+                if (!(e instanceof ItemEntity ie) || ie.dead) continue;
+                ItemStack st = ie.stack;
+                if (st == null || st.count <= 0 || st.itemId <= 0) {
+                    ie.markDead();
+                    continue;
+                }
+                if (st.itemId >= Item.ITEMS.length || Item.ITEMS[st.itemId] == null) {
+                    int fixed = ItemIds.fix(st.itemId);
+                    if (fixed > 0 && fixed < Item.ITEMS.length && Item.ITEMS[fixed] != null) {
+                        st.itemId = fixed;
+                    } else {
+                        if (LOGGED_BAD_ITEMS.add(st.itemId)) {
+                            LOG.warn("ClassicServerTickBridge: removed dropped ItemEntity with unmapped itemId={} in dim {}",
+                                st.itemId, w.dimension != null ? w.dimension.id : 0);
+                        }
+                        ie.markDead();
+                    }
+                }
+            }
         }
     }
 
