@@ -21,6 +21,7 @@ public abstract class ServerTickMixin {
         com.mrmcclean.eebalance.server.ChunkSender.tick((MinecraftServer) (Object) this); // chunks for players stuck after a far move
         com.mrmcclean.eebalance.smp.TwilightForestSmp.serverTick((MinecraftServer) (Object) this);
         com.mrmcclean.eebalance.smp.ClassicGuiBridge.serverTick((MinecraftServer) (Object) this);
+        com.mrmcclean.eebalance.smp.ClassicServerTickBridge.serverTick((MinecraftServer) (Object) this);
     }
 
     @Inject(method = "tick", at = @At("TAIL"))

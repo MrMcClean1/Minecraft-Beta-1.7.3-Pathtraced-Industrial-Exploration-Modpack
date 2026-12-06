@@ -10,6 +10,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtIo;
 import net.modificationstation.stationapi.api.network.packet.MessagePacket;
+import net.modificationstation.stationapi.api.network.packet.PacketHelper;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -94,6 +95,18 @@ public final class ClassicGuiClient {
         } catch (Throwable t) {
             LOG.warn("ClassicGuiClient failed opening {}: {}", guiInternal, t.toString());
         }
+    }
+
+    public static void sendWirelessFreq(Object teObj, String freq) {
+        if (!(teObj instanceof BlockEntity te) || freq == null) return;
+        Minecraft mc = mc();
+        if (mc == null || mc.world == null || !mc.world.isRemote) return;
+        try {
+            MessagePacket pkt = new MessagePacket(ClassicGuiBridge.GUI_ACTION_PACKET);
+            pkt.strings = new String[]{ "wr_freq", freq };
+            pkt.ints = new int[]{ te.x, te.y, te.z, 0 };
+            PacketHelper.send(pkt);
+        } catch (Throwable ignored) {}
     }
 
     private static Screen tryConstructScreen(Class<?> cls, Object[] args) {
