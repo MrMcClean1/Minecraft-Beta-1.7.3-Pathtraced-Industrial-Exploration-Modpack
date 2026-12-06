@@ -98,6 +98,8 @@ public final class MoCreaturesMobs {
     private static final Map<String, MobEntry> BY_CLASS = new HashMap<>();
     private static final Map<String, MobEntry> BY_KEY = new HashMap<>();
     private static volatile boolean loaded;
+    private static volatile boolean piranhaEnabled = true;
+    public static volatile boolean tropicraftMobsEnabled = true;
 
     static {
         for (MobEntry e : ALL) {
@@ -137,6 +139,10 @@ public final class MoCreaturesMobs {
                     int colon = t.indexOf(':');
                     if (colon <= 0) continue;
                     String key = t.substring(0, colon).trim();
+                    if ("spawnpiranha".equals(key)) {
+                        piranhaEnabled = t.substring(colon + 1).trim().equalsIgnoreCase("true");
+                        continue;
+                    }
                     MobEntry e = BY_KEY.get(key);
                     if (e == null) continue;
                     try {
@@ -147,7 +153,23 @@ public final class MoCreaturesMobs {
                 }
             } catch (IOException ignored) {}
         }
+        loadTropicraftSetting();
         syncLiveConfig();
+    }
+
+    private static void loadTropicraftSetting() {
+        boolean isServer = FabricLoader.getInstance().getEnvironmentType() == net.fabricmc.api.EnvType.SERVER;
+        Path propFile = isServer
+                ? Path.of("server.properties")
+                : FabricLoader.getInstance().getConfigDir().resolve("eebalance.properties");
+        Properties p = new Properties();
+        try {
+            if (Files.isRegularFile(propFile)) {
+                try (var r = Files.newBufferedReader(propFile, StandardCharsets.UTF_8)) { p.load(r); }
+            }
+        } catch (IOException ignored) {}
+        String val = p.getProperty(isServer ? "tropicraft-mobs" : "tropicraftMobs");
+        tropicraftMobsEnabled = val == null || val.trim().equalsIgnoreCase("true");
     }
 
     public static synchronized void setEnabled(MobEntry e, boolean on) {
@@ -174,10 +196,17 @@ public final class MoCreaturesMobs {
     public static boolean isBlocked(Entity entity) {
         if (entity == null) return false;
         String cls = entity.getClass().getName();
-        if (!cls.startsWith("net.kozibrodka.mocreatures.entity.")) return false;
-        ensureLoaded();
-        MobEntry e = BY_CLASS.get(cls);
-        return e != null && !e.enabled;
+        if (cls.startsWith("net.kozibrodka.mocreatures.entity.")) {
+            ensureLoaded();
+            if (cls.endsWith(".EntityPiranha") && !piranhaEnabled) return true;
+            MobEntry e = BY_CLASS.get(cls);
+            return e != null && !e.enabled;
+        }
+        if (cls.startsWith("net.danygames2014.tropicraft.entity.") && entity instanceof net.minecraft.entity.LivingEntity) {
+            ensureLoaded();
+            return !tropicraftMobsEnabled;
+        }
+        return false;
     }
 
     private static void syncLiveConfig() {
