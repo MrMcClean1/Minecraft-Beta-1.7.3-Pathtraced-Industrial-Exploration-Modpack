@@ -19,6 +19,16 @@ public final class ClassicSmpHooks {
         return Identifier.of(id);
     }
 
+    /** Replaces client-only Minecraft.getMinecraftDir() calls in transcompiled server mods. */
+    public static java.io.File getServerDir() {
+        return new java.io.File(".");
+    }
+
+    /** Replaces client-only Minecraft.getAppDir(String) calls in transcompiled server mods. */
+    public static java.io.File getServerDir(String appName) {
+        return new java.io.File(".");
+    }
+
     /**
      * Returns true when running on a Minecraft client whose current world is a multiplayer remote world
      * (World.isRemote == true). Used to stop single-player-only client tick loops (like Twilight Forest's
