@@ -1,8 +1,9 @@
 package com.mrmcclean.eebalance.smp;
 
+import net.fabricmc.api.EnvType;
+import net.fabricmc.loader.api.FabricLoader;
 import net.mine_diver.unsafeevents.listener.EventListener;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.ServerPlayerEntity;
 import net.modificationstation.stationapi.api.event.registry.MessageListenerRegistryEvent;
 import net.modificationstation.stationapi.api.network.packet.MessagePacket;
 import net.modificationstation.stationapi.api.registry.Registry;
@@ -16,10 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Per-player keyboard state bridge for classic ModLoader/Forge mods (IC2 Jetpack / Quantum Suit
  * jump & boost keys, Equivalent Exchange charge/release/mode keys).
- *
- * Transcompiled server mods rewrite `org.lwjgl.input.Keyboard.isKeyDown(int)` to
- * {@link #isKeyDown(int)}. Whenever the server ticks a player, {@link #withPlayer(String, Runnable)}
- * sets the thread-local active player so {@link #isKeyDown(int)} reads that player's synced keys.
+ * Uses only common Minecraft types so it loads cleanly on both client and server.
  */
 public final class ClassicInputBridge {
     public static final Identifier KEY_STATE_PACKET = Identifier.of("eebalance:classic_key");
@@ -66,12 +64,13 @@ public final class ClassicInputBridge {
     }
 
     private static void onKeyPacket(PlayerEntity player, MessagePacket pkt) {
-        if (!(player instanceof ServerPlayerEntity sp) || pkt == null || pkt.ints == null || pkt.ints.length < 2) {
+        if (FabricLoader.getInstance().getEnvironmentType() != EnvType.SERVER) return;
+        if (player == null || player.name == null || pkt == null || pkt.ints == null || pkt.ints.length < 2) {
             return;
         }
         int keyCode = pkt.ints[0];
         boolean down = pkt.ints[1] != 0;
-        Set<Integer> set = PRESSED_BY_PLAYER.computeIfAbsent(sp.name, k -> Collections.newSetFromMap(new ConcurrentHashMap<>()));
+        Set<Integer> set = PRESSED_BY_PLAYER.computeIfAbsent(player.name, k -> Collections.newSetFromMap(new ConcurrentHashMap<>()));
         if (down) set.add(keyCode);
         else set.remove(keyCode);
     }

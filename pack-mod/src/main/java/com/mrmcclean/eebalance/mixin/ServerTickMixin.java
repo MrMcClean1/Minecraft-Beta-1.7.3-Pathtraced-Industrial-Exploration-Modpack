@@ -19,8 +19,8 @@ public abstract class ServerTickMixin {
         com.mrmcclean.eebalance.server.GenBench.tick((MinecraftServer) (Object) this); // a genbench file: time new land
         com.mrmcclean.eebalance.server.EntityAudit.tick((MinecraftServer) (Object) this); // an entityaudit file: check every mod entity for multiplayer
         com.mrmcclean.eebalance.server.ChunkSender.tick((MinecraftServer) (Object) this); // chunks for players stuck after a far move
-        com.mrmcclean.eebalance.smp.TwilightForestSmp.serverTick((MinecraftServer) (Object) this);
-        com.mrmcclean.eebalance.smp.ClassicGuiBridge.serverTick((MinecraftServer) (Object) this);
+        com.mrmcclean.eebalance.smp.TwilightForestServer.serverTick((MinecraftServer) (Object) this);
+        com.mrmcclean.eebalance.smp.ClassicGuiServer.serverTick((MinecraftServer) (Object) this);
         com.mrmcclean.eebalance.smp.ClassicServerTickBridge.serverTick((MinecraftServer) (Object) this);
     }
 
