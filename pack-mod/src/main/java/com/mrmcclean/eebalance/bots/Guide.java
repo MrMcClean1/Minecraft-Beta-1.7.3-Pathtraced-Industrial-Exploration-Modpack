@@ -58,14 +58,23 @@ public final class Guide {
                 s("make flint and steel to light a Nether portal", "flint and steel", 1, 259),
                 new Step("build a Nether portal (obsidian 4 x 5) and go through", null, 1, -1, 90)));
         // the Beta modpack's mods, in the order they build on each other (left out where the mod isn't there)
+        if (hasClass("net.minecraft.mod_TwilightForest") || hasClass("com.mrmcclean.eebalance.twilight.TwilightForestSmp")) {
+            all.add(new Step("Twilight Forest: ring a 2x2 water pool with flowers and drop a diamond in (or drop a red mushroom into a Nether portal) to enter DIM 7", null, 1, 7, 264));
+        }
         String[][] mods = {
                 {"IndustrialCraft: make a generator (it burns coal into power)", "generator"},
                 {"IndustrialCraft: make a macerator (two dusts from every ore)", "macerator"},
                 {"IndustrialCraft: an electric furnace", "electric furnace"},
                 {"IndustrialCraft: a BatBox to store power", "batbox"},
+                {"Advanced Machines: upgrade to a rotary macerator or singularity compressor", "rotary macerator"},
                 {"BuildCraft: a redstone engine", "redstone engine"},
                 {"BuildCraft: a mining well, then a quarry", "quarry"},
                 {"RedPower: red alloy wire", "red alloy wire"},
+                {"Wireless Redstone: link a wireless transmitter and receiver", "wireless transmitter"},
+                {"Elevator: place elevator blocks vertically to travel between floors", "elevator"},
+                {"WeaponMod: craft a halberd or battleaxe for extra reach", "iron halberd"},
+                {"ForceField: craft a forcefield core to shield your base", "forcefield"},
+                {"MineFactory Reloaded: build a harvester or planter to automate farming", "harvester"},
                 {"Iron chests: an iron chest", "iron chest"},
                 {"Equivalent Exchange: a philosopher's stone", "philosopher's stone"},
                 {"Equivalent Exchange: an energy collector", "energy collector"},
@@ -76,6 +85,10 @@ public final class Guide {
         List<Step> here = new ArrayList<>();
         for (Step st : all) { boolean any = false; for (int id : st.ids) if (exists(id)) any = true; if (any) here.add(st); }
         return steps = here;
+    }
+
+    private static boolean hasClass(String name) {
+        try { Class.forName(name, false, Guide.class.getClassLoader()); return true; } catch (Throwable t) { return false; }
     }
 
     static boolean exists(int id) {
