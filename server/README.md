@@ -12,9 +12,20 @@ the original crashes at start. So is Iron Chests (iron-chest-0.6.0-server.jar, m
 pack-mod/tools/PatchIronChestServer.java): the original registers its chest screens where a server loads it, and a
 server has no screens, so it crashes at start too. Clients keep the original.
 
-No server versions exist for IndustrialCraft 2, Equivalent Exchange or Twilight Forest on Beta 1.7.3 Babric, so
-those are single-player only (a modpack client with them still joins: they just aren't on the server). Better Nether Beta is left out everywhere: it doesn't work with the
-current StationAPI.
+All 15 classic Beta 1.7.3 ModLoader/Forge mods (Twilight Forest 1.4, IndustrialCraft 2 v1.00, Advanced Machines,
+Equivalent Exchange 3.55, Wireless Redstone + 5 addons, Balkon's WeaponMod, ForceField, LogicalGates, Elevator, and
+MineFactory Reloaded) now run natively on the Babric + StationAPI + Apron dedicated server via the ASM 9 build
+pipeline in `pack-mod/tools/` (`BuildTwilightServerZip.java`, `TranscompileClassicServer.java`, and
+`PatchApronServerMixins.java`). Rebuild all 15 classic server zips and the patched Apron jar in one command:
+
+```powershell
+.\server\build-classic-smp.ps1 `
+    -ClientModsDir "$env:USERPROFILE\Desktop\MultiMC\instances\BetaPT-Modpack\.minecraft\mods" `
+    -TwilightServerZip "<path-to-twilightforest_server.1p4_b173.zip>" `
+    -PatchApron -SyncConfigs
+```
+
+Better Nether Beta is left out everywhere: it does not work with the current StationAPI.
 
 Which mods are on: `config/packmods.properties` (preset All Mods, Adventure or Science, and `on=`/`off=` mod ids;
 the first start writes it with the ids listed). `start.sh` applies it before the server starts, by renaming mod files

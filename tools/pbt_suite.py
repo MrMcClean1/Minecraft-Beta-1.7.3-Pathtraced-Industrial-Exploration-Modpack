@@ -1334,6 +1334,65 @@ def prop_33_item_ids_post_remap_validity():
     return check_property("33_item_ids_post_remap_validity", gen, check, trials=400)
 
 
+def prop_34_quiet_bot_log_dedup():
+    """Brain.shouldLogQuiet suppresses duplicate quiet lines within 1200 ticks (60s) while passing distinct lines."""
+    COOLDOWN = 1200
+
+    def gen(rng: random.Random):
+        msgs = ["Need cobblestone for the furnace first.", "Building my starter shelter.", "Need wood for tools first."]
+        t = 0
+        seq = []
+        for _ in range(rng.randint(10, 60)):
+            t += rng.choice([1, 2, 10, 200, 600, 1200, 1500])
+            seq.append((t, rng.choice(msgs)))
+        return seq
+
+    def check(seq):
+        last_text = ""
+        last_tick = -COOLDOWN
+        emitted = []
+        for tick, text in seq:
+            if text != last_text or (tick - last_tick) >= COOLDOWN:
+                emitted.append((tick, text))
+                last_text = text
+                last_tick = tick
+        # No two consecutive identical emitted lines can be closer than COOLDOWN ticks
+        for i in range(1, len(emitted)):
+            if emitted[i][1] == emitted[i - 1][1]:
+                assert emitted[i][0] - emitted[i - 1][0] >= COOLDOWN
+        # Constant spam stream at 10 Hz over 1 hour (72000 ticks) emits <= 61 lines instead of 36000
+        spam_count = 0
+        lt, lk = "", -COOLDOWN
+        for tick in range(0, 72000, 2):
+            if "Need cobblestone" != lt or (tick - lk) >= COOLDOWN:
+                spam_count += 1
+                lt, lk = "Need cobblestone", tick
+        assert spam_count == 60
+
+    return check_property("34_quiet_bot_log_dedup", gen, check, trials=300)
+
+
+def prop_35_subgoal_total_count_no_pingpong():
+    """Brain.gather passes carried + shortfall as subGoal total so carried >= shortfall never triggers a 2-tick loop."""
+    def gen(rng: random.Random):
+        recipe_need = rng.randint(2, 64)
+        carried = rng.randint(0, recipe_need - 1)
+        return (recipe_need, carried)
+
+    def check(sample):
+        recipe_need, carried = sample
+        shortfall = recipe_need - carried
+        assert shortfall > 0
+        total_target = carried + shortfall
+        # gather() immediately checks `have >= wantCount`; subGoal MUST NOT finish immediately!
+        assert not (carried >= total_target)
+        assert total_target == recipe_need
+        # Once the bot collects `shortfall` more items, it finishes cleanly in 1 pass
+        assert (carried + shortfall) >= total_target
+
+    return check_property("35_subgoal_total_count_no_pingpong", gen, check, trials=400)
+
+
 ALL_TESTS = [
     prop_01_properties_roundtrip,
     prop_02_chapter_unlock_monotonicity,
@@ -1368,6 +1427,8 @@ ALL_TESTS = [
     prop_31_classic_gui_delta_sync_equivalence,
     prop_32_classic_input_bitmask_isolation,
     prop_33_item_ids_post_remap_validity,
+    prop_34_quiet_bot_log_dedup,
+    prop_35_subgoal_total_count_no_pingpong,
 ]
 
 

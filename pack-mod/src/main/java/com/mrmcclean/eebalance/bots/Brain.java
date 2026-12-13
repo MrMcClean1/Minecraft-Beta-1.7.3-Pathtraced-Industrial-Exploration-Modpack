@@ -105,6 +105,10 @@ public class Brain {
     }
     /** Until when what it says counts as a reply (you spoke to it): botChat=replies lets only those through. Lines said in chat. */
     int replyUntil, spoken;
+    /** Dedup/cooldown for quiet-mode log lines so repeated bot messages never flood console.log. */
+    private String lastQuietText = "";
+    private int lastQuietTick = -1200;
+    static final int QUIET_LOG_COOLDOWN_TICKS = 1200; // 60 seconds at 20 TPS
     /** Working on something you asked for: what it says about it (done, can't find any) counts as a reply too. */
     boolean ordered;
     private int orderTick = -1;
@@ -586,7 +590,10 @@ public class Brain {
             Want part = m == null ? null : Want.forItem(m[0]);
             if (BotEntity.DEBUG) Bots.log("debug craft " + want.label + " (" + want.craft + ") x" + wantCount + ": have " + have + ", short " + (m == null ? "nothing" : m[1] + " " + Bots.name(m[0]) + " (" + m[0] + ")") + ", part " + (part == null ? "-" : part.label + (part.craft != 0 ? " (craft)" : "")) + ", free slots " + b.freeSlots());
             if (part == null || part.craft != 0 || stack.size() > 6) { endJob("I don't know how to get what " + want.label + " takes" + (m == null ? "" : " (" + Bots.name(m[0]) + ")") + "."); return; }
-            subGoal(part, m[1]);
+            // Recipes.missing returns the shortfall (how many MORE are needed), while gather() checks total carried count.
+            // Passing total = carried + shortfall prevents an immediate pop/re-push ping-pong loop when carried >= shortfall.
+            int totalNeeded = b.count(part.items) + m[1];
+            subGoal(part, totalNeeded);
             if (part.food()) job = Job.HUNT; // wool, leather, string: from animals
             return;
         }
@@ -639,7 +646,7 @@ public class Brain {
         if (blk != null && !blk.material.isHandHarvestable() && !canHarvest(blk)) {
             craftTools(false);
             if (!canHarvest(blk)) {
-                if (needsPick(blk) && b.count(4) < 3 && !want.label.equals("cobblestone")) { subGoal("cobblestone", 3 - b.count(4)); return; }
+                if (needsPick(blk) && b.count(4) < 3 && !want.label.equals("cobblestone")) { subGoal("cobblestone", 3); return; }
                 if (woodCount() + b.count(5) / 4 < 2 && !want.label.equals("wood")) { subGoal("wood", 3); return; }
                 endJob("I need a better pickaxe for " + want.label + ".");
                 return;
@@ -1868,9 +1875,22 @@ public class Brain {
         if (text == null || text.isEmpty()) return;
         lastReport = text;
         // botChat: replies (the default: only within 30 s of you speaking to it, or about an order of yours), all, off
-        if (BotConfig.botChat.equals("off") || BotConfig.botChat.equals("replies") && b.age > replyUntil && !ordered) { Bots.log("(quiet) <" + b.botName() + "> " + text); return; }
+        if (BotConfig.botChat.equals("off") || BotConfig.botChat.equals("replies") && b.age > replyUntil && !ordered) {
+            if (shouldLogQuiet(text, b.age)) {
+                lastQuietText = text;
+                lastQuietTick = b.age;
+                Bots.log("(quiet) <" + b.botName() + "> " + text);
+            }
+            return;
+        }
         spoken++;
         Bots.broadcast(b.world, "<" + b.botName() + "> " + text);
+    }
+
+    /** Suppress duplicate quiet-mode log lines within QUIET_LOG_COOLDOWN_TICKS so server logs stay compact. */
+    boolean shouldLogQuiet(String text, int tick) {
+        if (text == null || text.isEmpty()) return false;
+        return !text.equals(lastQuietText) || (tick - lastQuietTick) >= QUIET_LOG_COOLDOWN_TICKS;
     }
 
     /** Acknowledge an order: the model words it if it's running, else the plain line. */
@@ -1903,14 +1923,21 @@ public class Brain {
     }
 
     private String persona() {
-        return "You are " + b.botName() + ", an independent " + personality().archetype.label + " player in Minecraft Beta 1.7.3 (" + personality().archetype.trait + "). Talk like a casual"
-                + " player in chat: short, plain, no emoji, no quotes, never mention being an AI or a model. One sentence, under 15 words.";
+        return "You are " + b.botName() + ", an independent " + personality().archetype.label + " player in modded Minecraft Beta 1.7.3 SMP (" + personality().archetype.trait + ")."
+                + " Pack mods include Twilight Forest (DIM 7 via 2x2 water pool ringed by flowers + drop a diamond, or drop a red mushroom in a Nether portal),"
+                + " IC2, Advanced Machines, BuildCraft, RedPower, Equivalent Exchange, Wireless Redstone, WeaponMod, ForceField, LogicalGates, Elevator, and MineFactory Reloaded."
+                + " Talk like a casual player in chat: short, plain, no emoji, no quotes, never mention being an AI or a model. One sentence, under 18 words.";
     }
 
     private String plainReply(String text) {
         String t = text.toLowerCase(Locale.ROOT);
         if (t.contains("diary") || t.contains("memory") || t.contains("remember") || t.contains("what did you find")) return diaryLine();
         if (t.contains("who are you") || t.contains("personality") || t.contains("archetype")) return "I'm " + b.botName() + ", a " + personality().archetype.label + " (" + personality().archetype.trait + ").";
+        if (t.contains("twilight") && (t.contains("portal") || t.contains("how") || t.contains("enter") || t.contains("get"))) {
+            return "Ring a 2x2 water pool with flowers and toss in a diamond, or toss a red mushroom into a Nether portal.";
+        }
+        if (t.contains("elevator")) return "Stack Elevator blocks vertically, then jump to go up or sneak to go down.";
+        if (t.contains("wireless") && t.contains("redstone")) return "Set a Wireless Transmitter and Receiver to the same frequency to send signals wirelessly.";
         if (t.contains("hi") || t.contains("hello") || t.contains("hey")) return "Hey!";
         if (t.contains("thank")) return "Anytime.";
         if (t.contains("?")) return "Not sure. Say \"/bot help\" for what I can do.";
