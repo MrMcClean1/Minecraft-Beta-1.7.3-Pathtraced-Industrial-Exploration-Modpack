@@ -24,6 +24,8 @@ public final class Bots {
     public static java.util.function.Consumer<String> serverChat;
     private static boolean loaded;
     private static long lastTick = -1;
+    private static final Map<String, double[]> SPECTATE_RETURN = new HashMap<>();
+    private static final Map<String, Boolean> SPECTATE_PREV_INVULN = new HashMap<>();
 
     public static void init() {
         if (loaded) return;
@@ -401,6 +403,45 @@ public final class Bots {
                 tell(p, "No bot called that nearby.");
                 return;
             }
+            case "spectate": case "watch": case "return": {
+                if (p == null || w == null) return;
+                if (w.isRemote) { tell(p, "[Spectate] Handled by the server."); return; }
+                if (!client() && !BotConfig.allowNonOpSpectate && !isServerOp(p)) {
+                    tell(p, "[Spectate] Requires OP permission (or allowNonOpSpectate=true in config/classicbots.properties).");
+                    return;
+                }
+                String t = c.equals("return") ? "return" : (a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "next");
+                if (t.equals("return") || t.equals("stop") || t.equals("off")) {
+                    double[] ret = SPECTATE_RETURN.remove(p.name);
+                    if (ret == null) { tell(p, "[Spectate] Not currently spectating."); return; }
+                    teleportPlayerSafe(p, ret[0], ret[1], ret[2], (float) ret[3], (float) ret[4]);
+                    if (client()) BotConfig.invulnerable = SPECTATE_PREV_INVULN.remove(p.name) == Boolean.TRUE;
+                    tell(p, "[Spectate] Restored your saved position.");
+                    return;
+                }
+                if (!SPECTATE_RETURN.containsKey(p.name)) {
+                    SPECTATE_RETURN.put(p.name, new double[]{p.x, p.y, p.z, p.yaw, p.pitch});
+                    if (client()) {
+                        SPECTATE_PREV_INVULN.put(p.name, BotConfig.invulnerable);
+                        BotConfig.invulnerable = true;
+                    }
+                }
+                if (t.equals("world") || t.equals("free")) {
+                    teleportPlayerSafe(p, p.x, Math.min(120, p.y + 12), p.z, p.yaw, 25f);
+                    tell(p, "[Spectate World] Vantage observer active. Use /bot spectate <name> to jump to a bot, or /bot return to go back.");
+                    return;
+                }
+                List<BotEntity> l = bots(w);
+                BotEntity target = null;
+                for (BotEntity b : l) if (b.botName().equalsIgnoreCase(t)) { target = b; break; }
+                if (target == null && !l.isEmpty()) target = l.get(0);
+                if (target == null) { tell(p, "[Spectate] No bots active (/bot return to go back)."); return; }
+                double rad = Math.toRadians(target.yaw);
+                double rightX = -Math.cos(rad), rightZ = -Math.sin(rad);
+                teleportPlayerSafe(p, target.x + Math.sin(rad) * 3.0 + rightX * 0.85, target.y + 2.0, target.z - Math.cos(rad) * 3.0 + rightZ * 0.85, target.yaw, 18f);
+                tell(p, "[Spectate] Watching " + target.botName() + " (" + target.brain.statusLine() + "). Use /bot return to restore.");
+                return;
+            }
             case "tp": case "bring": {
                 for (BotEntity b : bots(w)) if (p != null && a.length > 1 && b.botName().equalsIgnoreCase(a[1])) { b.setPositionAndAngles(p.x, p.y - p.standingEyeHeight + 0.1, p.z, p.yaw, 0); BotState.save(w); return; }
                 if (p != null && a.length > 1 && BotState.tpPending(w, p, a[1])) { tell(p, "Brought " + a[1] + " from saved state."); return; }
@@ -460,6 +501,30 @@ public final class Bots {
         if (deg < 0) deg += 360.0;
         String[] dirs = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
         return dirs[(int) Math.round(deg / 45.0) & 7];
+    }
+
+    private static boolean isServerOp(PlayerEntity p) {
+        try {
+            Object srv = FabricLoader.getInstance().getGameInstance();
+            Object pm = srv.getClass().getField("playerManager").get(srv);
+            return Boolean.TRUE.equals(pm.getClass().getMethod("isOperator", String.class).invoke(pm, p.name));
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    private static void teleportPlayerSafe(PlayerEntity p, double x, double y, double z, float yaw, float pitch) {
+        try {
+            if (!client()) {
+                Object nh = p.getClass().getField("networkHandler").get(p);
+                if (nh != null) {
+                    nh.getClass().getMethod("teleport", double.class, double.class, double.class, float.class, float.class)
+                            .invoke(nh, x, y, z, yaw, pitch);
+                    return;
+                }
+            }
+        } catch (Throwable ignored) {}
+        p.setPositionAndAngles(x, y, z, yaw, pitch);
     }
 
     private static boolean flag(String[] a, boolean cur) { return a.length > 1 ? a[1].equalsIgnoreCase("on") || a[1].equalsIgnoreCase("true") : !cur; }
