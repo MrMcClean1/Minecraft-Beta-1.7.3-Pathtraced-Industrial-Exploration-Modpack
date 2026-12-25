@@ -50,7 +50,7 @@ public class PackOptionsScreen extends Screen {
             case VANILLA -> "Vanilla trees: " + onOff(Timber.vanilla);
             case MODDED -> "Modded trees...";
             case AXE -> "Needs an axe: " + (Timber.needsAxe ? "Yes" : "No");
-            case SHIFT -> "Shift-click chests: " + onOff(Timber.shiftClickChests);
+            case SHIFT -> "Inv tweaks: " + onOff(Timber.shiftClickChests);
             case ENDGAME -> "End game...";
             case CAVERNS -> "Large caverns: " + onOff(LargeCaverns.enabled);
             case MOCREATURES -> "Mo' Creatures...";
